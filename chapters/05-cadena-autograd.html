@@ -17,7 +17,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 10</span>
+    <span class="slide-counter" id="slide-counter">01 / 15</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -79,18 +79,19 @@
     </div>
   </section>
 
-  <!-- SLIDE 3: ANALOGÍA DE ENGRANAJES (INTERACTIVA) -->
-  <section class="slide" id="slide-3" data-title="Intuición: engranajes que multiplican">
+  <!-- SLIDE 3: METÁFORA COTIDIANA (DÓLARES -> REALES -> PESOS) + ENGRANAJES -->
+  <section class="slide" id="slide-3" data-title="Intuición obvia: cambio de monedas y engranajes">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">02 · Intuición antes de fórmulas</div>
-        <h2>Un tren de engranajes: los cambios se multiplican</h2>
-        <p>Imaginate tres piezas conectadas en cadena: <b class="c-w">A</b> mueve a <b class="c-b">B</b>, y <b class="c-b">B</b> mueve a <b class="c-y">C</b>.</p>
-        <p>Si mover <b class="c-w">A</b> en <code>+1</code> mueve a <b class="c-b">B</b> en <b>×3</b>, y mover <b class="c-b">B</b> en <code>+1</code> mueve a <b class="c-y">C</b> en <b>×2</b>... ¿cuánto se mueve <b class="c-y">C</b> cuando movés <b class="c-w">A</b> en <code>+1</code>?</p>
-
-        <div class="formula-stage" style="margin:12px 0">
-          $$3 \times 2 \;=\; \mathbf{6}$$
+        <div class="eyebrow">02 · Intuición 100% cotidiana (sin cálculo)</div>
+        <h2>¿Por qué en una cadena los cambios se multiplican?</h2>
+        <p style="font-size:15px">Olvidate de las redes por 10 segundos y pensá en <b>cambio de monedas</b>:</p>
+        <div class="card" style="padding:12px 15px;margin:10px 0;font-size:14.5px">
+          • <b>1 Dólar</b> vale <b>3 Reales</b>.<br>
+          • <b>1 Real</b> vale <b>200 Pesos</b>.<br>
+          → Si el dólar sube <b>+1</b>, ¿cuántos Pesos sube? &nbsp;<b><code>3 × 200 = 600 Pesos</code></b>.
         </div>
+        <p style="font-size:14px;color:var(--muted)">No dudaste ni un segundo: multiplicaste las dos tasas. Con engranajes (<b class="c-w">A</b> mueve a <b class="c-b">B</b> en <code>×3</code>, y <b class="c-b">B</b> mueve a <b class="c-y">C</b> en <code>×2</code>) pasa exactamente lo mismo: $3 \times 2 = \mathbf{6}$.</p>
 
         <div class="btn-row">
           <button class="btn primary" id="c5-s3-spin">▶ Empujar A (+1)</button>
@@ -98,8 +99,8 @@
         </div>
 
         <div data-step="1" class="step-collapse aha-pill">
-          <div class="tag">💡 ¡Ah, claro! Eso es TODA la regla de la cadena</div>
-          Las sensibilidades a lo largo de una cadena <b>no se suman: se multiplican</b>. Si un engranaje multiplica por 3 y el siguiente por 2, el efecto total es $3 \times 2 = 6$.
+          <div class="tag">💡 ¡Ah, claro! ESO es toda la regla de la cadena</div>
+          Fijate cómo se cancela la moneda del medio: $\frac{\text{Pesos}}{\text{Real}} \times \frac{\text{Real}}{\text{Dólar}} = \frac{\text{Pesos}}{\text{Dólar}}$. En matemática, las derivadas en cadena funcionan <b>exactamente igual</b>: se multiplican.
         </div>
       </div>
 
@@ -130,81 +131,170 @@
     </div>
   </section>
 
-  <!-- SLIDE 4: LA REGLA DE LA CADENA EN PAPERS -->
-  <section class="slide" id="slide-4" data-title="La regla de la cadena en los papers">
+  <!-- SLIDE 4: PASO 1 — VER LA CADENA SIN FÓRMULAS (EMPUJÓN +0.01) -->
+  <section class="slide" id="slide-4" data-title="Paso 1: empujar w y ver caer el dominó">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">03 · Notación de papers</div>
-        <h2>Así se escribe el tren de engranajes</h2>
-        <p style="font-size:14.5px">Probémoslo con números chicos en el Uber (<code>w=1, x=3, b=2, y=7</code>): <span class="c-w">w</span> afecta a <span class="c-yh">ŷ = 5</span>, y <span class="c-yh">ŷ</span> afecta al error <code>L = (5−7)² = 4</code>. En los papers se escribe:</p>
+        <div class="eyebrow">03 · Paso 1 de 3 — Sin derivadas todavía</div>
+        <h2>En el Uber, <code>w</code> no toca al error directo</h2>
+        <p style="font-size:15px">Agarrá un solo viaje con números chicos: <b><code>x = 3 km</code></b>, <b><code>b = 2</code></b>, precio real <b><code>y = 7</code></b>, y arrancamos con <b><code>w = 1</code></b>.</p>
+        <p style="font-size:14.5px;color:var(--muted)">Fijate que hay <b>dos pasos en fila</b>: primero <span class="c-w">w</span> cambia la predicción <span class="c-yh">ŷ</span>, y recién después <span class="c-yh">ŷ</span> cambia el error <span class="c-e">L</span>.</p>
+
+        <div class="btn-row">
+          <button class="btn primary" id="c5-s4-nudge">👉 Empujar w (+0.01)</button>
+          <button class="btn" id="c5-s4-reset">↺ Volver a w = 1.00</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:12px;padding:11px 14px;font-size:14px">
+          <div class="tag">💡 Mirá lo que pasó con tu empujón</div>
+          Empujaste <code>w</code> en <b><code>+0.01</code></b> → <code>ŷ</code> subió <b><code>+0.03</code></b> (<b>× 3</b>) → y eso bajó <code>L</code> en <b><code>−0.12</code></b> (<b>× −4</b>). En total, <code>+0.01</code> se convirtió en <code>−0.12</code>: un factor de <b><code>3 × (−4) = −12</code></b>.
+        </div>
+      </div>
+
+      <div class="studio-card" style="padding:16px 18px">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Cadena de 2 pasos (apretá "Empujar w +0.01")</div>
+        <div style="display:grid;gap:10px;font-family:var(--mono);font-size:13.5px" id="c5-s4-chain"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: PASO 2 — DE DÓNDE SALEN EL 3 Y EL -4 -->
+  <section class="slide" id="slide-5" data-title="Paso 2: ¿de dónde salieron el 3 y el −4?">
+    <div class="slide-inner">
+      <div class="eyebrow">04 · Paso 2 de 3 — Cada engranaje por separado</div>
+      <h2>¿De dónde salieron ese <code>3</code> y ese <code>−4</code>?</h2>
+      <p class="lead" style="margin-bottom:16px">No hace falta adivinarlos ni empujar <code>+0.01</code>: cada paso tiene su propia derivada chiquita (usando lo que ya aprendiste en el Cap. 2):</p>
+
+      <div class="split even" style="gap:18px">
+        <div class="card">
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--c-w);margin-bottom:6px">⚙️ Engranaje 1: de w a ŷ</div>
+          <p style="font-size:14.5px">La fórmula es <code>ŷ = 3 · w + 2</code>.</p>
+          <p style="font-size:14px;color:var(--muted)">Si subís <code>w</code> en <code>+1</code>, <code>ŷ</code> sube <b><code>3</code></b> (porque <code>w</code> está multiplicada por <code>x = 3</code>).</p>
+          <div class="stat-row"><span class="stat-chip">Engranaje 1 = <b class="c-w">3</b></span></div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--c-e);margin-bottom:6px">⚙️ Engranaje 2: de ŷ a L</div>
+          <p style="font-size:14.5px">La fórmula es <code>L = (ŷ − 7)²</code>.</p>
+          <p style="font-size:14px;color:var(--muted)">Por la regla de la potencia del Cap. 2 (<code>(u²)' = 2·u</code>), la derivada es <code>2 · (ŷ − 7)</code>. Como <code>ŷ = 5</code>, queda <code>2 · (5 − 7) = 2 · (−2) =</code> <b><code>−4</code></b>.</p>
+          <div class="stat-row"><span class="stat-chip warn">Engranaje 2 = <b>−4</b></span></div>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:16px;padding:12px 16px;font-size:14.5px">
+        <div class="tag">💡 ¡Ah, claro! Juntamos los dos engranajes</div>
+        Multiplicamos las dos derivadas chiquitas: <code>3 × (−4) =</code> <b><code>−12</code></b> — exactamente el mismo número que vimos empujando <code>+0.01</code> en la diapositiva anterior, ¡pero sin probar nada al azar!
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: PASO 3 — ASÍ SE ESCRIBE EN LOS PAPERS (REGLA DE LA CADENA) -->
+  <section class="slide" id="slide-6" data-title="Paso 3: la regla de la cadena en los papers">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Paso 3 de 3 — Notación de papers</div>
+        <h2>Así se escribe esto en un paper</h2>
+        <p style="font-size:14.5px">Lo que acabás de hacer (<code>3 × (−4) = −12</code>) tiene un nombre famoso: la <b>regla de la cadena</b>. En los papers se escribe:</p>
 
         <div class="formula-stage" style="margin:12px 0">
           $$\frac{dL}{d\cw} \;=\; \frac{dL}{d\cyh} \;\cdot\; \frac{d\cyh}{d\cw}$$
         </div>
 
-        <pre><code class="py"><span class="code-line" id="c5-l1">y_hat = w * x + b            # 1*3 + 2 = 5</span><span class="code-line" id="c5-l2">L     = (y_hat - y) ** 2     # (5 - 7)² = 4</span><span class="code-line" id="c5-l3">dL_dyhat = 2 * (y_hat - y)   # engranaje 2: 2*(-2) = -4</span><span class="code-line" id="c5-l4">dyhat_dw = x                 # engranaje 1: x = 3</span><span class="code-line" id="c5-l5">dL_dw    = dL_dyhat * dyhat_dw  # (-4) * 3 = -12 ¡exacto!</span></code></pre>
+        <pre><code class="py"><span class="code-line" id="c5-l1">y_hat = w * x + b            # 1*3 + 2 = 5</span><span class="code-line" id="c5-l2">L     = (y_hat - y) ** 2     # (5 - 7)² = 4</span><span class="code-line" id="c5-l3">dL_dyhat = 2 * (y_hat - y)   # engranaje 2: -4</span><span class="code-line" id="c5-l4">dyhat_dw = x                 # engranaje 1:  3</span><span class="code-line" id="c5-l5">dL_dw    = dL_dyhat * dyhat_dw  # (-4) * 3 = -12</span></code></pre>
       </div>
 
       <div>
         <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Pasá el mouse para conectar fórmula y código</div>
         <div class="sym-grid" style="grid-template-columns:1fr">
-          <div class="sym-card" data-lines="c5-l3"><div class="sym">$\dfrac{dL}{d\cyh}$</div><div class="desc"><b>Culpa desde arriba:</b> cuánto cambia el error $L$ si movés la predicción $\hat{y}$ (acá <code>-4</code>).</div></div>
-          <div class="sym-card" data-lines="c5-l4"><div class="sym">$\dfrac{d\cyh}{d\cw}$</div><div class="desc"><b>Derivada local:</b> cuánto cambia $\hat{y} = w \cdot x + b$ si movés $w$ (es simplemente $x = 3$).</div></div>
-          <div class="sym-card" data-lines="c5-l5"><div class="sym">$\dfrac{dL}{d\cw}$</div><div class="desc"><b>Truco visual:</b> fijate cómo $d\hat{y}$ abajo y arriba se "cancelan" dejando $\frac{dL}{dw} = -12$.</div></div>
+          <div class="sym-card" data-lines="c5-l3"><div class="sym">$\dfrac{dL}{d\cyh}$</div><div class="desc"><b>Engranaje 2:</b> sensibilidad de $L$ al mover $\hat{y}$ (<code>-4</code>).</div></div>
+          <div class="sym-card" data-lines="c5-l4"><div class="sym">$\dfrac{d\cyh}{d\cw}$</div><div class="desc"><b>Engranaje 1:</b> sensibilidad de $\hat{y}$ al mover $w$ (<code>3</code>).</div></div>
+          <div class="sym-card" data-lines="c5-l5"><div class="sym">$\dfrac{dL}{d\cw}$</div><div class="desc"><b>Truco visual:</b> $d\hat{y}$ arriba y abajo se "cancelan" dejando <code>-12</code>.</div></div>
         </div>
 
-        <div data-step="1" class="step-collapse aha-pill" style="margin-top:10px;padding:12px 14px;font-size:13.6px">
-          <div class="tag">💡 ¿Y si $w$ alimenta dos ramas, o hay 96 capas?</div>
-          Con dos ramas, ej. <code>y = 2·w + 3·w</code>, subir <code>w</code> en <code>+1</code> empuja <code>y</code> en <code>2 + 3 = 5</code>: multiplicás cada camino y los <b>sumás</b> ($\frac{dL}{dw} = \frac{\partial L}{\partial a}\frac{da}{dw} + \frac{\partial L}{\partial b}\frac{db}{dw}$). En 96 capas encadenás 96 factores.<br>
-          <b>¿Por qué hacia atrás (Griewank)?</b> Ir hacia adelante cuesta $O(p \cdot c)$ ($p$ pasadas para $p$ perillas); ir hacia atrás cuesta $O(c)$: <b>1 sola pasada</b> saca los mil millones de gradientes juntos.
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:10px;padding:10px 14px;font-size:13.4px">
+          <div class="tag">💡 ¿Y si <code>w</code> se usa en dos lugares a la vez?</div>
+          Por ejemplo <code>y = 2·w + 3·w</code>: subir <code>w</code> en <code>+1</code> empuja <code>y</code> por dos caminos, así que simplemente <b>sumás</b> ambos efectos: <code>2 + 3 = 5</code>.
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 5: EL GRAFO DE CÓMPUTO -->
-  <section class="slide" id="slide-5" data-title="El grafo de cómputo: Forward y Backward">
-    <div class="slide-inner">
-      <div class="eyebrow">04 · La estructura de datos detrás de PyTorch</div>
-      <h2>Forward calcula números. Backward reparte la culpa.</h2>
-      <p class="lead" style="font-size:16px">Una red real tiene miles de cuentas anidadas: <b>😱 derivar esa fórmula gigante a mano es imposible</b>. ¿La solución? Desarmarla en cajitas elementales (un <b>grafo de cómputo</b>) donde cada cajita solo sabe su mini-regla:</p>
+  <!-- SLIDE 7 (NUEVA): POR QUÉ IR HACIA ATRÁS SACA TODOS LOS GRADIENTES EN 1 PASADA -->
+  <section class="slide" id="slide-7" data-title="El truco mágico: monedas hacia adelante vs. hacia atrás">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · El verdadero secreto de Backprop</div>
+        <h2>¿Por qué ir hacia atrás saca todas las derivadas en 1 pasada?</h2>
+        <p style="font-size:14.2px">Volvamos a las monedas, ahora con <b>4 cambios encadenados</b>: <code>1 Bitcoin = 10 Oro</code>, <code>1 Oro = 2 Euros</code>, <code>1 Euro = 5 Reales</code>, <code>1 Real = 200 Pesos</code>. Querés saber cuántos <b>Pesos</b> (= tu <b>Error $L$</b>) vale <b>cada</b> moneda (= cada <b>perilla</b>):</p>
 
-      <div class="pill-grid" style="grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0">
+        <div class="card" style="padding:10px 14px;margin:8px 0;font-size:13.2px;border-color:rgba(225,29,72,0.3)">
+          <b style="color:var(--c-e)">🐢 Si vas hacia adelante (desde cada moneda hasta Pesos):</b><br>
+          • Bitcoin: <code>10 × 2 × 5 × 200</code> &nbsp;• Oro: <code>2 × 5 × 200</code> &nbsp;• Euro: <code>5 × 200</code><br>
+          <span style="color:var(--muted)">¡Recalculás <code>5 × 200</code> una y otra vez! Con 1.000 monedas hacés <b>500.000</b> cuentas.</span>
+        </div>
+
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn primary" id="c5-s7-step">◀ Ir hacia atrás (1 paso)</button>
+          <button class="btn" id="c5-s7-rst">↺ Reiniciar</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:10px;padding:10px 14px;font-size:13.4px">
+          <div class="tag">💡 ¡Ah, claro! ESO es Backpropagation</div>
+          Como al final hay <b>1 sola moneda objetivo</b> (Pesos = el Error $L$), arrancando desde atrás <b>reusás la cuenta anterior</b>: cada moneda (o perilla) hace apenas <b>1 sola multiplicación</b>. Con 1.000 monedas son 1.000 cuentas en vez de 500.000!
+        </div>
+      </div>
+
+      <div class="studio-card" style="padding:14px 16px">
+        <div style="font-size:11.8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c-y);margin-bottom:8px">⚡ Hacia atrás: arrancá en Pesos (= Error L) y reusá cada resultado</div>
+        <div id="c5-s7-belt" style="display:grid;gap:8px;font-family:var(--mono);font-size:12.6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: EL GRAFO DE CÓMPUTO CON MONEDAS -->
+  <section class="slide" id="slide-8" data-title="El grafo de cómputo: Forward y Backward">
+    <div class="slide-inner">
+      <div class="eyebrow">07 · La estructura de datos detrás de PyTorch</div>
+      <h2>Cada cajita traduce su cotización hacia atrás</h2>
+      <p class="lead" style="font-size:15.5px">En una red real hay miles de cuentas anidadas. PyTorch las desarma en <b>4 cajitas simples</b>. Imaginá que desde atrás te avisan: <b>"1 Real de tu salida vale <code>100 Pesos</code>"</b> (esa es la culpa entrante):</p>
+
+      <div class="pill-grid" style="grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0">
         <div class="pill-card">
-          <div class="ico" style="font-family:var(--mono);font-size:22px">a + b</div>
-          <h4>Suma</h4>
-          <p style="font-size:13.3px">En <code>3 + 5</code>, subir <code>a</code> en <code>+1</code> sube la suma en <code>+1</code>. Reparte la culpa <b>sin cambiarla</b>: <code>×1</code> a <code>a</code> y <code>×1</code> a <code>b</code>.</p>
+          <div class="ico" style="font-family:var(--mono);font-size:21px">a + b</div>
+          <h4>Suma (dos bolsillos)</h4>
+          <p style="font-size:13px"><code>3 Reales + 5 Reales</code>. Sumar <code>+1 Real</code> en cualquier bolsillo vale <b>+100 Pesos</b>. Reparte la cotización igualita: <code>×1</code> a <code>a</code> y <code>×1</code> a <code>b</code>.</p>
         </div>
         <div class="pill-card">
-          <div class="ico" style="font-family:var(--mono);font-size:22px">a − b</div>
-          <h4>Resta</h4>
-          <p style="font-size:13.3px">En <code>5 − 3</code>, subir <code>a</code> suma <code>+1</code>, pero subir <code>b</code> resta <code>−1</code>. Pasa <code>+1</code> a <code>a</code> y <code>−1</code> a <code>b</code>.</p>
+          <div class="ico" style="font-family:var(--mono);font-size:21px">a − b</div>
+          <h4>Resta (ingresos − gastos)</h4>
+          <p style="font-size:13px"><code>5 Reales − 3 Reales</code>. <code>+1</code> ingreso suma <b>+100 Pesos</b>; <code>+1</code> gasto resta <b>−100 Pesos</b>. Pasa <code>×(+1)</code> a <code>a</code> y <code>×(−1)</code> a <code>b</code>.</p>
         </div>
         <div class="pill-card">
-          <div class="ico" style="font-family:var(--mono);font-size:22px">a × b</div>
-          <h4>Producto</h4>
-          <p style="font-size:13.3px">En <code>3 × 5</code>, subir <code>a</code> en <code>+1</code> suma <code>+5</code> (el valor de <code>b</code>). <b>Cruza los valores:</b> <code>×b</code> a <code>a</code>, <code>×a</code> a <code>b</code>.</p>
+          <div class="ico" style="font-family:var(--mono);font-size:21px">a × b</div>
+          <h4>Producto (Euros × cambio)</h4>
+          <p style="font-size:13px"><code>3 Euros × 5 Reales/€</code>. <code>+1 Euro</code> te da <b>5 Reales</b> (<code>×b</code>); subir <code>+1</code> el cambio te da <b>3 Reales</b> (<code>×a</code>). <b>¡Por eso cruza los valores!</b></p>
         </div>
         <div class="pill-card">
-          <div class="ico" style="font-family:var(--mono);font-size:22px">e²</div>
-          <h4>Cuadrado</h4>
-          <p style="font-size:13.3px">En <code>e = 3</code>, la derivada de $e^2$ es $2e = 6$. Multiplica la culpa entrante por <code>2 · e</code>.</p>
+          <div class="ico" style="font-family:var(--mono);font-size:21px">a²</div>
+          <h4>Cuadrado (<code>a × a</code>)</h4>
+          <p style="font-size:13px">Es un producto con <code>a</code> en ambos lados (<code>a = 3</code>): sube <code>3 + 3 = 6</code> (<code>2·a</code>). Multiplica los 100 Pesos entrantes por <code>2 · a</code>. (Así derivamos el error al cuadrado).</p>
         </div>
       </div>
 
       <div data-step="1" class="aha-pill">
         <div class="tag">💡 Las dos pasadas del grafo</div>
-        <b>1) Forward (izquierda → derecha):</b> metés los números y cada cajita calcula y guarda su salida. &nbsp;
-        <b>2) Backward (derecha → izquierda):</b> arrancás en la salida con <code>grad = 1</code> ($\frac{dL}{dL}=1$) y cada cajita multiplica el <code>grad</code> que recibe por su derivada local.
+        <b>1) Forward (izquierda → derecha):</b> metés los números y cada cajita calcula y guarda su resultado. &nbsp;
+        <b>2) Backward (derecha → izquierda):</b> arrancás en la salida con <code>1 Peso = 1 Peso</code> (<code>grad = 1</code>) y cada cajita multiplica la cotización que recibe por su mini-regla.
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 6: LABORATORIO INTERACTIVO DEL GRAFO DE CÓMPUTO -->
-  <section class="slide" id="slide-6" data-title="Laboratorio: Forward y Backward en vivo">
+  <!-- SLIDE 9: LABORATORIO INTERACTIVO DEL GRAFO DE CÓMPUTO -->
+  <section class="slide" id="slide-9" data-title="Laboratorio: Forward y Backward en vivo">
     <div class="slide-inner">
-      <div class="eyebrow">05 · Simulador de Autograd</div>
-      <h2 style="margin-bottom:8px">Mirá correr <code>L = (w · x + b − y)²</code> paso a paso</h2>
+      <div class="eyebrow">08 · Simulador de Autograd (nuestro Uber)</div>
+      <h2 style="margin-bottom:4px">Mirá correr <code>L = (w · x + b − y)²</code> paso a paso</h2>
+      <p style="font-size:13.5px;color:var(--muted);margin:0 0 10px">Desarmamos el error cuadrático del Uber (Cap. 01) en 4 cajitas: <code>p = w·x</code> → <code>ŷ = p + b</code> (predicción) → <code>err = ŷ − y</code> (diferencia) → <code>L = err²</code> (elevamos al cuadrado para que no sea negativo).</p>
 
       <div class="studio-card" style="padding:16px 18px">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px">
@@ -243,14 +333,14 @@
             <button class="btn" id="c5-s6-step">👣 Paso a paso</button>
             <button class="btn" id="c5-s6-rst">↺ Reset</button>
           </div>
-          <span class="stat-chip" id="c5-s6-msg" style="flex:1;min-width:0"></span>
+          <span class="stat-chip" id="c5-s6-msg" style="flex:1;min-width:260px;white-space:normal;text-align:left;line-height:1.35"></span>
         </div>
       </div>
     </div>
   </section>
 
   <!-- SLIDE 7: MINI-AUTOGRAD EN ~25 LÍNEAS DE PYTHON -->
-  <section class="slide" id="slide-7" data-title="Tu propio Autograd en 25 líneas de Python">
+  <section class="slide" id="slide-10" data-title="Tu propio Autograd en 25 líneas de Python">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">06 · Código real (estilo micrograd)</div>
@@ -307,7 +397,7 @@
   </section>
 
   <!-- SLIDE 8: CONEXIÓN EXACTA CON PYTORCH -->
-  <section class="slide" id="slide-8" data-title="De nuestro Value a PyTorch real">
+  <section class="slide" id="slide-11" data-title="De nuestro Value a PyTorch real">
     <div class="slide-inner">
       <div class="eyebrow">07 · En tu código de todos los días</div>
       <h2 style="font-size:clamp(24px,2.8vw,35px);margin-bottom:8px">PyTorch hace exactamente esto (en GPU y con cajas enteras de números)</h2>
@@ -351,42 +441,96 @@ with torch.no_grad():  # sin grabar este paso en el grafo
     </div>
   </section>
 
-  <!-- SLIDE 9: MEMORIA DEL GRAFO: TRUNCATED BPTT Y GRADIENT CHECKPOINTING -->
-  <section class="slide" id="slide-9" data-title="Memoria del grafo: Truncated BPTT y Checkpointing">
-    <div class="slide-inner">
-      <div class="eyebrow">08 · El costo oculto de <code>backward()</code></div>
-      <h2>😱 ¡Oh no! 100 capas × 1 GB = <code>CUDA Out of Memory</code></h2>
-      <p style="font-size:14.6px;margin-bottom:10px">Fijate en <code>a * b</code> de nuestro <code>Value</code>: para calcular <code>a.grad += b.data * out.grad</code> en el Backward, PyTorch tiene que <b>guardar cada resultado intermedio vivo en VRAM</b> durante todo el Forward. Con <b>100 capas</b> a <b>1 GB</b> cada una, necesitás <b>100 GB de memoria</b> ($O(L)$). ¿Cómo entrenamos redes profundas en una GPU de 24 GB?</p>
-
-      <div data-step="1" class="split even" style="gap:18px">
-        <div class="card" style="padding:13px 16px">
-          <h3>💡 Truco 1: Truncated BPTT ($k$ pasos)</h3>
-          <p style="font-size:13.6px;color:var(--muted)">Si repetís el mismo bloque $K=10$ veces en bucle, corrés las primeras $6$ vueltas sin grabar grafo (<code>.detach()</code>) y solo retropropagás las <b>últimas $k=4$ vueltas</b> (memoria baja de 10 a 4).</p>
-          <pre style="margin:7px 0;font-size:12px"><code class="py">h = Value(x)
-for paso in range(10):         # K = 10 vueltas
-    if paso == 10 - 4:         # solo últimos k = 4 pasos!
-        h = Value(h.data)      # corta el grafo (= .detach())
-    h = w * h + b</code></pre>
-          <p style="font-size:12.8px;color:var(--muted);margin:0"><i>En nuestra red real (Cap. 28):</i> el bloque de razonamiento corre <code>K=10</code> vueltas usando <code>loop_bptt_k=4</code>.</p>
+  <!-- SLIDE 12: EL PROBLEMA DE LA MEMORIA EN BACKWARD() -->
+  <section class="slide" id="slide-12" data-title="El problema: por qué backward() llena la VRAM">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">08 · El costo oculto de <code>backward()</code></div>
+        <h2>😱 ¡Oh no! 100 capas × 1 GB = <code>CUDA Out of Memory</code></h2>
+        <p>Acordate de la cajita <code>a × b</code> de nuestro <code>Value</code> (Slide 8): cuando volvés hacia atrás (<code>backward()</code>), para calcular la culpa de <code>a</code> necesitás <b>el número que había en <code>b</code></b> (<code>a.grad += b.data * out.grad</code>).</p>
+        <p>Eso obliga a PyTorch a hacer algo carísimo: durante todo el Forward <b>no puede borrar ningún resultado intermedio</b>. Tiene que guardar una "foto" de cada capa en la memoria de la GPU (VRAM) esperando al Backward.</p>
+        <div class="aha-pill" style="margin-top:12px">
+          <div class="tag">💥 La cuenta que rompe tu GPU</div>
+          Si tu red tiene <b>100 capas</b> y cada foto intermedia pesa <b>1 GB</b>, necesitás <b>100 GB de VRAM</b>. En una GPU de 24 GB el entrenamiento explota antes de terminar el primer paso. ¿Cómo lo resolvemos? Con <b>2 trucos</b> (uno en cada diapositiva que viene).
         </div>
+      </div>
 
-        <div class="card" style="padding:13px 16px;border-color:rgba(13,148,136,0.35)">
-          <h3 style="color:var(--c-yh)">💡 Truco 2: Gradient Checkpointing</h3>
-          <p style="font-size:13.6px;color:var(--muted)">Si necesitás todas las <b>100 capas</b>, en vez de guardar las 100, guardás solo <b>10 fotos</b> (<i>checkpoints</i> cada 10 capas). En <code>backward()</code> recalculás de a tramitos de 10 → pico de <b>20 GB</b> en vez de 100 GB:</p>
-          <div class="formula-stage" style="padding:8px 10px;margin:7px 0;font-size:13.8px">
-            $$S = \sqrt{L} \;\;\Longrightarrow\;\; \text{Memoria } O(\sqrt{L}) \text{ por } \sim 1 \text{ pasada extra}$$
-          </div>
-          <p style="font-size:12.8px;color:var(--muted);margin:0"><i>En nuestra red real (Cap. 28):</i> a partir de $K \ge 6$ vueltas activa <code>grad_checkpoint_loops</code> automáticamente para ahorrar VRAM.</p>
+      <div class="studio-card" style="padding:18px 20px">
+        <div style="font-size:11.8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c-e);margin-bottom:10px">🧠 Qué guarda PyTorch en VRAM durante el Forward</div>
+        <div style="display:grid;gap:8px;font-family:var(--mono);font-size:12.6px">
+          <div class="stat-chip" style="justify-content:space-between;padding:9px 12px"><span>Capa 1 → guarda foto 1</span><b>1 GB</b></div>
+          <div class="stat-chip" style="justify-content:space-between;padding:9px 12px"><span>Capa 2 → guarda foto 2</span><b>2 GB</b></div>
+          <div class="stat-chip" style="justify-content:space-between;padding:9px 12px"><span>Capa 3 → guarda foto 3</span><b>3 GB</b></div>
+          <div style="text-align:center;color:var(--muted);font-size:12px">⋮ &nbsp;(no puede tirar ninguna hasta que termine Backward)</div>
+          <div class="stat-chip warn" style="justify-content:space-between;padding:10px 12px"><span>Capa 100 → 💥 ¡SIN MEMORIA!</span><b>100 GB</b></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 10: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-10" data-title="Resumen y puente a la Parte 2">
+  <!-- SLIDE 13: TRUCO 1 — .DETACH() Y TRUNCATED BPTT -->
+  <section class="slide" id="slide-13" data-title="Truco 1: cortar el historial con .detach()">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">09 · Fin de la Parte 1 — Cálculo para aprender</div>
+        <div class="eyebrow">09 · Truco 1 de memoria (olvidar el pasado viejo)</div>
+        <h2>💡 <code>.detach()</code>: "olvidá lo anterior, guardá solo lo último"</h2>
+        <p>Algunas redes pasan el mismo resultado por un bucle <code>for</code> de <b>10 vueltas</b> (como pensar 10 pasos seguidos). Guardar el historial de las 10 vueltas ocupa <b>10 fotos</b> en memoria.</p>
+        <p><b>¿Qué hace <code>.detach()</code>?</b> Copia solo el <b>número puro</b> (en nuestro código: <code>h = Value(h.data)</code>) y <b>corta la flecha hacia atrás</b>. Como PyTorch ya no sabe de dónde vino ese número, puede borrar de la RAM todas las vueltas viejas.</p>
+        <p style="font-size:14.2px;color:var(--muted)"><b>El truco (Truncated BPTT):</b> corremos las primeras 6 vueltas, metemos un tijeretazo <code>.detach()</code>, y solo guardamos historial de las <b>últimas <code>k = 4</code> vueltas</b>. La memoria baja de 10 fotos a 4. (Trade-off: las primeras 6 vueltas no se ajustan en ese paso).</p>
+      </div>
+
+      <div class="studio-card" style="padding:16px 18px">
+        <div style="font-size:11.8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px">✂️ Bucle de 10 vueltas cortado a las últimas k = 4</div>
+        <div style="display:grid;gap:7px;font-family:var(--mono);font-size:12.2px;margin-bottom:12px">
+          <div class="stat-chip" style="justify-content:flex-start;padding:8px 11px;opacity:.55">Vueltas 1 a 6 → calcula el número, pero tira el historial (0 GB)</div>
+          <div style="text-align:center;font-weight:700;color:var(--accent);font-size:12.5px">✂️ h = h.detach() &nbsp;(corta la flecha hacia atrás)</div>
+          <div class="stat-chip good" style="justify-content:flex-start;padding:8px 11px">Vueltas 7 a 10 (k = 4) → guarda grafo y corre backward() ✓</div>
+        </div>
+        <pre style="margin:0;font-size:12px;padding:11px 14px"><code class="py">h = Value(x)
+for paso in range(10):         # 10 vueltas en total
+    if paso == 6:              # antes de las últimas k = 4:
+        h = Value(h.data)      # ✂️ corta el grafo (= .detach())
+    h = w * h + b              # solo guarda las últimas 4!</code></pre>
+        <p style="font-size:12.5px;color:var(--muted);margin:9px 0 0"><i>En nuestra red real (Cap. 28):</i> cuando piensa 10 vueltas usa <code>loop_bptt_k=4</code> para no llenar la GPU.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 14: TRUCO 2 — GRADIENT CHECKPOINTING -->
+  <section class="slide" id="slide-14" data-title="Truco 2: Savegames (Gradient Checkpointing)">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">10 · Truco 2 de memoria (gradiente 100% exacto)</div>
+        <h2>💡 Checkpointing: guardá 10 "savegames" en vez de 100 fotos</h2>
+        <p>¿Y si <b>no</b> querés cortar nada y necesitás el gradiente <b>exacto</b> de las 100 capas? Pensalo como un <b>videojuego de 100 niveles</b>:</p>
+        <ul style="font-size:14.6px;line-height:1.55;margin:8px 0 10px 18px">
+          <li>En vez de grabar los <b>100 niveles</b> enteros (100 GB), solo guardás la partida (<b>checkpoint</b>) cada 10 niveles: en el <code>10, 20, 30, ..., 100</code> (<b>10 GB</b>).</li>
+          <li>Al volver con <code>backward()</code>, cargás el savegame del <b>nivel 90</b>, re-jugás rápido los 10 niveles (<code>91..100</code>, otros <b>10 GB</b>), sacás sus gradientes y los borrás.</li>
+          <li>Luego cargás el savegame del <b>80</b>, re-calculás <code>81..90</code>, y así hasta el principio.</li>
+        </ul>
+        <p style="font-size:14px;color:var(--muted)"><b>¿El precio?</b> Tardás un poquito más (recalculás cada tramo 1 vez), pero el resultado es <b>100% idéntico</b> y entra en una GPU chica.</p>
+      </div>
+
+      <div class="studio-card" style="padding:16px 18px">
+        <div style="font-size:11.8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c-yh);margin-bottom:8px">💾 La cuenta exacta: 20 GB en vez de 100 GB</div>
+        <div style="display:grid;gap:7px;font-family:var(--mono);font-size:12.2px;margin-bottom:10px">
+          <div class="stat-chip" style="justify-content:space-between;padding:8px 11px"><span>💾 10 savegames fijos (niveles 10, 20, ..., 100)</span><b>10 GB</b></div>
+          <div class="stat-chip good" style="justify-content:space-between;padding:8px 11px"><span>🎮 1 solo tramo activo (ej. niveles 91..100)</span><b>+10 GB</b></div>
+          <div class="stat-chip warn" style="justify-content:space-between;padding:9px 11px"><span>Memoria pico total (vs. 100 GB sin truco!)</span><b>20 GB ✓</b></div>
+        </div>
+        <div class="formula-stage" style="padding:8px 10px;margin:8px 0;font-size:13.8px">
+          $$S = \sqrt{L} \quad\longrightarrow\quad \text{Memoria } O(\sqrt{L}) \text{ por } \sim 1 \text{ pasada extra}$$
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">En 100 capas, $\sqrt{100} = 10$ checkpoints. <i>En nuestra red real (Cap. 28):</i> activa <code>grad_checkpoint_loops</code> automáticamente a partir de 6 vueltas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 15: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-15" data-title="Resumen y puente a la Parte 2">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">11 · Fin de la Parte 1 — Cálculo para aprender</div>
         <h2>Ya sabés cómo aprende una IA. Ahora: el idioma de las listas y grillas de números</h2>
         <p style="color:#cbd5e1;font-size:15.5px">En los Caps. 1 al 5 dominaste el motor completo del aprendizaje (loss → derivada → descenso → gradiente → autograd). En la <b>Parte 2</b> pasamos de números sueltos a <b>vectores y matrices</b>.</p>
 

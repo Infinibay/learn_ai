@@ -181,9 +181,61 @@
     draw();
   }
 
-  // ============ SLIDE 4: Symbol-to-code hover ============
+  // ============ SLIDE 4 (+0.01 domino nudge) & SLIDE 6 (Symbol-to-code hover) ============
   function initSlide4() {
-    linkSymbols("#slide-4");
+    linkSymbols("#slide-6");
+    const box = document.getElementById("c5-s4-chain");
+    const btn = document.getElementById("c5-s4-nudge");
+    const rst = document.getElementById("c5-s4-reset");
+    if (!box || !btn || !rst) return;
+
+    function render(nudged) {
+      const w = nudged ? 1.01 : 1.0;
+      const yh = w * 3 + 2;
+      const L = (yh - 7) ** 2;
+      const dw = nudged ? "  (+0.01)" : "";
+      const dyh = nudged ? "  (+0.03 = ×3)" : "";
+      const dL = nudged ? `  (${(L - 4).toFixed(4)} ≈ −0.12 = ×−4)` : "";
+      box.innerHTML = `
+        <div class="stat-chip" style="justify-content:flex-start;padding:10px 14px">
+          1. Perilla&nbsp;<b class="c-w">w</b>&nbsp;=&nbsp;<b>${w.toFixed(2)}</b><span class="c-w">${dw}</span>
+        </div>
+        <div style="text-align:center;color:var(--muted);font-size:12px">↓ &nbsp;ŷ = w × 3 + 2</div>
+        <div class="stat-chip" style="justify-content:flex-start;padding:10px 14px">
+          2. Predicción&nbsp;<b class="c-yh">ŷ</b>&nbsp;=&nbsp;<b>${yh.toFixed(2)}</b><span class="c-yh">${dyh}</span>
+        </div>
+        <div style="text-align:center;color:var(--muted);font-size:12px">↓ &nbsp;L = (ŷ − 7)²</div>
+        <div class="stat-chip ${nudged ? "good" : ""}" style="justify-content:flex-start;padding:10px 14px">
+          3. Error&nbsp;<b class="c-e">L</b>&nbsp;=&nbsp;<b>${L.toFixed(4)}</b><span>${dL}</span>
+        </div>`;
+    }
+    btn.onclick = () => render(true);
+    rst.onclick = () => render(false);
+    render(false);
+
+    // Slide 7: step-by-step backward currency chain (Bitcoin -> Oro -> Euro -> Real -> Pesos)
+    const belt = document.getElementById("c5-s7-belt");
+    const bStep = document.getElementById("c5-s7-step");
+    const bRst = document.getElementById("c5-s7-rst");
+    if (belt && bStep && bRst) {
+      let st = 0;
+      function drawBelt() {
+        const rows = [
+          { on: st >= 0, cls: "warn", txt: `5. Pesos (= Error L):  1 Peso = 1 Peso  (arrancamos en 1)` },
+          { on: st >= 1, cls: st === 1 ? "good" : "", txt: `4. Real (×200):   1 × 200 = 200 Pesos  ✓ (1 cuenta)` },
+          { on: st >= 2, cls: st === 2 ? "good" : "", txt: `3. Euro (×5):     200 × 5 = 1.000 Pesos  ✓ (reusa 200!)` },
+          { on: st >= 3, cls: st === 3 ? "good" : "", txt: `2. Oro (×2):      1.000 × 2 = 2.000 Pesos  ✓ (reusa 1.000!)` },
+          { on: st >= 4, cls: st === 4 ? "good" : "", txt: `1. Bitcoin (×10): 2.000 × 10 = 20.000 Pesos  ✓ (reusa 2.000!)` },
+        ];
+        belt.innerHTML = rows.map((r) =>
+          `<div class="stat-chip ${r.on ? r.cls : ""}" style="justify-content:flex-start;padding:9px 12px;opacity:${r.on ? 1 : 0.28}">${r.txt}</div>`
+        ).join("");
+        bStep.textContent = st < 4 ? "◀ Ir hacia atrás (1 paso)" : "✓ ¡Todas listas en 4 cuentas!";
+      }
+      bStep.onclick = () => { if (st < 4) { st++; drawBelt(); } };
+      bRst.onclick = () => { st = 0; drawBelt(); };
+      drawBelt();
+    }
   }
 
   // ============ SLIDE 6: Interactive Step-by-Step Compute Graph ============
@@ -254,13 +306,13 @@
         case 2:
           return `<b>Forward 2/4:</b> nodo <code>+</code> calcula <code>ŷ = p + b = ${fmt(d.p)} + ${fmt(d.b)} = ${fmt(d.yh)}</code>.`;
         case 3:
-          return `<b>Forward 3/4:</b> nodo <code>−</code> calcula el error <code>e = ŷ − y = ${fmt(d.yh)} − ${fmt(d.y)} = ${fmt(d.e)}</code>.`;
+          return `<b>Forward 3/4:</b> nodo <code>−</code> calcula cuánto le erramos: <code>err = ŷ − y = ${fmt(d.yh)} − ${fmt(d.y)} = ${fmt(d.e)}</code>.`;
         case 4:
-          return `<b>Forward 4/4 (listo):</b> nodo <code>²</code> calcula <code>L = e² = (${fmt(d.e)})² = ${fmt(d.L)}</code>. Ahora apretá <b>◀ Backward</b>.`;
+          return `<b>Forward 4/4 (listo):</b> nodo <code>²</code> eleva al cuadrado (MSE, Cap. 01): <code>L = err² = (${fmt(d.e)})² = ${fmt(d.L)}</code>. Ahora apretá <b>◀ Backward</b>.`;
         case 5:
           return `<b>Backward 1/5:</b> arrancamos en la salida con <code>dL/dL = 1</code>.`;
         case 6:
-          return `<b>Backward 2/5:</b> nodo <code>²</code> multiplica por <code>2·e = ${fmt(2 * d.e)}</code> → <code>grad(e) = ${fmt(d.ge)}</code>.`;
+          return `<b>Backward 2/5:</b> nodo <code>²</code> multiplica por <code>2·err = ${fmt(2 * d.e)}</code> → <code>grad(err) = ${fmt(d.ge)}</code>.`;
         case 7:
           return `<b>Backward 3/5:</b> nodo <code>−</code> pasa <code>×(+1)</code> a <code>ŷ</code> (<code>${fmt(d.gyh)}</code>) y <code>×(−1)</code> a <code>y</code> (<code>${fmt(d.gy)}</code>).`;
         case 8:
@@ -290,7 +342,7 @@
         b:  { x: W * 0.27, y: H * 0.80, label: "b",  op: null, val: d.b,  grad: d.gb,  col: C.b,  fStage: 0, bStage: 8 },
         yh: { x: W * 0.49, y: H * 0.56, label: "ŷ",  op: "+",  val: d.yh, grad: d.gyh, col: C.yh, fStage: 2, bStage: 7 },
         y:  { x: W * 0.49, y: H * 0.86, label: "y",  op: null, val: d.y,  grad: d.gy,  col: C.y,  fStage: 0, bStage: 7 },
-        e:  { x: W * 0.71, y: H * 0.64, label: "e",  op: "−",  val: d.e,  grad: d.ge,  col: C.e,  fStage: 3, bStage: 6 },
+        e:  { x: W * 0.71, y: H * 0.64, label: "err", op: "−", val: d.e, grad: d.ge, col: C.e, fStage: 3, bStage: 6 },
         L:  { x: W * 0.91, y: H * 0.64, label: "L",  op: "²",  val: d.L,  grad: d.gL,  col: C.ink, fStage: 4, bStage: 5 },
       };
 
@@ -301,7 +353,7 @@
         { from: "b",  to: "yh", fStage: 2, bStage: 8, bMul: "×1" },
         { from: "yh", to: "e",  fStage: 3, bStage: 7, bMul: "×(+1)" },
         { from: "y",  to: "e",  fStage: 3, bStage: 7, bMul: "×(−1)" },
-        { from: "e",  to: "L",  fStage: 4, bStage: 6, bMul: `×2e (${fmt(2 * d.e)})` },
+        { from: "e",  to: "L",  fStage: 4, bStage: 6, bMul: `×2·err (${fmt(2 * d.e)})` },
       ];
 
       const boxW = Math.min(92, W * 0.135);
