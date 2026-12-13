@@ -78,7 +78,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 15</span>
+    <span class="slide-counter" id="slide-counter">01 / 16</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -112,11 +112,11 @@
   </section>
 
   <!-- SLIDE 2: TESIS DE RED/ + PUENTE CAPS 23-24 + PARAMETROS EXACTOS -->
-  <section class="slide" id="slide-2" data-title="La tesis de red/, puente desde Caps. 23–24 y escalas reales">
+  <section class="slide" id="slide-2" data-title="¿Por qué separar el razonamiento de la memoria?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">01 · Primero el problema en LLMs clásicos</div>
-        <h2>Separar razonamiento de 3 capas de memoria</h2>
+        <h2>¿Por qué separar el razonamiento de la memoria?</h2>
         <p style="font-size:13.8px">En un LLM clásico, razonar y memorizar hechos viven mezclados en los mismos pesos: <b>😱 ¡Oh no!</b> Si querés corregir un dato tenés que re-entrenar todo y el KV cache crece sin límite. En <code>red/</code> (<code>DecoupledByteModel</code>) <b>separamos el tronco de 3 capas de memoria</b>:</p>
         <ul style="padding-left:18px;font-size:13.5px;line-height:1.52">
           <li><b>1. Atención local + estado iterativo:</b> <code>StreamingByteCodec</code> + <code>MultiLoopReasoningCore</code> (ventana $W=256$ con KV ring cache $O(1)$ en lugar de KV cache global, Caps. 23–24).</li>
@@ -143,7 +143,7 @@
   </section>
 
   <!-- SLIDE 3: MAPA INTERACTIVO COMPLETO -->
-  <section class="slide" id="slide-3" data-title="Mapa interactivo de DecoupledByteModel y HyperCartridgeModel">
+  <section class="slide" id="slide-3" data-title="Mapa interactivo de nuestra red en red/">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">02 · Diagrama interactivo</div>
@@ -194,31 +194,29 @@
     </div>
   </section>
 
-  <!-- SLIDE 4: ZOOM 1A — BYTE CODEC, VENTANA LOCAL Y ROPE F64 -->
-  <section class="slide" id="slide-4" data-title="Zoom 1A: StreamingByteCodec, ventana W=256 y RoPE float64">
+  <!-- SLIDE 4: ZOOM 1A — BYTE CODEC Y VENTANA LOCAL W=256 -->
+  <section class="slide" id="slide-4" data-title="¿Cómo leer 100 KB byte a byte sin explotar la VRAM?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">03 · Primero el problema en src/decoupled/byte_codec.py</div>
-        <h2>Bytes puros, ventana $W=256$ y <code>RoPE float64</code></h2>
-        <p style="font-size:13.3px">Leer texto byte a byte sin BPE trae 2 choques brutales: (1) en 100 KB, la atención global cuesta $100{,}000^2 = 10^{10}$ (¡explota VRAM!); (2) a 1 millón de bytes, <code>float32</code> pierde decimales y cuantiza los ángulos de RoPE. <b>😱 ¡Oh no!</b> Así lo resuelve <code>StreamingByteCodec</code>:</p>
+        <h2>¿Cómo leer 100 KB byte a byte sin que explote la VRAM?</h2>
+        <p style="font-size:13.5px">Leer texto byte a byte sin BPE elimina bugs de tokenización, pero trae un choque brutal: en 100 KB, la atención global compara $100{,}000^2 = \mathbf{10^{10}}$ pares. <b>😱 ¡Oh no!</b> Tu GPU explota al instante!</p>
+        <p style="font-size:13.4px">Si cada byte solo mira los últimos $W = 256$ bytes, bajás a $100{,}000 \times 256 = 2.56 \times 10^7$ (<b>390× menos</b>!). En <code>red/</code> esto vive en <b><code>StreamingByteCodec</code></b>:</p>
         <ul style="padding-left:18px;font-size:13.4px;line-height:1.54">
           <li><b>Vocabulario <code>BYTE_VOCAB_SIZE = 257</code>:</b> bytes <code>0..255</code> + <code>PAD_BYTE_ID = 256</code> (Cap. 19).</li>
           <li><b><code>LocalCausalWindowAttention</code> ($W=256$):</b> recorta K/V con <code>.unfold(2, 2*W-1, W)</code> (costo $O(L \cdot W)$) y mantiene un <b>KV ring cache de $(W-1)=255$</b> tokens (Caps. 21 y 23) + guardia diagonal <code>no_key</code>.</li>
-          <li><b><code>_rope_cos_sin_f64</code>:</b> reduce <code>torch.remainder(pos * inv_freq, 2*pi)</code> en <code>float64</code> para que al leer archivos de <b>1–5 MB</b> las fases no pierdan precisión (Caps. 15 y 22).</li>
         </ul>
       </div>
 
       <div>
         <div style="font-size:11.8px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:6px">Código real de <code>src/decoupled/byte_codec.py</code></div>
-        <pre style="font-size:12.3px"><code class="py"># Atencion local causal O(L * W) sin materializar matriz [L, L]:
+        <pre style="font-size:12.4px"><code class="py"># Atencion local causal O(L * W) sin materializar matriz [L, L]:
 k_win = k_pad.unfold(2, 2 * W - 1, W)  # [B*n_blk, H, 2W-1, Dh]
+
 # KV ring cache acotado a los ultimos (W - 1) = 255 pasos:
-new_kv = (k_all[:, :, -(W - 1):], v_all[:, :, -(W - 1):])
+new_kv = (k_all[:, :, -(W - 1):], v_all[:, :, -(W - 1):])</code></pre>
 
-# RoPE modular en float64 para streaming 1-5 MB sin cuantizacion:
-freqs = torch.remainder(pos.to(torch.float64).unsqueeze(-1) * inv_freq, 2.0 * math.pi)</code></pre>
-
-        <div data-step="1" class="aha-pill" style="margin-top:10px;padding:10px 13px;font-size:13.3px">
+        <div data-step="1" class="aha-pill" style="margin-top:12px;padding:11px 14px;font-size:13.4px">
           <div class="tag">💡 Puente directo con KV Cache (Cap. 23 y 24)</div>
           Un LLM clásico guarda $T$ claves en su KV cache ($O(T)$ creciente). Acá la capa de bytes solo recuerda $W-1=255$ bytes previos ($O(1)$ VRAM!) y el largo alcance pasa a las palabras y al banco episódico.
         </div>
@@ -226,13 +224,44 @@ freqs = torch.remainder(pos.to(torch.float64).unsqueeze(-1) * inv_freq, 2.0 * ma
     </div>
   </section>
 
-  <!-- SLIDE 5: ZOOM 1B — WORD SEGMENTER DFA + BYTE DECODER -->
-  <section class="slide" id="slide-5" data-title="Zoom 1B: StreamingWordSegmenter (DFA S=47) y ByteDecoder">
+  <!-- SLIDE 5: ZOOM 1B — ROPE MODULAR EN FLOAT64 -->
+  <section class="slide" id="slide-5" data-title="¿Por qué fallan las posiciones en archivos de 1 MB?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">04 · Primero el problema: comprimir sin ver el futuro</div>
-        <h2><code>StreamingWordSegmenter</code> ($S=47$) y Decoder</h2>
-        <p style="font-size:13.3px">Correr el tronco MoE sobre cada byte es <b>5× más lento</b> que sobre palabras; pero si cortás mirando el byte siguiente, <b>hacés trampa viendo el futuro</b>! <b>😱 ¡Oh no!</b> Necesitamos agrupar bytes en palabras <i>estrictamente causales</i> en paralelo → <b>DFA</b> ($S=47$, Cap. 19):</p>
+        <div class="eyebrow">04 · Segundo problema en streaming de archivos largos</div>
+        <h2>¿Por qué fallan los ángulos de posición al leer archivos de 1 MB?</h2>
+        <p style="font-size:13.6px">RoPE gira cada vector como las agujas de un reloj según su posición $t$ (Cap. 22). Pero al leer un archivo de <b>1–5 MB</b> en streaming, $t$ llega a $1{,}000{,}000$: ¡son más de 159,000 vueltas completas! <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:13.5px">Un <code>float32</code> solo guarda ~7 dígitos significativos: al multiplicar $1{,}000{,}000 \times \omega$, redondea los decimales finos y <b>cuantiza los ángulos</b>, borrando la distancia entre bytes vecinos.</p>
+
+        <div class="card" style="padding:10px 13px;font-size:13px;margin-top:8px;background:var(--surface-tint)">
+          <b>🔢 La solución (<code>_rope_cos_sin_f64</code> · RoPE modular en <code>float64</code>):</b><br>
+          En <code>float64</code> (15 dígitos), tiramos las vueltas enteras con <code>remainder(..., 2π)</code> <i>antes</i> de calcular <code>cos/sin</code>: <code>1e6 mod 2π = 5.925621...</code> mantiene precisión exacta hasta 5 MB!
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:11.8px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:6px">Código real de <code>_rope_cos_sin_f64</code> en <code>byte_codec.py</code></div>
+        <pre style="font-size:12.4px"><code class="py"># RoPE modular en float64 para streaming 1-5 MB sin cuantizacion:
+pos_f64 = pos.to(torch.float64).unsqueeze(-1)
+freqs = torch.remainder(pos_f64 * inv_freq, 2.0 * math.pi)
+cos = freqs.cos().to(dtype)
+sin = freqs.sin().to(dtype)</code></pre>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px;padding:11px 14px;font-size:13.3px">
+          <div class="tag">⏱️ Metáfora del reloj</div>
+          Para saber si son las 3:05 no te importa si el reloj dio 10 vueltas o 159,154 vueltas: solo te importa el resto módulo $2\pi$. Hacer ese resto en <code>float64</code> cuesta casi cero y salva el contexto largo (Caps. 15 y 22).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: ZOOM 1C — WORD SEGMENTER DFA + BYTE DECODER -->
+  <section class="slide" id="slide-6" data-title="¿Cómo agrupar bytes en palabras sin ver el futuro?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Primero el problema: comprimir sin ver el futuro</div>
+        <h2>¿Cómo agrupar bytes en palabras sin espiar el futuro?</h2>
+        <p style="font-size:13.3px">Correr el tronco MoE sobre cada byte es <b>5× más lento</b> que sobre palabras; pero si cortás mirando el byte siguiente, <b>hacés trampa viendo el futuro</b>! <b>😱 ¡Oh no!</b> En <code>red/</code> resolvemos esto en paralelo con un autómata causal de $S=47$ estados llamado <b><code>StreamingWordSegmenter</code></b> (DFA, Cap. 19):</p>
 
         <div class="card" style="padding:9px 12px;font-size:12.9px;margin:7px 0;background:var(--surface-tint)">
           <b>🔢 Ejemplo chiquito (9 bytes <code>"hi world."</code>):</b><br>
@@ -269,13 +298,13 @@ logits = self.lm_head(self.out_norm(h_dec))  # [B, L_c, 257]</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 6: ZOOM 2 — MULTI-LOOP MOE + FIXED DEPTH SCALE + PONDERNET -->
-  <section class="slide" id="slide-6" data-title="Zoom 2: MultiLoopReasoningCore, depth_scale fijo y PonderNet">
+  <!-- SLIDE 7: ZOOM 2 — MULTI-LOOP MOE + FIXED DEPTH SCALE + PONDERNET -->
+  <section class="slide" id="slide-7" data-title="¿Cómo dar más vueltas de razonamiento sin romper lo aprendido?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">05 · Primero el problema en reasoning_core.py</div>
-        <h2><code>MultiLoopReasoningCore</code>: MoE + PonderNet</h2>
-        <p style="font-size:13px">Nuestro tronco (4 bloques, 32 expertos SwiGLU Top-2) arranca dando 2 vueltas y sube hasta 10. <b>😱 ¡Oh no!</b> Si el factor de escala cambiara según las vueltas actuales ($2 \Rightarrow 0.71$, $10 \Rightarrow 0.32$), ¡al subir de vueltas encogés el paso a la mitad y rompés lo ya aprendido! Además, dar 10 vueltas en <code>"el"</code> desperdicia cómputo.</p>
+        <div class="eyebrow">06 · Primero el problema en reasoning_core.py</div>
+        <h2>¿Cómo pensar más vueltas en palabras difíciles sin romper lo aprendido?</h2>
+        <p style="font-size:13px">Nuestro tronco razonador (<b><code>MultiLoopReasoningCore</code></b>: 4 bloques, 32 expertos SwiGLU Top-2) arranca dando 2 vueltas y sube hasta 10. <b>😱 ¡Oh no!</b> Si el factor de escala cambiara según las vueltas actuales ($2 \Rightarrow 0.71$, $10 \Rightarrow 0.32$), ¡al subir de vueltas encogés el paso a la mitad y rompés lo ya aprendido! Además, dar 10 vueltas en <code>"el"</code> desperdicia cómputo.</p>
 
         <div data-step="1" class="step-collapse">
           <div style="font-size:12.4px;margin-bottom:3px"><b>💡 Existe ESTO:</b> <code>depth_scale</code> <b>fijo</b> $= 1/\sqrt{K_{\max}} = 1/\sqrt{10} \approx \mathbf{0.316}$ siempre + <b>PonderNet</b> para frenar antes en palabras fáciles:</div>
@@ -312,13 +341,13 @@ logits = self.lm_head(self.out_norm(h_dec))  # [B, L_c, 257]</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 7: ZOOM 3A — FACTORIZED PKM BANK -->
-  <section class="slide" id="slide-7" data-title="Zoom 3A: FactorizedPKMBank e Hipérbola de Dirichlet">
+  <!-- SLIDE 8: ZOOM 3A — FACTORIZED PKM BANK -->
+  <section class="slide" id="slide-8" data-title="¿Cómo buscar en 262,144 slots sin multiplicar 262,144 veces?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">06 · Primero el problema en knowledge_pkm.py</div>
-        <h2><code>FactorizedPKMBank</code>: 262,144 slots en $O(\sqrt{N})$</h2>
-        <p style="font-size:13.3px">Queremos guardar <b>262,144 hechos</b> en memoria paramétrica, pero multiplicar cada token por 262,144 claves es carísimo ($O(N)$). <b>😱 ¡Oh no!</b> Necesitamos buscar en $O(\sqrt{N})$ sin perder el Top-8 exacto → <code>FactorizedPKMBank</code> ($512 \times 512$, $H=8$ cabezas vía <code>torch.bmm</code>):</p>
+        <div class="eyebrow">07 · Primero el problema en knowledge_pkm.py</div>
+        <h2>¿Cómo buscar en 262,144 hechos sin multiplicar 262,144 veces?</h2>
+        <p style="font-size:13.3px">Queremos guardar <b>262,144 hechos</b> en memoria paramétrica, pero multiplicar cada token por 262,144 claves es carísimo ($O(N)$). <b>😱 ¡Oh no!</b> Necesitamos buscar en $O(\sqrt{N})$ sin perder el Top-8 exacto: en <code>red/</code> esto es <b><code>FactorizedPKMBank</code></b> ($512 \times 512$, $H=8$ cabezas vía <code>torch.bmm</code>):</p>
 
         <div class="card" style="padding:9px 12px;font-size:13px;margin:7px 0;background:var(--surface-tint)">
           <b>🔢 Ejemplo chiquito (Hipérbola de Dirichlet para <code>top_k = 8</code>):</b><br>
@@ -352,13 +381,13 @@ delta = self.res_scale * self.out_norm(self.output_proj(F.silu(gate) * read_val)
     </div>
   </section>
 
-  <!-- SLIDE 8: ZOOM 3B — EPISODIC L2 BANK & READER -->
-  <section class="slide" id="slide-8" data-title="Zoom 3B: EpisodicL2Bank, .cart sin texto plano, Null-Sink e InfoNCE">
+  <!-- SLIDE 9: ZOOM 3B — EPISODIC L2 BANK & READER -->
+  <section class="slide" id="slide-9" data-title="¿Cómo leer memoria externa sin inyectar ruido?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">07 · Primero el problema en episodic_l2.py</div>
-        <h2><code>EpisodicL2Bank</code> &amp; <code>Null-Sink</code></h2>
-        <p style="font-size:13.2px">Enchufás un banco ajeno (<code>WRONG-BANK</code>) donde todas las páginas tienen similitud baja (<code>0.19..0.34</code>). <b>😱 ¡Oh no!</b> Softmax <b>obliga</b> a que los pesos sumen 100%, así que igual inyecta ruido como si fuera verdad!</p>
+        <div class="eyebrow">08 · Primero el problema en episodic_l2.py</div>
+        <h2>¿Cómo leer memoria externa sin inyectar ruido si el banco es ajeno?</h2>
+        <p style="font-size:13.2px">Enchufás un banco ajeno (<code>WRONG-BANK</code>) donde todas las páginas tienen similitud baja (<code>0.19..0.34</code>). <b>😱 ¡Oh no!</b> Softmax <b>obliga</b> a que los pesos sumen 100%, así que igual inyecta ruido como si fuera verdad! En <b><code>EpisodicL2Bank</code></b> lo frenamos con una página fantasma:</p>
 
         <div data-step="1" class="step-collapse">
           <div style="font-size:12.6px;margin-bottom:4px"><b>💡 Existe <code>Null-Sink</code>:</b> sumamos una página fantasma fija con logit <code>0.50 × 12 = 6.0</code>. Si ninguna página real supera <code>0.50</code>, <code>Null-Sink</code> absorbe ~96% y <b>cierra la compuerta a 0</b>!</div>
@@ -382,13 +411,13 @@ delta = self.res_scale * self.out_norm(self.output_proj(F.silu(gate) * read_val)
     </div>
   </section>
 
-  <!-- SLIDE 9: ZOOM 4A — HYPERCARTRIDGE MODEL: ÁTOMOS RANGO-2, K-MEANS Y AMNESIA -->
-  <section class="slide" id="slide-9" data-title="Zoom 4A: HyperCartridgeModel, átomos rango-2 y Amnesia Fase 2">
+  <!-- SLIDE 10: ZOOM 4A — HYPERCARTRIDGE MODEL: ÁTOMOS RANGO-2, K-MEANS Y AMNESIA -->
+  <section class="slide" id="slide-10" data-title="¿Y si compilamos cada hecho en una mini-neurona?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">08 · Primero el problema en p3_hypercartridge.py</div>
-        <h2><code>HyperCartridgeModel</code>: átomos rango-2 en <code>int8</code></h2>
-        <p style="font-size:13.3px">Leer subpáginas crudas por atención funciona, pero obliga a comparar miles de vectores en cada consulta. <b>😱 ¡Oh no!</b> ¿Y si compilamos cada hecho directamente en <b>mini-neuronas listas para disparar</b>? Así nace <code>HyperCartridgeModel</code> (<b>584,358,670</b> params, mismo Codec + Core):</p>
+        <div class="eyebrow">09 · Primero el problema en p3_hypercartridge.py</div>
+        <h2>¿Y si compilamos cada hecho en una mini-neurona lista para disparar?</h2>
+        <p style="font-size:13.3px">Leer subpáginas crudas por atención funciona, pero obliga a comparar miles de vectores en cada consulta. <b>😱 ¡Oh no!</b> ¿Y si compilamos cada hecho directamente en un <b>mini-FFN de 2 neuronas</b>? A esto lo llamamos <b><code>HyperCartridgeModel</code></b> (<b>584,358,670</b> params, mismo Codec + Core) con <b>átomos rango-2</b>:</p>
 
         <ul style="padding-left:18px;font-size:13.4px;line-height:1.54">
           <li><b>Átomos FFN rango-2 en <code>int8</code>:</b> cada hecho compila 2 claves $(V \in \mathbb{R}^{2\times 256})$ y 2 valores $(U \in \mathbb{R}^{2\times 256})$ modulados por saliencia causal <code>sal</code> (<code>0.35 + 0.65*sal</code>).</li>
@@ -417,16 +446,16 @@ delta = self.res_scale * self.out_norm(self.output_proj(F.silu(gate) * read_val)
     </div>
   </section>
 
-  <!-- SLIDE 10: ZOOM 4B — BLANQUEO BOCHNER RFF Y COMPUERTA RELU² -->
-  <section class="slide" id="slide-10" data-title="Zoom 4B: Blanqueo Bochner RFF y compuerta ReLU²">
+  <!-- SLIDE 11: ZOOM 4B — BLANQUEO BOCHNER RFF Y COMPUERTA RELU² -->
+  <section class="slide" id="slide-11" data-title="¿Cómo separar hechos reales de distractores con coseno 0.85?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">09 · Primero el problema: falsos positivos en cono estrecho</div>
-        <h2>Blanqueo Bochner RFF y compuerta <code>ReLU²</code></h2>
-        <p style="font-size:12.9px;margin-bottom:6px">En alta dimensión, los embeddings viven en un cono estrecho: ¡hasta un <b>distractor ajeno</b> tiene coseno <code>0.85</code> y dispara el átomo por error! <b>😱 ¡Oh no!</b> Necesitamos estirar las distancias → <b>Bochner RFF + <code>ReLU²</code></b>:</p>
+        <div class="eyebrow">10 · Primero el problema: falsos positivos en cono estrecho</div>
+        <h2>¿Cómo separar un hecho real de un distractor si ambos tienen coseno 0.85?</h2>
+        <p style="font-size:12.8px;margin-bottom:6px">En alta dimensión, todos los embeddings apuntan casi hacia el mismo lado (como un manojo apretado de lápices): ¡hasta un <b>distractor ajeno</b> tiene coseno <code>0.85</code> y dispara el átomo por error! <b>😱 ¡Oh no!</b> Proyectamos con ondas <code>cos/sin</code> aleatorias para estirar las distancias — en papers se llama <b>Blanqueo Bochner RFF</b> + compuerta <b><code>ReLU²</code></b>:</p>
 
-        <div class="card" style="padding:8px 12px;font-size:12.7px;margin-bottom:7px;background:var(--surface-tint)">
-          <b>🔢 Paso a paso (distractor con coseno crudo = <code>0.85</code>):</b><br>
+        <div class="card" style="padding:8px 12px;font-size:12.6px;margin-bottom:7px;background:var(--surface-tint)">
+          <b>🔢 Paso a paso (distractor con coseno crudo = <code>0.85</code>; ojo: acá $\theta=0.45$ es el umbral, no los pesos):</b><br>
           Proyectamos $\mathbf{z} = \mathbf{W}\hat{\mathbf{x}}$ con $\mathbf{W}_{ij} \sim \mathcal{N}(0, 2.5^2)$ y mapeamos a $[\cos\mathbf{z};\,\sin\mathbf{z}]$ normalizado (kernel RBF):
           $$\exp\!\left(-\tfrac{1}{2}\cdot 2.5^2 \cdot 2(1 - 0.85)\right) = e^{-0.9375} \approx \mathbf{0.392} &lt; \theta = 0.45 \implies \operatorname{ReLU}^2(0.392 - 0.45) = \mathbf{0}$$
         </div>
@@ -457,13 +486,13 @@ fire = F.relu(joint_sc - theta_eff).pow(2)       # ReLU^2 umbral 0.45</code></pr
     </div>
   </section>
 
-  <!-- SLIDE 11: ZOOM 5 — OPTIMIZADOR HYBRIDMUONADAMW -->
-  <section class="slide" id="slide-11" data-title="Zoom 5: Optimizador HybridMuonAdamW (src/optim/muon.py)">
+  <!-- SLIDE 12: ZOOM 5 — OPTIMIZADOR HYBRIDMUONADAMW -->
+  <section class="slide" id="slide-12" data-title="¿Por qué cada tipo de peso necesita su propio optimizador?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">10 · Primero el problema en src/optim/muon.py</div>
-        <h2><code>HybridMuonAdamW</code>: cada tensor con su optimizador</h2>
-        <p style="font-size:13.5px">Si entrenás todo con <code>AdamW</code>, las matrices 2D avanzan lento en direcciones chicas y la tabla PKM en <code>bf16</code> redondea pasos del cooldown a <code>0</code> (<i>swamping</i>). <b>😱 ¡Oh no!</b> Cada tensor necesita su optimizador → <code>HybridMuonAdamW</code>:</p>
+        <div class="eyebrow">11 · Primero el problema en src/optim/muon.py</div>
+        <h2>¿Por qué no conviene usar el mismo optimizador para todos los pesos?</h2>
+        <p style="font-size:13.5px">Si entrenás todo con <code>AdamW</code>, las matrices 2D avanzan lento en direcciones chicas y la tabla PKM en <code>bf16</code> redondea pasos del cooldown a <code>0</code> (<i>swamping</i>). <b>😱 ¡Oh no!</b> Cada tensor necesita su herramienta: en <code>red/</code> los combinamos en <b><code>HybridMuonAdamW</code></b>:</p>
 
         <div class="card" style="padding:12px 15px;margin-top:10px">
           <table class="neat" style="font-size:13px">
@@ -495,11 +524,11 @@ scale = 0.2 * math.sqrt(max(m, n))  # paso uniforme en todas las direcciones</co
     </div>
   </section>
 
-  <!-- SLIDE 12: ZOOM 6 — EL LAZO DE ENTRENAMIENTO REAL -->
-  <section class="slide" id="slide-12" data-title="Zoom 6: Entrenamiento real (train_decoupled_large & phase2)">
+  <!-- SLIDE 13: ZOOM 6 — EL LAZO DE ENTRENAMIENTO REAL -->
+  <section class="slide" id="slide-13" data-title="Cómo se entrena nuestra red en 2× RTX A5000">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">11 · Zoom en train_decoupled_large.py y phase2</div>
+        <div class="eyebrow">12 · Zoom en train_decoupled_large.py y phase2</div>
         <h2>Entrenamiento real en 2× RTX A5000</h2>
         <p style="font-size:14.2px">Cada línea de los scripts de entrenamiento cierra la conexión entre Caps. 13, 23 y 27:</p>
 
@@ -536,13 +565,13 @@ if shard_name.startswith("code_"):
     </div>
   </section>
 
-  <!-- SLIDE 13: ZOOM 7 — LINAJE V3 -> V4 Y MODO B0-ONLY -->
-  <section class="slide" id="slide-13" data-title="Zoom 7: Linaje v3 → v4 y decodificación b0-only (0.99 BPB)">
+  <!-- SLIDE 14: ZOOM 7 — LINAJE V3 -> V4 Y MODO B0-ONLY -->
+  <section class="slide" id="slide-14" data-title="¿Por qué emitir 1 byte por paso mejoró la precisión sin reentrenar?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">12 · La lección histórica que originó red/</div>
-        <h2>Linaje <code>v3 → v4</code> y modo <code>b0</code>-only (<code>0.99 BPB</code>)</h2>
-        <p style="font-size:14.2px">Antes de <code>StreamingByteCodec</code>, probamos bloques fijos (Cap. 20) — y los datos nos mostraron dos descubrimientos claves:</p>
+        <div class="eyebrow">13 · La lección histórica que originó red/</div>
+        <h2>¿Por qué emitir 1 byte por paso mejoró la precisión sin reentrenar?</h2>
+        <p style="font-size:14px">Antes de <code>StreamingByteCodec</code>, probamos bloques fijos (el linaje <b><code>v3 → v4</code></b>, Cap. 20) — y los datos nos mostraron dos descubrimientos claves (hasta llegar al <b>modo <code>b0</code>-only</b> de <code>0.99 BPB</code>):</p>
         <ul style="padding-left:18px;font-size:13.8px;line-height:1.58">
           <li><b>Problema en <code>v3</code> (bloques de 16B):</b> supervisaba solo <code>1.56%</code> del stream y sufría <b>+0.61 BPB</b> de deriva intra-bloque (<code>b0 = 1.64 → b15 = 2.25</code>).</li>
           <li><b>Solución en <code>v4</code> (bloques densos de 4B):</b> supervisar <code>b0..b3</code> dio <b>64×</b> más señal de gradiente.</li>
@@ -566,10 +595,10 @@ if shard_name.startswith("code_"):
     </div>
   </section>
 
-  <!-- SLIDE 14: CÓMO PENSAR TUS PRÓXIMOS EXPERIMENTOS -->
-  <section class="slide" id="slide-14" data-title="Cómo diseñar tus propios experimentos desde hoy">
+  <!-- SLIDE 15: CÓMO PENSAR TUS PRÓXIMOS EXPERIMENTOS -->
+  <section class="slide" id="slide-15" data-title="Cómo diseñar tus propios experimentos desde hoy">
     <div class="slide-inner">
-      <div class="eyebrow">13 · Tu turno como investigador</div>
+      <div class="eyebrow">14 · Tu turno como investigador</div>
       <h2>Cómo diseñar nuevos experimentos en <code>red/</code></h2>
       <p class="lead">Ahora que entendés cada pieza matemática de la red, así es como transformás una intuición en un descubrimiento real:</p>
 
@@ -603,11 +632,11 @@ if shard_name.startswith("code_"):
     </div>
   </section>
 
-  <!-- SLIDE 15: CIERRE CINEMÁTICO FINAL DEL CURSO -->
-  <section class="slide dark" id="slide-15" data-title="¡Curso completo! De una perilla a tu propia red">
+  <!-- SLIDE 16: CIERRE CINEMÁTICO FINAL DEL CURSO -->
+  <section class="slide dark" id="slide-16" data-title="¡Curso completo! De una perilla a tu propia red">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">14 · ¡Completaste AIMaths!</div>
+        <div class="eyebrow">15 · ¡Completaste AIMaths!</div>
         <h2 style="font-size:32px;margin-bottom:8px">De $w \cdot x + b$ a tu red de 584M</h2>
         <p style="color:#cbd5e1;font-size:14px;margin-bottom:8px">Todo lo que parecía magia eran 6 bloques encadenados con matemática clara y código:</p>
 

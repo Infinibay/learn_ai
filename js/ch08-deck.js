@@ -212,10 +212,10 @@
 
       const det = a * d - b * c;
       const detChip = Math.abs(det) < 0.04
-        ? `<span class="stat-chip warn">det(W) = <b>0.00</b> (¡Aplastado a 1D!)</span>`
+        ? `<span class="stat-chip warn">Área = <b>0.00</b> (¡Aplastado a 1D!)</span>`
         : det < 0
-        ? `<span class="stat-chip warn">det(W) = <b>${det.toFixed(2)}</b> (espacio espejado)</span>`
-        : `<span class="stat-chip good">det(W) = <b>${det.toFixed(2)}</b> (área ×${det.toFixed(2)})</span>`;
+        ? `<span class="stat-chip warn">Área: <b>×${Math.abs(det).toFixed(2)}</b> (espacio espejado)</span>`
+        : `<span class="stat-chip good">Área: <b>×${det.toFixed(2)}</b></span>`;
 
       stats.innerHTML = `<span class="stat-chip"><span class="c-w">Wx</span> = [${vx.toFixed(2)}, ${vy.toFixed(2)}]</span>${detChip}`;
     }

@@ -65,7 +65,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 14</span>
+    <span class="slide-counter" id="slide-counter">01 / 15</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -99,14 +99,14 @@
   </section>
 
   <!-- SLIDE 2: EL DICCIONARIO DIFUSO (Q, K, V) -->
-  <section class="slide" id="slide-2" data-title="El problema de mezclar contexto y la idea de Q, K, V">
+  <section class="slide" id="slide-2" data-title="¿Cómo sabe una palabra a quién mirar en la frase?">
     <div class="slide-inner">
-      <div class="eyebrow">01 · Primero el problema → después Q, K, V</div>
+      <div class="eyebrow">01 · El problema de mezclar contexto</div>
       <h2>¿Cómo sabe <code>"él"</code> a quién mirar en la frase?</h2>
       <p style="font-size:14.5px;margin-bottom:8px">Mirá esta frase: <code>"El gato cansado se durmió porque él tenía sueño"</code>. Si mezclás todas las palabras anteriores con un promedio fijo, <code>"él"</code> recibe el mismo peso de <code>"El"</code>, <code>"se"</code> y <code>"gato"</code>. Y un diccionario de Python <code>d["gato"]</code> solo matchea claves idénticas. <b>😱 ¡Oh no!</b> Necesitamos una búsqueda flexible donde cada palabra pregunte qué necesita y tome un promedio ponderado de las respuestas.</p>
 
       <div data-step="1" class="step-collapse">
-        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin:6px 0 8px">💡 Existe ESTO: Atención como diccionario difuso (cada token fabrica 3 vectores vía $\mathbf{W}_Q, \mathbf{W}_K, \mathbf{W}_V$)</div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin:6px 0 8px">💡 En los papers esto se llama Atención: cada token fabrica 3 vectores (Query $\mathbf{Q}$, Key $\mathbf{K}$, Value $\mathbf{V}$) vía $\mathbf{W}_Q, \mathbf{W}_K, \mathbf{W}_V$</div>
         <div class="pill-grid" style="margin-top:0">
           <div class="pill-card" style="border-top:4px solid var(--c-x)">
             <div class="ico">🔍</div>
@@ -314,7 +314,7 @@ weights = F.softmax(scores, dim=-1)  # futuro -> 0.00!</code></pre>
         <div class="pill-card">
           <div class="ico">⚡</div>
           <h4>Contexto 100.000+ tokens</h4>
-          <p>En las próximas 4 diapositivas vemos las 3 grandes salidas: <b>FlashAttention</b> (exacta sin matriz $T\times T$ en VRAM), <b>Ventana Deslizante</b> ($O(T\cdot W)$) y <b><code>PKM</code></b> ($O(\sqrt{N})$).</p>
+          <p>En las próximas diapositivas vemos las 3 grandes salidas: <b>FlashAttention</b> (exacta sin matriz $T\times T$ en VRAM), <b>Ventana Deslizante</b> ($O(T\cdot W)$) y <b><code>PKM</code></b> ($O(\sqrt{N})$).</p>
         </div>
       </div>
 
@@ -326,16 +326,16 @@ weights = F.softmax(scores, dim=-1)  # futuro -> 0.00!</code></pre>
   </section>
 
   <!-- SLIDE 8: EL PROBLEMA DE HBM Y ONLINE SOFTMAX (PASO A PASO CON NÚMEROS) -->
-  <section class="slide" id="slide-8" data-title="El cuello de HBM y la idea de Online Softmax">
+  <section class="slide" id="slide-8" data-title="¿Cómo calcular Softmax por bloques sin gastar VRAM?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">07 · Primero el problema → después <code>FlashAttention</code></div>
+        <div class="eyebrow">07 · El problema de memoria en GPU</div>
         <h2>¿Por qué no podés calcular <code>softmax</code> por bloques?</h2>
         <p style="font-size:14px">En una GPU el cuello de botella no son las multiplicaciones, sino leer y escribir la matriz $T\times T$ en la <b>HBM</b> (VRAM grande y lenta). Dentro del chip hay una <b>SRAM</b> de apenas ~20 MB pero <b>15× más rápida</b>.</p>
         <p style="font-size:14px">Con $T=32\text{K}$, la matriz $T\times T$ pesa <b>2 GB por cabeza</b>: no entra en 20 MB! <b>😱 ¡Oh no!</b> Y si querés partir la fila en bloques chicos para que entren en SRAM, el <code>softmax</code> parece exigir ver <i>toda la fila primero</i> para conocer el máximo $m$ y la suma total $\ell$!</p>
 
         <div data-step="1" class="step-collapse aha-pill" style="margin-top:10px;padding:11px 14px;font-size:13.5px">
-          <div class="tag">💡 Existe ESTO: <code>FlashAttention</code> (Tiling + Online Softmax)</div>
+          <div class="tag">💡 En los papers se llama <code>FlashAttention</code> (Tiling + Online Softmax)</div>
           Podés ir bloque por bloque en SRAM guardando el máximo parcial $m$ y la suma $\ell$. Si el bloque nuevo trae un máximo mayor $m_{\text{new}}$, <b>no empezás de cero</b>: solo multiplicás el pasado por el factor exacto $\alpha = e^{m_{\text{old}} - m_{\text{new}}}$!
         </div>
       </div>
@@ -391,44 +391,73 @@ weights = F.softmax(scores, dim=-1)  # futuro -> 0.00!</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 9: ATENCIÓN COMO KERNEL Y MEMORIA DE HOPFIELD CONTINUA -->
-  <section class="slide" id="slide-10" data-title="Atención como Kernel y Memoria de Hopfield Continua">
+  <!-- SLIDE 10: ATENCIÓN COMO KERNEL (NADARAYA-WATSON) -->
+  <section class="slide" id="slide-10" data-title="¿Por qué Atención funciona en texto, imágenes y proteínas?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">08 · Dos lentes teóricos profundos</div>
-        <h2>Atención es un <i>Kernel</i> y una Memoria de Hopfield</h2>
-        <p style="font-size:14px">¿Por qué una fórmula de 1 línea funciona en texto, visión y proteínas? Porque une dos ideas clásicas. <b>1. Lente Kernel (Nadaraya-Watson):</b> fila por fila, Atención es un promedio ponderado con el <b>kernel de similitud</b> $\kappa(\mathbf{q}_i, \mathbf{k}_j) = \exp\!\left(\frac{\mathbf{q}_i \cdot \mathbf{k}_j}{\sqrt{d_k}}\right)$ (en el Cap. 24 cambiar $\kappa$ nos va a dar Atención Lineal!):</p>
+        <div class="eyebrow">08 · Lente teórico #1: similitud generalizada</div>
+        <h2>Atención como promedio ponderado por similitud</h2>
+        <p style="font-size:14.2px">¿Por qué una misma fórmula de 1 línea funciona en texto, visión y proteínas? Porque fila por fila es simplemente un <b>promedio ponderado</b> donde una función positiva mide cuánto se parece tu consulta $\mathbf{q}_i$ a cada clave $\mathbf{k}_j$.</p>
 
-        <div class="formula-stage" style="margin:10px 0;font-size:0.94em">
-          $$\mathbf{z}_i \;=\; \frac{\sum_{j=1}^{T} \kappa(\mathbf{q}_i, \mathbf{k}_j)\,\mathbf{v}_j}{\sum_{j=1}^{T} \kappa(\mathbf{q}_i, \mathbf{k}_j)}$$
-        </div>
-
-        <div class="llm-pill" style="font-size:13px">
-          <div class="tag">⚠️ Símbolo sobrecargado $\kappa$</div>
-          En el Cap. 10 $\kappa(\mathbf{A}) = \sigma_{\max}/\sigma_{\min}$ era el <b>número de condición</b> de una matriz; acá $\kappa(\mathbf{q}, \mathbf{k})$ nombra una función <b>kernel</b> (medida de similitud positiva).
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px">En estadística y papers, a esa función de similitud $\kappa(\mathbf{q}_i, \mathbf{k}_j) = \exp\!\left(\frac{\mathbf{q}_i \cdot \mathbf{k}_j}{\sqrt{d_k}}\right)$ se la llama <b>kernel</b> (y al promedio ponderado, estimador de <b>Nadaraya-Watson</b>):</p>
+          <div class="formula-stage" style="margin:8px 0;font-size:0.94em">
+            $$\mathbf{z}_i \;=\; \frac{\sum_{j=1}^{T} \kappa(\mathbf{q}_i, \mathbf{k}_j)\,\mathbf{v}_j}{\sum_{j=1}^{T} \kappa(\mathbf{q}_i, \mathbf{k}_j)}$$
+          </div>
         </div>
       </div>
 
-      <div data-step="1" class="step-collapse">
-        <div class="card" style="border-color:rgba(124,58,237,0.35)">
-          <h3 style="color:var(--c-b)">🧲 2. Memoria de Hopfield Continua (Ramsauer 2021)</h3>
-          <p style="font-size:14px;color:var(--ink-2)">Las redes de Hopfield clásicas (1982) guardaban recuerdos binarios, pero con un límite brutal: en dimensión $d=64$ solo cabían <b>~9 patrones</b> ($0.14\,d$) antes de mezclarse! Al cambiar esa energía por $\operatorname{LSE}$ continuo (Cap. 15):</p>
-          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.9em">
-            $$\boldsymbol{\xi}^{\text{new}} \;=\; \mathbf{R}\,\operatorname{softmax}\!\left(\beta\,\mathbf{R}^\top \boldsymbol{\xi}\right)$$
-          </div>
-          <p style="font-size:13.5px;color:var(--muted)">¡Dar un paso hacia el patrón guardado más cercano en $\mathbf{R}$ es <b>idéntico a 1 capa de Atención</b> (con $\mathbf{V}=\mathbf{K}=\mathbf{R}$ y $\beta=1/\sqrt{d_k}$)! Y la capacidad salta de $0.14\,d$ a <b>exponencial $O(e^{\alpha d/2})$</b> recuerdos.</p>
+      <div data-step="1">
+        <div class="aha-pill" style="font-size:13.8px">
+          <div class="tag">💡 ¡Ah, claro! Cambiar $\kappa$ cambia la complejidad</div>
+          Esta visión es la puerta de entrada al <b>Cap. 24</b>: cuando reemplacemos el kernel exponencial $\exp(\mathbf{q}\cdot\mathbf{k})$ por un producto factorizable $\phi(\mathbf{q})\cdot\phi(\mathbf{k})$, Atención bajará de $O(T^2)$ a <b>Atención Lineal $O(T)$</b>!
+        </div>
+
+        <div class="llm-pill" style="margin-top:12px;font-size:13.2px">
+          <div class="tag">⚠️ Símbolo sobrecargado $\kappa$</div>
+          En el Cap. 10 $\kappa(\mathbf{A}) = \sigma_{\max}/\sigma_{\min}$ era el <b>número de condición</b> de una matriz; acá $\kappa(\mathbf{q}, \mathbf{k})$ nombra una función <b>kernel</b> (medida de similitud positiva).
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 10: SLIDING WINDOW LOCAL ATTENTION (O(T * W)) -->
-  <section class="slide" id="slide-11" data-title="Atención por Ventana Deslizante: O(T · W)">
+  <!-- SLIDE 11: MEMORIA DE HOPFIELD CONTINUA -->
+  <section class="slide" id="slide-11" data-title="¿Cuántos recuerdos caben en una matriz de atención?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">09 · Atención local (<code>LocalCausalWindowAttention</code> en <code>red/</code>)</div>
-        <h2>Mirar solo los últimos $W$ tokens: $O(T \cdot W)$</h2>
-        <p style="font-size:14px">Aunque <code>FlashAttention</code> baje la memoria a $O(T)$, el <b>tiempo</b> sigue siendo $O(T^2)$: con $T=100{,}000$ bytes son $10^{10}$ pares! <b>😱 ¡Oh no!</b> En secuencias largas casi todas las pistas sintácticas viven cerca. <b>💡 Existe ESTO:</b> si cada posición $i$ mira solo $[i - W + 1, i]$ (ej. $W = 256$), el trabajo cae a $100{,}000 \times 256 = 2.56\times 10^7$ — <b>390× menos</b>! (Y con $L$ capas el alcance llega a $L \cdot W$).</p>
+        <div class="eyebrow">09 · Lente teórico #2: memoria asociativa</div>
+        <h2>Una capa de Atención es una memoria asociativa</h2>
+        <p style="font-size:14.2px">En los años 80, las memorias asociativas binarias guardaban patrones en una matriz para recuperarlos desde una pista ruidosa. <b>😱 ¡Oh no!</b> Tenían un límite brutal: en dimensión $d=64$ solo cabían <b>~9 patrones</b> ($0.14\,d$) antes de mezclarse todos!</p>
+
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px">Al cambiar esa energía discreta por $\operatorname{LSE}$ continuo (Cap. 15), la capacidad salta de $0.14\,d$ a <b>exponencial $O(e^{\alpha d/2})$</b> recuerdos — y dar un paso de recuperación es <b>idéntico a 1 capa de Atención</b>! En los papers (Ramsauer 2021) se llama <b>Memoria de Hopfield Continua</b>:</p>
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.92em">
+            $$\boldsymbol{\xi}^{\text{new}} \;=\; \mathbf{R}\,\operatorname{softmax}\!\left(\beta\,\mathbf{R}^\top \boldsymbol{\xi}\right)$$
+          </div>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <pre style="font-size:12.4px"><code class="py"># R: matriz (d, N) de recuerdos guardados; xi: pista ruidosa (d,)
+beta = 1.0 / (d ** 0.5)
+pesos = F.softmax(beta * (R.T @ xi), dim=0)  # similitud con cada recuerdo
+xi_new = R @ pesos                           # ¡idéntico a Atención (K=V=R)!</code></pre>
+
+        <div class="card" style="border-color:rgba(124,58,237,0.35);margin-top:12px">
+          <h4 style="color:var(--c-b)">🧲 Puente directo con Atención</h4>
+          <p style="font-size:13.6px;color:var(--ink-2)">Cuando ponés $\mathbf{K} = \mathbf{V} = \mathbf{R}^\top$ y temperatura inversa $\beta = 1/\sqrt{d_k}$, la actualización de Hopfield es <b>exactamente</b> nuestra fórmula de Atención: cada Query recupera el recuerdo guardado más cercano.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: SLIDING WINDOW LOCAL ATTENTION (O(T * W)) -->
+  <section class="slide" id="slide-12" data-title="¿Y si cada palabra mira solo a sus vecinos cercanos?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">10 · Atención local (<code>LocalCausalWindowAttention</code> en <code>red/</code>)</div>
+        <h2>¿Qué pasa si cada token mira solo sus últimos $W$ vecinos?</h2>
+        <p style="font-size:14px">Aunque <code>FlashAttention</code> baje la memoria a $O(T)$, el <b>tiempo</b> sigue siendo $O(T^2)$: con $T=100{,}000$ bytes son $10^{10}$ pares! <b>😱 ¡Oh no!</b> En secuencias largas casi todas las pistas sintácticas viven cerca. <b>💡 La idea:</b> si cada posición $i$ mira solo $[i - W + 1, i]$ (ej. $W = 256$), el trabajo cae a $100{,}000 \times 256 = 2.56\times 10^7$ — <b>390× menos</b>! En los papers se llama <b>Atención por Ventana Deslizante (<i>Sliding Window</i>)</b> $O(T \cdot W)$ (con $L$ capas el alcance llega a $L \cdot W$).</p>
 
         <pre style="font-size:12px"><code class="py"># Tiling con .unfold(...) en red/: jamás crea matriz [L, L]!
 # k_pad tiene largo (T + W - 1) al anteponer (W - 1) tokens previos
@@ -439,7 +468,7 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
 
       <div>
         <div data-step="1" class="step-collapse card" style="border-color:rgba(5,150,105,0.35)">
-          <h3 style="color:var(--c-y)">🔄 Ring Cache de tamaño $(W - 1)$</h3>
+          <h3 style="color:var(--c-y)">🔄 Memoria circular (<i>Ring Cache</i>) de tamaño $(W - 1)$</h3>
           <p style="font-size:14px;color:var(--ink-2)">En inferencia en tiempo real (<i>streaming</i>), ya no necesitás guardar toda la historia en VRAM: basta conservar un buffer circular con las últimas <b>$W - 1 = 255$</b> parejas $(\mathbf{k}, \mathbf{v})$!</p>
           <p style="font-size:13.5px;color:var(--muted)">Cada bloque nuevo entra al buffer en $O(1)$ de memoria VRAM, sin importar si el usuario escribió 1.000 o 10.000.000 de bytes.</p>
         </div>
@@ -452,20 +481,20 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
     </div>
   </section>
 
-  <!-- SLIDE 11: PRODUCT-KEY MEMORY (PKM) + HIPÉRBOLA DE DIRICHLET -->
-  <section class="slide" id="slide-12" data-title="Product-Key Memory (PKM) y la Hipérbola de Dirichlet">
+  <!-- SLIDE 13: PRODUCT-KEY MEMORY (PKM) + HIPÉRBOLA DE DIRICHLET -->
+  <section class="slide" id="slide-13" data-title="¿Cómo buscar entre 262.144 recuerdos pagando solo 512?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">10 · Memoria masiva $O(\sqrt{N})$ (<code>FactorizedPKMBank</code> en <code>red/</code>)</div>
-        <h2><code>PKM</code>: buscar entre $262.144$ claves pagando solo $512$</h2>
+        <div class="eyebrow">11 · El problema: buscar en un banco gigante de recuerdos</div>
+        <h2>¿Cómo buscás entre $262.144$ recuerdos pagando solo $512$?</h2>
         <p style="font-size:13.5px">Queremos atender a un banco externo con $N = 262.144$ recuerdos. Calcular $262.144$ productos punto por cada token arruina la velocidad! <b>😱 ¡Oh no!</b> Necesitamos hallar el Top-$K$ exacto pagando apenas $\sim\sqrt{N}$ operaciones.</p>
 
         <div data-step="1" class="step-collapse card" style="padding:9px 13px;margin:7px 0;font-size:13px;background:var(--surface-tint)">
-          <b>💡 Existe ESTO: <code>PKM</code></b> — organizamos las claves en una grilla $512\times 512$ con dos sub-tablas $\mathbf{K}_1, \mathbf{K}_2$ de tamaño $512$ y puntaje $s(i,j) = s_1[i] + s_2[j]$ vía <code>torch.bmm</code>: ¡solo hacés $512 + 512 = \mathbf{1.024}$ productos punto (<b>256× menos</b>)!
+          <b>💡 La idea (calles y avenidas):</b> organizamos las claves en una grilla $512\times 512$ con dos sub-tablas $\mathbf{K}_1, \mathbf{K}_2$ de tamaño $512$ y puntaje $s(i,j) = s_1[i] + s_2[j]$ vía <code>torch.bmm</code>: ¡solo hacés $512 + 512 = \mathbf{1.024}$ productos punto (<b>256× menos</b>)! En los papers (y en <code>FactorizedPKMBank</code> de <code>red/</code>) se llama <b>Product-Key Memory (<code>PKM</code>)</b>.
         </div>
 
         <div data-step="2" class="step-collapse aha-pill" style="margin:7px 0;padding:9px 13px;font-size:12.8px">
-          <div class="tag">💡 Hipérbola de Dirichlet: $(i + 1)(j + 1) \le K$</div>
+          <div class="tag">💡 Recorte exacto: Hipérbola de Dirichlet $(i + 1)(j + 1) \le K$</div>
           Con los Top-$K$ ordenados de cada eje, el par $(i=3, j=2)$ (4º en eje 1 y 3º en eje 2) ya tiene al menos $4\times 3 = \mathbf{12}$ pares mejores que él: ¡jamás entra al Top-$8$! Por eso el Top-$K$ exacto vive en <b>$(i+1)(j+1)\le K$</b> (para $K=8$: solo <b>20 pares</b> en vez de $64$!). Agregamos con <code>F.embedding_bag(..., mode="sum")</code> + <code>SiLU</code> + pérdida de <b>Welch</b> (Cap. 07/10).
         </div>
 
@@ -487,11 +516,11 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
     </div>
   </section>
 
-  <!-- SLIDE 12: SELF-ATTENTION COMPLETO EN PYTORCH -->
-  <section class="slide" id="slide-13" data-title="Self-Attention completo en 12 líneas de PyTorch">
+  <!-- SLIDE 14: SELF-ATTENTION COMPLETO EN PYTORCH -->
+  <section class="slide" id="slide-14" data-title="Self-Attention completo en 12 líneas de PyTorch">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">11 · Código real</div>
+        <div class="eyebrow">12 · Código real</div>
         <h2>Causal Self-Attention en 12 líneas</h2>
         <p>Sin magia ni cajas negras. Esta clase de PyTorch implementa literalmente el corazón de todo lo que vimos hoy:</p>
         <div class="aha-pill" style="margin-top:14px">
@@ -520,11 +549,11 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
     </div>
   </section>
 
-  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-14" data-title="Resumen y puente al Capítulo 22">
+  <!-- SLIDE 15: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-15" data-title="Resumen y puente al Capítulo 22">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">12 · Resumen del Capítulo 21</div>
+        <div class="eyebrow">13 · Resumen del Capítulo 21</div>
         <h2>Ya entendés el motor. Ahora armemos el auto</h2>
         <p style="color:#cbd5e1;font-size:15.5px">Atención por sí sola es poderosa — desde el diccionario difuso y <code>FlashAttention</code> hasta ventanas $O(T\cdot W)$ y <code>PKM</code> $O(\sqrt{N})$ — pero le faltan 4 piezas clave (múltiples cabezas completas, residuales, normalización y posiciones) para convertirse en un <b>Transformer completo</b>.</p>
 

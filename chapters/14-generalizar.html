@@ -17,7 +17,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 13</span>
+    <span class="slide-counter" id="slide-counter">01 / 14</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -51,7 +51,7 @@
   </section>
 
   <!-- SLIDE 2: UNDERFITTING, BUEN AJUSTE, OVERFITTING + BIAS-VARIANCE -->
-  <section class="slide" id="slide-2" data-title="Underfitting, Overfitting y Bias-Variance">
+  <section class="slide" id="slide-2" data-title="Entender el método vs. machetearse las respuestas">
     <div class="slide-inner">
       <div class="eyebrow">01 · El dilema central del Machine Learning</div>
       <h2>Entender el método vs. machetearse las respuestas</h2>
@@ -119,10 +119,10 @@
   </section>
 
   <!-- SLIDE 4: TRAIN, VALIDATION, TEST + CONTAMINACIÓN Y HELD-OUT 13 -> 4 -->
-  <section class="slide" id="slide-4" data-title="Train/Val/Test, contaminación y protocolo 13→4">
+  <section class="slide" id="slide-4" data-title="Tres cajones separados: medir sin engañarte">
     <div class="slide-inner">
       <div class="eyebrow">03 · Cómo medir sin engañarte</div>
-      <h2>Tres cajones separados (y disciplina <i>Held-Out</i> en LLMs)</h2>
+      <h2>Tres cajones separados para medir sin engañarte</h2>
       <p class="lead">Si evaluás tu modelo con datos que ya vio al entrenar, la métrica te miente:</p>
 
       <div class="pill-grid" style="margin:14px 0">
@@ -138,8 +138,8 @@
         </div>
         <div class="pill-card">
           <div class="ico">🔒</div>
-          <h4>Test / Held-Out (~10%)</h4>
-          <p>Examen final bajo llave. Se evalúa al terminar para medir generalización real fuera de distribución.</p>
+          <h4>Examen final bajo llave (~10%)</h4>
+          <p>Se guarda cerrado hasta el final para medir generalización real. En los papers se lo llama conjunto de <b>Test</b> o <b><i>Held-Out</i></b>.</p>
         </div>
       </div>
 
@@ -151,13 +151,13 @@
   </section>
 
   <!-- SLIDE 5: WEIGHT DECAY VS L2 -->
-  <section class="slide" id="slide-5" data-title="Weight Decay vs. L2: frenar pesos gigantes">
+  <section class="slide" id="slide-5" data-title="¿Cómo frenamos los pesos gigantes?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">04 · Primero el problema: pesos gigantes</div>
-        <h2>Weight Decay vs. penalidad $L_2$</h2>
+        <h2>¿Cómo frenamos los pesos gigantes?</h2>
         <p style="font-size:13.5px;margin-bottom:6px"><b>El problema:</b> en el laboratorio del Slide 3, el polinomio de grado 9 se volvió loco usando <b>pesos gigantes</b> (ej. $+8000\,x^9 - 7500\,x^8$) que se cancelan justo en Train y explotan afuera. <b>😱 ¡Oh no!</b> Necesitamos un impuesto que castigue pesos grandes y fuerce curvas suaves.</p>
-        <p style="font-size:13.3px;margin-bottom:6px"><b>Existe ESTO:</b> cobrar una penalidad $\frac{\lambda}{2}\|\theta\|_2^2$ (<b>$L_2$</b>) o encoger los pesos un porcentaje fijo en cada paso (<b>Weight Decay</b>). Con números: si $w = 10$, <code>lr = 0.1</code> y <code>wd = 0.05</code>, cada paso lo multiplica por $1 - 0.1\times 0.05 = 0.995 \implies w = \mathbf{9.95}$:</p>
+        <p style="font-size:13.3px;margin-bottom:6px"><b>Existe ESTO:</b> cobrar un impuesto proporcional al cuadrado de los pesos en la Loss, o encoger cada peso un porcentaje fijo en cada paso. Con números: si $w = 10$, <code>lr = 0.1</code> y <code>wd = 0.05</code>, cada paso lo multiplica por $1 - 0.1\times 0.05 = 0.995 \implies w = \mathbf{9.95}$. En los papers, al impuesto en la Loss se lo llama <b>penalidad $L_2$</b> ($\frac{\lambda}{2}\|\theta\|_2^2$), y a encoger el peso directo en cada paso, <b>Weight Decay</b>:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:8px;font-size:0.88em">
           $$\mathcal{L}_{\text{reg}}(\theta) = \mathcal{L}(\theta) + \frac{\lambda}{2}\|\theta\|_2^2 \quad \text{vs.} \quad \theta_{t+1} = (1-\eta\lambda)\theta_t - \eta\,\text{paso}_{\text{Adam}}$$
@@ -176,14 +176,14 @@
     </div>
   </section>
 
-  <!-- SLIDE 5B: INVERTED DROPOUT -->
-  <section class="slide" id="slide-6" data-title="Inverted Dropout: romper cómplices de memoria">
+  <!-- SLIDE 6: INVERTED DROPOUT -->
+  <section class="slide" id="slide-6" data-title="Evitar neuronas cómplices que memorizan juntas">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">05 · Segundo problema: neuronas cómplices</div>
-        <h2>Inverted Dropout (y por qué divide por $1 - p$)</h2>
+        <h2>¿Cómo evitamos neuronas cómplices?</h2>
         <p style="font-size:13.5px;margin-bottom:6px"><b>El problema:</b> incluso con pesos chicos, dos neuronas pueden memorizar juntas un ejemplo de Train (una saca $+50$ y otra $-50$). Si apagamos neuronas al azar con probabilidad $p=0.5$ en <code>train()</code>, rompemos esa complicidad… <b>😱 ¡Oh no!</b> Al apagar la mitad, la suma de activaciones cae a la mitad respecto de <code>eval()</code>!</p>
-        <p style="font-size:13.3px;margin-bottom:6px"><b>Existe ESTO — Inverted Dropout:</b> escalás las sobrevivientes por $\frac{1}{1-p}$. Ejemplo con $\mathbf{h} = [4,\; 6,\; 2,\; 8]$ (suma $= 20$) y $p = 0.5$: apagás 2 neuronas → $[4,\; 0,\; 2,\; 0]$; dividís por $1 - 0.5 = 0.5$ ($\times 2$) → $\tilde{\mathbf{h}} = [\mathbf{8},\; 0,\; \mathbf{4},\; 0]$ (suma esperada sigue siendo $\mathbf{20}$!):</p>
+        <p style="font-size:13.3px;margin-bottom:6px"><b>Existe ESTO:</b> compensar escalando las sobrevivientes por $\frac{1}{1-p}$. Con $\mathbf{h} = [4,\; 6,\; 2,\; 8]$ (suma $= 20$) y $p = 0.5$: apagás 2 → $[4,\; 0,\; 2,\; 0]$; dividís por $1 - 0.5 = 0.5$ ($\times 2$) → $\tilde{\mathbf{h}} = [\mathbf{8},\; 0,\; \mathbf{4},\; 0]$ (suma esperada $= \mathbf{20}$). En los papers a este truco se lo llama <b>Inverted Dropout</b>:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:8px;font-size:0.92em">
           $$\tilde{\mathbf{h}} = \frac{1}{1 - p}\,(\mathbf{m} \odot \mathbf{h}), \qquad m_j \in \{0, 1\}$$
@@ -202,13 +202,13 @@
     </div>
   </section>
 
-  <!-- SLIDE 6: LABORATORIO DE REGULARIZACIÓN + EARLY STOPPING -->
-  <section class="slide" id="slide-7" data-title="Laboratorio: Regularización y Early Stopping">
+  <!-- SLIDE 7: LABORATORIO DE REGULARIZACIÓN + EARLY STOPPING -->
+  <section class="slide" id="slide-7" data-title="Laboratorio: frenar la memorización y parar a tiempo">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">06 · Las vacunas en acción</div>
         <h2>Frenar la memorización y parar a tiempo</h2>
-        <p><b>Weight Decay</b> acota la norma de los pesos, <b>Dropout</b> impide que dependan de una sola neurona memorizadora, y <b>Early Stopping</b> guarda el checkpoint justo cuando la <b>Val Loss</b> toca fondo.</p>
+        <p><b>Weight Decay</b> acota el tamaño de los pesos, <b>Dropout</b> impide que dependan de una sola neurona memorizadora, y guardar el checkpoint justo cuando la <b>Val Loss</b> toca fondo (antes de que vuelva a subir) se llama en los papers <b>Early Stopping</b>.</p>
 
         <div data-step="1" class="step-collapse aha-pill" style="margin-top:12px">
           <div class="tag">💡 Probá subir la regularización →</div>
@@ -232,14 +232,14 @@
     </div>
   </section>
 
-  <!-- SLIDE 7: DOUBLE DESCENT (EL GIRO MODERNO) -->
-  <section class="slide" id="slide-8" data-title="Double Descent: por qué los LLMs gigantes generalizan">
+  <!-- SLIDE 8: DOUBLE DESCENT (EL GIRO MODERNO) -->
+  <section class="slide" id="slide-8" data-title="¿Por qué los LLMs gigantes no explotan en overfitting?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">07 · El giro que rompió los libros viejos</div>
-        <h2>Double Descent: más allá del overfitting</h2>
+        <h2>¿Por qué los LLMs gigantes generalizan si tienen más parámetros que datos?</h2>
         <p>La estadística clásica decía: <i>"si ponés más parámetros que datos ($p &gt; n$), siempre vas a hacer overfitting"</i>. Pero los LLMs tienen <b>miles de millones de parámetros</b> y generalizan bárbaro. ¿Por qué?</p>
-        <p>Mové el slider de capacidad del modelo y recorré las 3 zonas de la curva de <b>Double Descent</b> (Belkin et al. / Nakkiran et al.):</p>
+        <p>Mové el slider de tamaño del modelo: primero el error baja, después explota justo cuando $p \approx n$, y si seguís agrandando la red… ¡vuelve a bajar! En los papers (Belkin et al. / Nakkiran et al.), a esta segunda caída se la llama <b>Double Descent</b>:</p>
 
         <div data-step="1" class="step-collapse llm-pill" style="margin-top:14px">
           <div class="tag">🧠 ¿Qué pasa a la derecha del pico?</div>
@@ -262,37 +262,72 @@
     </div>
   </section>
 
-  <!-- SLIDE 8: SESGO IMPLÍCITO (IMPLICIT BIAS) Y GROKKING -->
-  <section class="slide" id="slide-9" data-title="Sesgo Implícito (Implicit Bias) y Grokking">
-    <div class="slide-inner">
-      <div class="eyebrow">08 · Frontera teórica: por qué el optimizador elige la solución simple</div>
-      <h2>Sesgo Implícito y <i>Grokking</i></h2>
-      <p class="lead">Cuando $p \gg n$ existen infinitas redes que logran $\mathcal{L}_{\text{train}} = 0$. El secreto de por qué no memorizan basura está en <b>cómo</b> se mueve el optimizador:</p>
-
-      <div class="split even" style="gap:20px;margin-top:16px">
-        <div class="card" style="border-color:rgba(37,99,235,0.35)">
-          <h3 style="color:var(--c-x)">🧭 Sesgo Implícito (<i>Implicit Bias</i>)</h3>
-          <p style="font-size:14.2px;color:var(--muted)">Ejemplo mínimo: si tenés 1 solo dato $w_1 + w_2 = 2$, tanto $(100, -98)$ (norma $\approx 140$) como $(1, 1)$ (norma $\sqrt{2}\approx 1.41$) dan error $0$. Arrancando cerca de $(0,0)$, el descenso de gradiente converge automáticamente a la solución de <b>mínima norma $\|\theta\|_2$</b>: el propio algoritmo actúa como regularizador oculto.</p>
-        </div>
-
-        <div class="card" style="border-color:rgba(5,150,105,0.35)">
-          <h3 style="color:var(--c-y)">⚡ <i>Grokking</i> (generalización tardía)</h3>
-          <p style="font-size:14.2px;color:var(--muted)">Power et al. (2022) descubrieron un fenómeno chocante: en tareas lógicas, la red primero <b>memoriza el 100% de Train</b> mientras Val sigue pésimo. Si seguís entrenando miles de pasos con <b>Weight Decay</b>, encoger $\|\theta\|_2$ vuelve inviable la tabla memorizada y de golpe la red hace clic y pasa a <b>100% en Val</b>.</p>
-        </div>
+  <!-- SLIDE 9: SESGO IMPLÍCITO (IMPLICIT BIAS) -->
+  <section class="slide" id="slide-9" data-title="Cuando sobran soluciones, ¿cuál elige el optimizador?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · El secreto detrás del Double Descent</div>
+        <h2>Cuando sobran soluciones, ¿cuál elige el optimizador?</h2>
+        <p style="font-size:14px"><b>El problema:</b> cuando tenés más parámetros que datos ($p \gg n$), existen <b>infinitas</b> redes con error <code>0</code> en Train. Ejemplo mínimo con 1 solo dato ($w_1 + w_2 = 2$): tanto <code>(100, -98)</code> (largo $\|\theta\|_2 \approx 140$) como <code>(1, 1)</code> (largo $\sqrt{2} \approx 1.41$) dan error exacto <code>0</code>.</p>
+        <p style="font-size:14px"><b>😱 ¡Oh no!</b> Si ambas dan error cero, ¿por qué la red no cae en la solución salvaje <code>(100, -98)</code>?</p>
+        <p style="font-size:14px"><b>Existe ESTO:</b> arrancando cerca de <code>(0, 0)</code>, el descenso de gradiente camina en línea recta hacia la recta $w_1 + w_2 = 2$ y aterriza automáticamente en el punto más cercano al origen: <code>(1, 1)</code> (mínimo $\|\theta\|_2$). En los papers, a esta preferencia oculta del optimizador se la llama <b>Sesgo Implícito (<i>Implicit Bias</i>)</b>.</p>
       </div>
 
-      <div data-step="1" class="aha-pill" style="margin-top:14px">
-        <div class="tag">💡 ¡Ah, claro! La navaja de Occam en $\|\theta\|_2$</div>
-        Memorizar ejemplos uno por uno exige pesos grandes y rígidos; aprender la regla general usa menos norma $\|\theta\|_2$. Por eso, dejar trabajar al Weight Decay después de llegar a Train ≈ 0 puede transformar memorización en comprensión real.
+      <div>
+        <pre style="font-size:12.5px;line-height:1.5"><code class="py">w = torch.zeros(2, requires_grad=True)  # arrancamos en (0, 0)
+for _ in range(40):
+    err = (w[0] + w[1]) - 2.0           # 1 dato, 2 parámetros
+    loss = err ** 2
+    loss.backward()
+    with torch.no_grad():
+        w -= 0.1 * w.grad
+        w.grad.zero_()
+# Resultado: w = tensor([1.000, 1.000]) -> mínima norma ||w||_2</code></pre>
+        <div data-step="1" class="aha-pill" style="margin-top:12px">
+          <div class="tag">💡 ¡Ah, claro! El propio algoritmo regulariza</div>
+          Sin agregar ningún término extra a la Loss, el descenso de gradiente prefiere la solución más chica y suave posible.
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 9: GENERALIZACIÓN WEAK-TO-STRONG -->
-  <section class="slide" id="slide-10" data-title="Generalización Weak-to-Strong: superar al supervisor">
+  <!-- SLIDE 10: GROKKING (GENERALIZACIÓN TARDÍA) -->
+  <section class="slide" id="slide-10" data-title="¿Por qué una red puede hacer clic miles de pasos después?">
     <div class="slide-inner">
-      <div class="eyebrow">09 · Frontera de alineación (Burns et al. 2024)</div>
-      <h2>Generalización <i>Weak-to-Strong</i></h2>
+      <div class="eyebrow">09 · Un fenómeno sorprendente al seguir entrenando</div>
+      <h2>¿Por qué una red puede "hacer clic" miles de pasos después?</h2>
+      <p class="lead">Imaginá que entrenás una red en una tarea de aritmética: al paso 1.000 tiene <b>100% en Train</b> y <b>0% en Val</b> (memorización pura). Cualquiera apretaría <i>Stop</i>.</p>
+
+      <div class="pill-grid" style="margin:14px 0">
+        <div class="pill-card" style="border-color:rgba(225,29,72,0.35)">
+          <div class="ico">🧠</div>
+          <h4 style="color:var(--c-e)">1. Fase de memorización</h4>
+          <p>Al principio es más rápido armar una tabla memorizada de ejemplos. Eso exige <b>pesos grandes</b> ($\|\theta\|_2$ alto) y Val sigue en 0%.</p>
+        </div>
+        <div class="pill-card" style="border-color:rgba(217,119,6,0.35)">
+          <div class="ico">⚖️</div>
+          <h4 style="color:var(--c-w)">2. Weight Decay aprieta</h4>
+          <p>Si seguís entrenando miles de pasos con <b>Weight Decay</b>, cada paso encoge $\|\theta\|_2$ y vuelve insostenible mantener la tabla gigante.</p>
+        </div>
+        <div class="pill-card" style="border-color:rgba(5,150,105,0.35)">
+          <div class="ico">⚡</div>
+          <h4 style="color:var(--c-y)">3. El clic repentino</h4>
+          <p>De golpe, la red descubre la regla general (que usa pesos mucho más chicos) y <b>Val salta de 0% a 100%</b>. En los papers (Power et al., 2022) a esto se lo llama <b><i>Grokking</i></b>.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:12px">
+        <div class="tag">💡 ¡Ah, claro! La navaja de Occam en $\|\theta\|_2$</div>
+        Memorizar ejemplo por ejemplo cuesta mucha norma $\|\theta\|_2$; aprender la regla general cuesta muy poca. Dejar trabajar al Weight Decay después de llegar a Train ≈ 0 puede transformar memorización en comprensión real.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: GENERALIZACIÓN WEAK-TO-STRONG -->
+  <section class="slide" id="slide-11" data-title="¿Puede un alumno superar a un profesor con errores?">
+    <div class="slide-inner">
+      <div class="eyebrow">10 · Frontera de alineación (Burns et al. 2024)</div>
+      <h2>¿Puede un alumno superar a un profesor que se equivoca?</h2>
       <p class="lead">¿Cómo entrenamos modelos que algún día sean más capaces que los evaluadores humanos que los supervisan?</p>
 
       <div class="pill-grid" style="margin:18px 0">
@@ -308,8 +343,8 @@
         </div>
         <div class="pill-card" style="border-color:rgba(5,150,105,0.35)">
           <div class="ico">🚀</div>
-          <h4 style="color:var(--c-y)">Supera al profesor (PGR &gt; 0)</h4>
-          <p>Evaluado en datos limpios <i>held-out</i>, el modelo fuerte suele <b>superar al supervisor débil</b> y recuperar gran parte de su techo real (<i>Performance Gap Recovered</i>).</p>
+          <h4 style="color:var(--c-y)">Supera al profesor</h4>
+          <p>Evaluado en datos limpios <i>held-out</i>, el modelo fuerte suele <b>superar al supervisor débil</b>. En los papers a esto se lo llama <b>Generalización <i>Weak-to-Strong</i></b> (medida con <b>PGR</b>, <i>Performance Gap Recovered</i>).</p>
         </div>
       </div>
 
@@ -320,10 +355,10 @@
     </div>
   </section>
 
-  <!-- SLIDE 10: CÓMO REGULARIZAN LOS LLMS REALES -->
-  <section class="slide" id="slide-11" data-title="Cómo regularizan los LLMs en la práctica">
+  <!-- SLIDE 12: CÓMO REGULARIZAN LOS LLMS REALES -->
+  <section class="slide" id="slide-12" data-title="Cómo regularizan los LLMs en la práctica">
     <div class="slide-inner">
-      <div class="eyebrow">10 · Del laboratorio a escala</div>
+      <div class="eyebrow">11 · Del laboratorio a escala</div>
       <h2>¿Cómo evitan memorizar GPT, Llama y Gemini?</h2>
       <p class="lead">Cuando entrenás con billones de tokens, el menú de regularización cambia ligeramente:</p>
 
@@ -347,11 +382,11 @@
     </div>
   </section>
 
-  <!-- SLIDE 11: REGULARIZACIÓN EN PYTORCH -->
-  <section class="slide" id="slide-12" data-title="Regularización y evaluación en PyTorch">
+  <!-- SLIDE 13: REGULARIZACIÓN EN PYTORCH -->
+  <section class="slide" id="slide-13" data-title="Regularización y evaluación en PyTorch">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">11 · Código real</div>
+        <div class="eyebrow">12 · Código real</div>
         <h2>Los dos modos: <code>train()</code> vs. <code>eval()</code></h2>
         <p>Un bug clásiquísimo en PyTorch es olvidarse de llamar a <code>model.eval()</code> antes de validar: si no lo llamás, <b>Inverted Dropout sigue apagando neuronas al azar</b> durante el examen.</p>
         <div class="aha-pill" style="margin-top:14px">
@@ -383,11 +418,11 @@ model.train()</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 12: CIERRE CINEMÁTICO (FIN PARTE 3) -->
-  <section class="slide dark" id="slide-13" data-title="Resumen y salto a la Parte 4: Probabilidad">
+  <!-- SLIDE 14: CIERRE CINEMÁTICO (FIN PARTE 3) -->
+  <section class="slide dark" id="slide-14" data-title="Resumen y salto a la Parte 4: Probabilidad">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">12 · ¡Fin de la Parte 3 — Redes Neuronales!</div>
+        <div class="eyebrow">13 · ¡Fin de la Parte 3 — Redes Neuronales!</div>
         <h2>Ya dominás las redes. Ahora: el lenguaje de la incertidumbre</h2>
         <p style="color:#cbd5e1;font-size:15.5px">En la <b>Parte 4</b> abrimos la puerta a <b>Exponenciales, Probabilidad e Información</b>: cómo medir la incertidumbre de los datos, cómo transformar puntajes crudos de una red en probabilidades calibradas y con qué función de error entrenamos a los LLMs.</p>
 

@@ -63,7 +63,7 @@
       p.label("b", p.X(B[0]) + (B[0] >= 0 ? 10 : -14), p.Y(B[1]) + (B[1] >= 0 ? -8 : 14), C.b, "left", 13);
 
       const badge = Math.abs(dot) < 0.12
-        ? `<span class="stat-chip">🟡 <b>Ortogonales (0)</b></span>`
+        ? `<span class="stat-chip">🟡 <b>Perpendiculares (0)</b></span>`
         : dot > 0
         ? `<span class="stat-chip good">🟢 <b>Alineados (+)</b></span>`
         : `<span class="stat-chip warn">🔴 <b>Opuestos (−)</b></span>`;

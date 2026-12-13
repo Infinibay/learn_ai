@@ -17,7 +17,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 11</span>
+    <span class="slide-counter" id="slide-counter">01 / 13</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -51,12 +51,12 @@
   </section>
 
   <!-- SLIDE 2: QUÉ ES UNA MATRIZ -->
-  <section class="slide" id="slide-2" data-title="Qué es una matriz: W ∈ ℝᵐˣⁿ">
+  <section class="slide" id="slide-2" data-title="¿Cómo hacés varios productos punto a la vez?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">01 · Primero el problema: varias preguntas a la vez</div>
-        <h2>Una tabla, varias unidades, una transformación</h2>
-        <p style="font-size:13.8px;margin-bottom:8px">Tenés una entrada <code>x = [2, 1]</code> y querés hacerle <b>3 productos punto a la vez</b> (<code>[1, 2]</code>, <code>[-1, 0.5]</code>, <code>[0.5, -1.5]</code>). En vez de 3 listas sueltas, las apilás en <b>una tabla</b>: una <b>matriz</b> en <b>negrita MAYÚSCULA</b> ($\mathbf{W} \in \mathbb{R}^{m \times n}$, de $m$ filas y $n$ columnas, con celda $W_{ij}$).</p>
+        <h2>¿Cómo hacés 3 productos punto a la vez sin 3 listas sueltas?</h2>
+        <p style="font-size:13.8px;margin-bottom:8px">Tenés una entrada <code>x = [2, 1]</code> y querés hacerle <b>3 productos punto a la vez</b> (<code>[1, 2]</code>, <code>[-1, 0.5]</code>, <code>[0.5, -1.5]</code>). En vez de 3 listas sueltas, las apilás en una tabla de $m$ filas (preguntas) y $n$ columnas (rasgos). En los papers, a esa tabla se la llama <b>matriz</b> y se escribe en <b>negrita MAYÚSCULA</b> ($\mathbf{W} \in \mathbb{R}^{m \times n}$, celda $W_{ij}$):</p>
 
         <div class="formula-stage" style="margin:8px 0;padding:10px">
           $$\mathbf{W} \;\in\; \mathbb{R}^{m \times n} \quad\Longleftrightarrow\quad \mathbf{W} = \begin{bmatrix} W_{0,0} & W_{0,1} \\ W_{1,0} & W_{1,1} \\ W_{2,0} & W_{2,1} \end{bmatrix}$$
@@ -114,12 +114,12 @@
   </section>
 
   <!-- SLIDE 4: ESTUDIO INTERACTIVO DE TRANSFORMACIONES 2D -->
-  <section class="slide" id="slide-4" data-title="Estudio 2D: mirá cómo una matriz deforma el espacio">
+  <section class="slide" id="slide-4" data-title="¿Qué le hace una matriz a todo el plano?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">03 · Laboratorio visual</div>
-        <h2>Estudio de Transformaciones 2D</h2>
-        <p>Elegí un preset (o mové los 4 números de $\mathbf{W}$) y mirá cómo se deforma la grilla, el cuadrado unitario (su área se mide con $\det(\mathbf{W})$, que vemos en el próximo slide) y <span class="c-w">$\mathbf{x} = [1, 1]$</span>:</p>
+        <h2>¿Qué le hace una matriz a todo el plano?</h2>
+        <p>Elegí un preset (o mové los 4 números de $\mathbf{W}$) y mirá cómo se deforma la grilla, el área del cuadrado verde unitario y la flecha <span class="c-w">$\mathbf{x} = [1, 1]$</span>:</p>
 
         <div class="btn-row" style="margin:10px 0;gap:6px">
           <button class="btn primary" data-mat="1,0,0,1">Identidad</button>
@@ -160,11 +160,11 @@
   </section>
 
   <!-- SLIDE 5: EL SECRETO DE LAS COLUMNAS -->
-  <section class="slide" id="slide-5" data-title="El secreto: las columnas son adónde van î y ĵ">
+  <section class="slide" id="slide-5" data-title="¿Cómo sabés qué hace una matriz mirando sus columnas?">
     <div class="slide-inner">
       <div class="eyebrow">04 · El momento "¡Ah, claro!" de 3Blue1Brown</div>
       <h2>Leer cualquier matriz de un vistazo</h2>
-      <p class="lead">No tenés que memorizar fórmulas raras para saber qué hace una matriz $\mathbf{W}$ de $2\times 2$. Solo mirá sus <b>dos columnas</b>:</p>
+      <p class="lead">No tenés que memorizar fórmulas raras para saber qué hace una matriz $\mathbf{W}$ de $2\times 2$. Solo mirá adónde manda a los dos pasos básicos <code>[1, 0]</code> (llamado $\hat{\mathbf{i}}$) y <code>[0, 1]</code> (llamado $\hat{\mathbf{j}}$):</p>
 
       <div class="split even" style="gap:20px;margin-top:16px">
         <div class="card">
@@ -172,7 +172,7 @@
           <div class="formula-stage" style="margin:10px 0;padding:10px">
             $$\begin{bmatrix} \color{#2563eb}a & b \\ \color{#2563eb}c & d \end{bmatrix} \begin{bmatrix} 1 \\ 0 \end{bmatrix} = \begin{bmatrix} \color{#2563eb}a \\ \color{#2563eb}c \end{bmatrix}$$
           </div>
-          <p style="font-size:14.5px;color:var(--muted)">El vector base horizontal termina exactamente en <code>[a, c]</code>.</p>
+          <p style="font-size:14.5px;color:var(--muted)">El paso horizontal termina exactamente en <code>[a, c]</code>.</p>
         </div>
 
         <div class="card">
@@ -180,24 +180,59 @@
           <div class="formula-stage" style="margin:10px 0;padding:10px">
             $$\begin{bmatrix} a & \color{#7c3aed}b \\ c & \color{#7c3aed}d \end{bmatrix} \begin{bmatrix} 0 \\ 1 \end{bmatrix} = \begin{bmatrix} \color{#7c3aed}b \\ \color{#7c3aed}d \end{bmatrix}$$
           </div>
-          <p style="font-size:14.5px;color:var(--muted)">El vector base vertical termina exactamente en <code>[b, d]</code>.</p>
+          <p style="font-size:14.5px;color:var(--muted)">El paso vertical termina exactamente en <code>[b, d]</code>.</p>
         </div>
       </div>
 
       <div data-step="1" class="aha-pill" style="margin-top:18px">
-        <div class="tag">💡 ¿Y el determinante $\det(\mathbf{W}) = ad - bc$? (con números)</div>
-        Mide <b>cuántas veces cambió el área</b> del cuadrado unitario: en <b>Estirar</b> ($a=1.8, d=0.6, b=c=0$) da $1.8 \times 0.6 - 0 = \mathbf{1.08}$; en <b>Aplastar</b> ($a=1, d=0, b=c=0$) da $1 \times 0 - 0 = \mathbf{0}$ — el plano colapsó a una línea, perdiste una dimensión y ya no podés volver atrás (matriz no invertible).
+        <div class="tag">💡 Ejemplo con números chicos</div>
+        Si ves $\mathbf{W} = \begin{bmatrix} 2 & 0 \\ 0 & 3 \end{bmatrix}$, al instante sabés qué hace sin hacer ninguna cuenta: la columna 1 manda <code>[1, 0] → [2, 0]</code> (estira ×2 en horizontal) y la columna 2 manda <code>[0, 1] → [0, 3]</code> (estira ×3 en vertical).
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 6: MATRIZ x MATRIZ = ENCADENAR TRANSFORMACIONES -->
-  <section class="slide" id="slide-6" data-title="Matriz × Matriz: encadenar transformaciones">
+  <!-- SLIDE 6: DETERMINANTE (SEPARADO PARA 1 IDEA POR SLIDE) -->
+  <section class="slide" id="slide-6" data-title="¿Cómo sabés si una matriz aplastó el espacio?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Medir si el espacio se estiró o colapsó</div>
+        <h2>¿Cómo sabés si una matriz borró una dimensión?</h2>
+        <p style="font-size:14.4px">En el laboratorio, cuando apretaste <b>Aplastar</b> ($\begin{bmatrix} 1 & 0 \\ 0 & 0 \end{bmatrix}$), todo el plano 2D colapsó a una línea: tanto <code>[3, 5]</code> como <code>[3, 99]</code> terminaron en <code>[3, 0]</code>.</p>
+        <div class="card" style="padding:10px 14px;font-size:13.8px;margin:10px 0">
+          <b>😱 ¡Oh no!</b> Una vez que dos puntos distintos caen en el mismo lugar, <b>perdiste información para siempre</b> y ya no podés volver atrás. Necesitamos un solo número que mida cuánto cambió el área del cuadrado unitario.
+        </div>
+        <div data-step="1" class="step-collapse">
+          <p style="font-size:14px;margin:8px 0">En los papers, a ese factor de cambio de área se lo llama <b>determinante</b> y se escribe <b>$\det(\mathbf{W})$</b>:</p>
+          <div class="formula-stage" style="padding:10px 14px;margin:8px 0">
+            $$\det\!\begin{bmatrix} a & b \\ c & d \end{bmatrix} \;=\; a\,d - b\,c$$
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="padding:14px 16px;margin-bottom:12px">
+          <h3 style="font-size:15.5px;margin-bottom:8px">🔢 Tres casos con números chicos</h3>
+          <table class="neat" style="font-size:13.2px">
+            <tr><th>Transformación</th><th>$\det(\mathbf{W}) = ad - bc$</th><th>Qué le pasó al plano</th></tr>
+            <tr><td>Estirar <code>[[2, 0], [0, 3]]</code></td><td><code>2×3 − 0 = +6</code></td><td>El área se multiplicó por <b>6</b>.</td></tr>
+            <tr><td>Espejar <code>[[-1, 0], [0, 1]]</code></td><td><code>(-1)×1 − 0 = −1</code></td><td>Misma área, pero <b>dio vuelta</b> el plano.</td></tr>
+            <tr><td>Aplastar <code>[[1, 0], [0, 0]]</code></td><td><code>1×0 − 0 = 0</code></td><td><b>Colapso total</b>: no tiene vuelta atrás.</td></tr>
+          </table>
+        </div>
+        <pre style="font-size:12.2px;margin:0"><code class="py">import torch
+W = torch.tensor([[1.0, 0.0], [0.0, 0.0]])
+torch.linalg.det(W)  # -> tensor(0.) (¡aplastó el espacio!)</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: MATRIZ x MATRIZ = ENCADENAR TRANSFORMACIONES -->
+  <section class="slide" id="slide-7" data-title="¿Da lo mismo estirar y rotar que rotar y estirar?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">05 · Composición de transformaciones</div>
-        <h2>$\mathbf{A} \cdot \mathbf{B}$ se lee de derecha a izquierda</h2>
-        <p>Como el vector $\mathbf{x}$ va a la derecha en $(\mathbf{R} \cdot \mathbf{S})\mathbf{x} = \mathbf{R}(\mathbf{S}\mathbf{x})$, primero actúa $\mathbf{S}$ sobre $\mathbf{x}$ y después $\mathbf{R}$ sobre el resultado. Por eso <b>el orden importa</b> ($\mathbf{A}\mathbf{B} \neq \mathbf{B}\mathbf{A}$):</p>
+        <div class="eyebrow">06 · Composición de transformaciones</div>
+        <h2>¿Da lo mismo estirar y rotar que rotar y estirar?</h2>
+        <p>Como el vector $\mathbf{x}$ va a la derecha en $(\mathbf{R} \cdot \mathbf{S})\mathbf{x} = \mathbf{R}(\mathbf{S}\mathbf{x})$, primero actúa $\mathbf{S}$ sobre $\mathbf{x}$ y después $\mathbf{R}$ sobre el resultado (se lee de derecha a izquierda). Por eso <b>el orden importa</b> ($\mathbf{A}\mathbf{B} \neq \mathbf{B}\mathbf{A}$):</p>
 
         <div class="btn-row" style="margin:12px 0;gap:6px">
           <button class="btn primary" id="c8-s6-ab">1° Estirar ($\mathbf{S}$) → 2° Rotar ($\mathbf{R}$): $\mathbf{R}\mathbf{S}$</button>
@@ -219,16 +254,16 @@
     </div>
   </section>
 
-  <!-- SLIDE 7: LA TRANSPUESTA Y EL PUENTE DEL CAP. 07 -->
-  <section class="slide" id="slide-7" data-title="La transpuesta Wᵀ y el misterio de aᵀb">
+  <!-- SLIDE 8: LA TRANSPUESTA Y EL PUENTE DEL CAP. 07 -->
+  <section class="slide" id="slide-8" data-title="¿Cómo arreglás dos tablas que chocan al multiplicar?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">06 · Primero el problema de dimensiones</div>
-        <h2>La transpuesta $\mathbf{W}^\top$ (<code>W.T</code>)</h2>
+        <div class="eyebrow">07 · Primero el problema de dimensiones</div>
+        <h2>¿Cómo arreglás dos tablas cuyos tamaños chocan?</h2>
         <p style="font-size:14px">Tenés dos tablas de filas: <code>Q</code> de forma <code>(10, 64)</code> y <code>K</code> de forma <code>(10, 64)</code>. Querés cruzar todas contra todas con <code>Q @ K</code>… <b>😱 💥 <code>RuntimeError</code></b>: las dimensiones internas <code>64</code> y <code>10</code> no coinciden.</p>
 
         <div data-step="1" class="step-collapse">
-          <p style="font-size:13.8px;margin-bottom:6px"><b>💡 Solución: dar vuelta la matriz sobre su diagonal</b> (filas pasan a columnas: $(\mathbf{W}^\top)_{ji} = W_{ij}$). Ahora <code>K.T</code> mide <code>(64, 10)</code> y <code>Q @ K.T</code> funciona perfecto:</p>
+          <p style="font-size:13.8px;margin-bottom:6px"><b>💡 Solución: dar vuelta la matriz sobre su diagonal</b> (las filas pasan a ser columnas). En los papers se llama <b>transpuesta</b> y se escribe <b>$\mathbf{W}^\top$</b> (en PyTorch: <code>W.T</code>). Ahora <code>K.T</code> mide <code>(64, 10)</code> y <code>Q @ K.T</code> funciona perfecto:</p>
           <div class="formula-stage" style="margin:8px 0;padding:10px">
             $$\mathbf{W} = \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix}_{2 \times 3} \;\Longrightarrow\; \mathbf{W}^\top = \begin{bmatrix} 1 & 4 \\ 2 & 5 \\ 3 & 6 \end{bmatrix}_{3 \times 2}$$
           </div>
@@ -254,7 +289,7 @@
           </div>
           <div class="pill-card">
             <div class="ico">📦</div>
-            <h4>3. En PyTorch (<code>nn.Linear</code>, Slide 10): <code>X @ W.T + b</code></h4>
+            <h4>3. En PyTorch (<code>nn.Linear</code>, Slide 12): <code>X @ W.T + b</code></h4>
             <p>PyTorch guarda $\mathbf{W}$ como <code>(out, in)</code>, así que al multiplicar un batch <code>(batch, in)</code> usa <code>W.T</code>.</p>
           </div>
         </div>
@@ -262,21 +297,49 @@
     </div>
   </section>
 
-  <!-- SLIDE 8: IDENTIDAD, INVERSA Y MATRICES ORTOGONALES -->
-  <section class="slide" id="slide-8" data-title="Identidad (I), Inversa (W⁻¹) y Ortogonales (QᵀQ = I)">
+  <!-- SLIDE 9: IDENTIDAD E INVERSA -->
+  <section class="slide" id="slide-9" data-title="¿Existe el '1' y el 'deshacer' para matrices?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">07 · Matrices especiales clave</div>
-        <h2>Identidad $\mathbf{I}$, Inversa $\mathbf{W}^{-1}$ y Ortogonales $\mathbf{Q}$</h2>
-        <p style="font-size:13.8px"><b>1. Identidad ($\mathbf{I}$):</b> unos en la diagonal, ceros afuera (<code>torch.eye(d)</code>). Es el "1" de las matrices: $\mathbf{I}\mathbf{x} = \mathbf{x}$.</p>
-        <p style="font-size:13.8px"><b>2. Inversa ($\mathbf{W}^{-1}$):</b> deshace a $\mathbf{W}$ ($\mathbf{W}^{-1}\mathbf{W} = \mathbf{I}$, solo si $\det(\mathbf{W}) \neq 0$).</p>
-        <div class="card" style="padding:9px 13px;font-size:13.4px;margin:8px 0">
-          <b>😱 ¡Oh no!</b> Calcular $\mathbf{W}^{-1}$ en $4096\times 4096$ es lentísimo e inestable; y multiplicar por una $\mathbf{W}$ cualquiera 100 veces hace que los vectores exploten o desaparezcan.
+        <div class="eyebrow">08 · El "1" y el botón Ctrl+Z de las matrices</div>
+        <h2>¿Existe el "1" y el "deshacer" para matrices?</h2>
+        <p style="font-size:14.2px">Con números comunes, multiplicar por <code>1</code> deja todo igual, y multiplicar por <code>0.5</code> deshace un <code>×2</code>. Con matrices pasa lo mismo:</p>
+        <div class="card" style="padding:11px 14px;font-size:13.8px;line-height:1.5;margin:10px 0">
+          <div><b>1. El "1" → Matriz Identidad ($\mathbf{I}$):</b> unos en la diagonal, ceros afuera (<code>torch.eye(d)</code>). Deja cualquier vector intacto: $\mathbf{I}\mathbf{x} = \mathbf{x}$.</div>
+          <div style="margin-top:6px"><b>2. El "Ctrl+Z" → Matriz Inversa ($\mathbf{W}^{-1}$):</b> deshace a $\mathbf{W}$ ($\mathbf{W}^{-1}\mathbf{W} = \mathbf{I}$). Solo existe si $\det(\mathbf{W}) \neq 0$ (si no aplastaste el espacio).</div>
         </div>
 
+        <div data-step="1" class="step-collapse aha-pill" style="font-size:13.6px">
+          <div class="tag">😱 El problema en redes grandes</div>
+          Calcular $\mathbf{W}^{-1}$ en una matriz de $4096 \times 4096$ es lentísimo e inestable. ¿Habrá matrices cuya inversa sea <b>gratis</b>? (Próximo slide 👉)
+        </div>
+      </div>
+
+      <div>
+        <div class="formula-stage" style="margin:0 0 12px;padding:10px 14px;font-size:0.95em">
+          $$\mathbf{I} = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}, \qquad \begin{bmatrix} 2 & 0 \\ 0 & 4 \end{bmatrix}^{-1} = \begin{bmatrix} 0.5 & 0 \\ 0 & 0.25 \end{bmatrix}$$
+        </div>
+        <pre style="font-size:12.4px"><code class="py">import torch
+I = torch.eye(2)
+W = torch.tensor([[2.0, 0.0],
+                  [0.0, 4.0]])
+W_inv = torch.linalg.inv(W)   # [[0.5, 0.0], [0.0, 0.25]]
+W_inv @ W                     # -> tensor([[1., 0.], [0., 1.]]) == I</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: MATRICES ORTOGONALES -->
+  <section class="slide" id="slide-10" data-title="¿Cómo rotás vectores sin deformarlos y con inversa gratis?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">09 · Rotaciones rígidas en IA</div>
+        <h2>¿Cómo rotás vectores sin deformarlos y con inversa gratis?</h2>
+        <p style="font-size:14px"><b>😱 ¡Oh no!</b> Si multiplicás un vector 100 veces seguidas por una matriz cualquiera, su largo explota o se aplasta a cero; y encima calcular $\mathbf{W}^{-1}$ cuesta una fortuna.</p>
+        <p style="font-size:14px;margin-top:8px"><b>💡 Solución:</b> usá matrices cuyas columnas son <b>unitarias y perpendiculares</b> (una rotación o espejo rígido). Nunca estiran ni encogen nada, y <b>para deshacerlas solo las transponés</b>. En los papers se llaman <b>matrices ortogonales ($\mathbf{Q}$)</b>:</p>
+
         <div data-step="1" class="step-collapse">
-          <p style="font-size:13.6px;margin:6px 0"><b>💡 Existe ESTO: Matriz Ortogonal ($\mathbf{Q}$)</b> — columnas unitarias y perpendiculares (una <b>rotación o espejo rígido</b>): nunca deforma largos y <b>su inversa es gratis ($\mathbf{Q}^\top$)</b>:</p>
-          <div class="formula-stage" style="margin:6px 0;padding:9px;font-size:0.92em">
+          <div class="formula-stage" style="margin:10px 0;padding:10px;font-size:0.92em">
             $$\mathbf{Q}^\top \mathbf{Q} = \mathbf{Q}\mathbf{Q}^\top = \mathbf{I} \;\Longleftrightarrow\; \mathbf{Q}^{-1} = \mathbf{Q}^\top \;\Longrightarrow\; \|\mathbf{Q}\mathbf{x}\|_2 = \|\mathbf{x}\|_2$$
           </div>
         </div>
@@ -301,12 +364,12 @@ print(torch.linalg.vector_norm(Q @ x))       # -> 5.0 (no estira!)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 9: PROYECCIONES ORTOGONALES (PROMETIDO EN CURRICULUM.JS) -->
-  <section class="slide" id="slide-9" data-title="Proyecciones ortogonales: P = û ûᵀ y P² = P">
+  <!-- SLIDE 11: PROYECCIONES ORTOGONALES -->
+  <section class="slide" id="slide-11" data-title="¿Cómo te quedás solo con la sombra de una flecha sobre un eje?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · Primero con números: bajar la sombra</div>
-        <h2>Proyecciones ortogonales: $\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top$</h2>
+        <div class="eyebrow">10 · Primero con números: bajar la sombra</div>
+        <h2>¿Cómo bajás la sombra de una flecha sobre un eje?</h2>
         <p style="font-size:13.6px;margin-bottom:6px">Tenés <code>x = [3, 4]</code> y un eje horizontal unitario <code>û = [1, 0]</code>. Querés quedarte <b>solo con la sombra de <code>x</code> sobre <code>û</code></b> (<code>[3, 0]</code>) y separar el resto perpendicular (<code>[0, 4]</code>). Para <i>cualquier</i> eje unitario $\hat{\mathbf{u}}$, son 2 pasos:</p>
         <ol style="font-size:13.3px;padding-left:18px;margin:0 0 8px;line-height:1.45">
           <li>Medí cuánto de $\mathbf{x}$ apunta en $\hat{\mathbf{u}}$: el escalar $\hat{\mathbf{u}} \cdot \mathbf{x}$.</li>
@@ -314,6 +377,7 @@ print(torch.linalg.vector_norm(Q @ x))       # -> 5.0 (no estira!)</code></pre>
         </ol>
 
         <div data-step="1" class="step-collapse">
+          <p style="font-size:13.2px;margin:0 0 5px">En los papers, la matriz que empaqueta ambos pasos se llama <b>proyección ortogonal</b> ($\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top$):</p>
           <div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:0.9em">
             $$\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top, \quad \mathbf{P}\mathbf{x} = (\hat{\mathbf{u}} \cdot \mathbf{x})\hat{\mathbf{u}}, \quad \mathbf{P}^2 = \mathbf{P}, \quad (\mathbf{I}-\mathbf{P})\mathbf{x} \perp \mathbf{P}\mathbf{x}$$
           </div>
@@ -348,13 +412,13 @@ perp = x - px                   # -> [0.576, -0.432] (a 90° de px!)</code></pre
     </div>
   </section>
 
-  <!-- SLIDE 10: PYTORCH nn.Linear Y torch.bmm -->
-  <section class="slide" id="slide-10" data-title="En PyTorch: nn.Linear y multiplicación por lotes (torch.bmm)">
+  <!-- SLIDE 12: PYTORCH nn.Linear Y torch.bmm -->
+  <section class="slide" id="slide-12" data-title="¿Cómo se escribe una capa de matrices en PyTorch?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">09 · De la matemática a PyTorch real</div>
-        <h2><code>nn.Linear</code> y bloques paralelos con <code>torch.bmm</code></h2>
-        <p style="font-size:14.2px">Cada vez que ves <code>nn.Linear(768, 3072)</code> en un modelo real, es $\mathbf{y} = \mathbf{W}\mathbf{x} + \mathbf{b}$ (en batch: <code>X @ W.T + b</code>).</p>
+        <div class="eyebrow">11 · De la matemática a PyTorch real</div>
+        <h2>¿Cómo se escribe una capa de matrices en PyTorch?</h2>
+        <p style="font-size:14.2px">En PyTorch, la capa $\mathbf{y} = \mathbf{W}\mathbf{x} + \mathbf{b}$ (en batch: <code>X @ W.T + b</code>) se llama <b><code>nn.Linear</code></b>:</p>
         <pre style="font-size:12.2px;margin-top:8px"><code class="py">import math, torch, torch.nn as nn
 
 capa = nn.Linear(in_features=2, out_features=3)
@@ -384,11 +448,11 @@ print(s1.shape)  # -> torch.Size([4, 16, 256])</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 11: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-11" data-title="Resumen y puente al Capítulo 9">
+  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 9">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">10 · Resumen del Capítulo 08</div>
+        <div class="eyebrow">12 · Resumen del Capítulo 08</div>
         <h2>Ya dominás vectores y matrices. Siguiente: Tensores</h2>
         <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo subimos a 3D y 4D para entender los <b>tensores</b> de PyTorch — el formato real de batches, cabezas paralelas y expertos.</p>
 

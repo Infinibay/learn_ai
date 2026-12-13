@@ -51,12 +51,12 @@
   </section>
 
   <!-- SLIDE 2: LA FÓRMULA Y SU CÓDIGO -->
-  <section class="slide" id="slide-2" data-title="La fórmula y su traducción a Python / PyTorch">
+  <section class="slide" id="slide-2" data-title="¿Cómo medís afinidad entre dos listas en un solo número?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">01 · Primero con números: medir afinidad</div>
         <h2>Multiplicás de a pares y sumás</h2>
-        <p style="font-size:14px;margin-bottom:8px">Una peli tiene rasgos <code>[acción, comedia] = [3, 1]</code>. A Ana le gusta <code>[2, 4]</code> y a Bruno <code>[-3, 1]</code> (odia la acción). ¿Cómo sacás <b>un solo puntaje</b> de afinidad? Multiplicás posición a posición y sumás: Ana = $3\cdot 2 + 1\cdot 4 = \mathbf{+10}$ (¡match!), Bruno = $3\cdot(-3) + 1\cdot 1 = \mathbf{-8}$ (opuestos).</p>
+        <p style="font-size:14px;margin-bottom:8px">Una peli tiene rasgos <code>[acción, comedia] = [3, 1]</code>. A Ana le gusta <code>[2, 4]</code> y a Bruno <code>[-3, 1]</code> (odia la acción). ¿Cómo sacás <b>un solo puntaje</b> de afinidad? Multiplicás posición a posición y sumás: Ana = $3\cdot 2 + 1\cdot 4 = \mathbf{+10}$ (¡match!), Bruno = $3\cdot(-3) + 1\cdot 1 = \mathbf{-8}$ (opuestos). En los papers, a esta cuenta se la llama <b>producto punto</b> ($\mathbf{a}\cdot\mathbf{b}$) o <b>producto interno</b> ($\langle\mathbf{a},\mathbf{b}\rangle$):</p>
 
         <div class="formula-stage" style="margin:8px 0;padding:11px">
           $$\mathbf{a} \cdot \mathbf{b} \;=\; \langle \mathbf{a}, \mathbf{b} \rangle \;=\; \sum_{i=1}^{d} a_i b_i$$
@@ -84,7 +84,7 @@
   </section>
 
   <!-- SLIDE 3: LABORATORIO 360° -->
-  <section class="slide" id="slide-3" data-title="Laboratorio 360°: alineados, ortogonales y opuestos">
+  <section class="slide" id="slide-3" data-title="¿Qué dice el signo del producto punto al girar una flecha?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">02 · Intuición geométrica</div>
@@ -94,7 +94,7 @@
         <div class="btn-row" style="margin-bottom:10px;gap:6px">
           <button class="btn" data-ang="0">0° Alineados</button>
           <button class="btn" data-ang="45">45° Parecidos</button>
-          <button class="btn primary" data-ang="90">90° Ortogonales</button>
+          <button class="btn primary" data-ang="90">90° Perpendiculares</button>
           <button class="btn" data-ang="180">180° Opuestos</button>
         </div>
 
@@ -128,39 +128,39 @@
   </section>
 
   <!-- SLIDE 4: ORTOGONALIDAD -->
-  <section class="slide" id="slide-4" data-title="Ortogonalidad: qué significa a · b = 0">
+  <section class="slide" id="slide-4" data-title="¿Qué pasa cuando dos flechas están a 90°?">
     <div class="slide-inner">
-      <div class="eyebrow">03 · Un concepto clave en los papers</div>
-      <h2>Cuando $\mathbf{a} \cdot \mathbf{b} = 0$, son <i>ortogonales</i> ($\mathbf{a} \perp \mathbf{b}$)</h2>
-      <p class="lead">En lenguaje cotidiano: dos vectores ortogonales son <b>totalmente independientes</b> — moverte a lo largo de uno no te acerca ni te aleja del otro.</p>
+      <div class="eyebrow">03 · Independencia geométrica</div>
+      <h2>¿Qué significa que el producto punto dé cero exacto?</h2>
+      <p class="lead">En lenguaje cotidiano: dos flechas a $90^\circ$ son <b>totalmente independientes</b> — moverte a lo largo de una no te acerca ni te aleja de la otra.</p>
 
       <div class="pill-grid" style="margin:20px 0 0">
         <div class="pill-card">
           <div class="ico">🧭</div>
           <h4>En 2D: Norte y Este</h4>
-          <p><code>[1, 0] @ [0, 1] = 0</code>. Caminar 10 km hacia el Este no cambia ni un milímetro tu coordenada Norte.</p>
+          <p><code>[1, 0] @ [0, 1] = 0</code>. Caminar 10 cuadras hacia el Este no cambia ni un milímetro tu coordenada Norte.</p>
         </div>
         <div class="pill-card">
           <div class="ico">🧬</div>
           <h4>En IA: rasgos independientes</h4>
-          <p>En un embedding, el eje "género" y el eje "realeza" pueden ser casi ortogonales: cambiar uno no rompe el otro.</p>
+          <p>En un embedding, el eje "género" y el eje "realeza" pueden ser casi perpendiculares: cambiar uno no rompe el otro.</p>
         </div>
         <div class="pill-card">
           <div class="ico">🌌</div>
           <h4>¿Cuántos entran en $\mathbb{R}^d$?</h4>
-          <p>En 2D entran solo $2$ ortogonales exactos; en $\mathbb{R}^{d}$ entran $d$. Pero si aceptamos que sean <i>casi</i> ortogonales, ¡entran miles! (Lo vemos en 2 slides.)</p>
+          <p>En 2D entran solo $2$ a $90^\circ$ exactos; en $\mathbb{R}^{d}$ entran $d$. Pero si aceptamos que sean <i>casi</i> perpendiculares, ¡entran miles! (Lo vemos en 2 slides.)</p>
         </div>
       </div>
 
       <div data-step="1" class="aha-pill" style="margin-top:18px">
-        <div class="tag">💡 📖 Notación de papers: $\mathbf{a} \perp \mathbf{b}$</div>
-        El símbolo $\perp$ se lee "ortogonal a" y significa simplemente $\mathbf{a} \cdot \mathbf{b} = 0$. Cuando además cada vector tiene largo 1 ($\|\mathbf{a}\|_2 = 1$), se llaman <b>ortonormales</b>.
+        <div class="tag">💡 Bautismo en papers: <b>ortogonales</b> ($\mathbf{a} \perp \mathbf{b}$)</div>
+        Cuando $\mathbf{a} \cdot \mathbf{b} = 0$, los papers dicen que son <b>ortogonales</b> y lo escriben <b>$\mathbf{a} \perp \mathbf{b}$</b>. Si además cada vector tiene largo 1 ($\|\mathbf{a}\|_2 = 1$), se llaman <b>ortonormales</b>.
       </div>
     </div>
   </section>
 
   <!-- SLIDE 5: SIMILITUD COSENO Y CAUCHY-SCHWARZ -->
-  <section class="slide" id="slide-5" data-title="Similitud coseno: que el largo no haga trampa">
+  <section class="slide" id="slide-5" data-title="¿Cómo comparás direcciones sin que el largo haga trampa?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">04 · Primero el problema</div>
@@ -206,7 +206,7 @@ sim = F.cosine_similarity(a, b, dim=0)  # b -> 1.00, c -> 0.71!</code></pre>
   </section>
 
   <!-- SLIDE 6: COTA DE WELCH -->
-  <section class="slide" id="slide-6" data-title="Cota de Welch: el piso de interferencia inevitable">
+  <section class="slide" id="slide-6" data-title="¿Cuántas claves caben antes de pisarse?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">05 · Límite físico en alta dimensión</div>
@@ -255,7 +255,7 @@ sim = F.cosine_similarity(a, b, dim=0)  # b -> 1.00, c -> 0.71!</code></pre>
   </section>
 
   <!-- SLIDE 6B: MEMORIA DIRECCIONABLE POR CONTENIDO (NTM) -->
-  <section class="slide" id="slide-7" data-title="Memoria Direccionable por Contenido (NTM)">
+  <section class="slide" id="slide-7" data-title="¿Cómo leés una memoria sin saber el índice?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">06 · Aplicación directa de la similitud coseno</div>
@@ -280,10 +280,11 @@ sim = F.cosine_similarity(a, b, dim=0)  # b -> 1.00, c -> 0.71!</code></pre>
           <pre style="font-size:12.2px;margin:0"><code class="py">import torch, torch.nn.functional as F
 
 recuerdos = ["pasta", "perro", "auto"]
+# Columnas = rasgos [comida, animal, vehículo]
 M = torch.tensor([
-    [0.95, 0.30, 0.00],  # m0: pasta
-    [0.10, 0.95, 0.20],  # m1: perro
-    [0.05, 0.15, 0.98],  # m2: auto
+    [0.95, 0.30, 0.00],  # fila 0: pasta
+    [0.10, 0.95, 0.20],  # fila 1: perro
+    [0.05, 0.15, 0.98],  # fila 2: auto
 ])
 k_t = torch.tensor([0.90, 0.40, 0.05])  # consulta: "receta italiana"
 
@@ -326,11 +327,11 @@ ganador = recuerdos[s.argmax()]  # -> "pasta" (s = 0.992)</code></pre>
   </section>
 
   <!-- SLIDE 8: PREVIEW DE ATTENTION EN LLMS -->
-  <section class="slide" id="slide-9" data-title="Preview: ¡Attention en un LLM es un producto punto!">
+  <section class="slide" id="slide-9" data-title="¿Cómo conecta un LLM palabras lejanas en una frase?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · Spoiler de los Caps. 21–22 (Atención y Transformers)</div>
-        <h2>Attention = producto punto entre palabras</h2>
+        <div class="eyebrow">08 · Spoiler de los Caps. 21–22</div>
+        <h2>¿Cómo sabe un LLM a quién se refiere "estaba"?</h2>
         <p style="font-size:14px">En <i>"El gato negro durmió en la alfombra porque <b>estaba</b> cansado"</i>, cada palabra arma una consulta $\mathbf{q}_i$ y una etiqueta $\mathbf{k}_j$, y las compara con $\mathbf{q}_i \cdot \mathbf{k}_j$.</p>
         <p style="font-size:13.8px;color:var(--muted)"><b>😱 ¡Un problema al escalar!</b> Si sumás $d$ productos al azar de $\pm 1$, con <code>d = 4</code> la suma ronda <code>±2</code>, pero con <code>d = 512</code> se dispara a <code>±22.6</code> (crece como $\sqrt{d}$), saturando las capas siguientes.</p>
 
@@ -339,8 +340,8 @@ ganador = recuerdos[s.argmax()]  # -> "pasta" (s = 0.992)</code></pre>
             $$\text{puntaje}(i, j) \;=\; \frac{\mathbf{q}_i \cdot \mathbf{k}_j}{\sqrt{d}}$$
           </div>
           <div class="llm-pill" style="margin-top:8px;padding:10px 14px;font-size:13.5px">
-            <div class="tag">💡 Dividir por $\sqrt{d}$ mantiene el puntaje en orden $\pm 1$</div>
-            Hacé clic en <b>"estaba"</b> o <b>"negro"</b> a la derecha: el gráfico muestra esos puntajes ya convertidos en porcentajes que suman 100% (en el Cap. 17 vemos la fórmula exacta).
+            <div class="tag">💡 En papers esto se llama <b>Atención (Attention)</b></div>
+            Dividir por $\sqrt{d}$ mantiene el puntaje en orden $\pm 1$. Hacé clic en <b>"estaba"</b> o <b>"negro"</b> a la derecha: el gráfico muestra esos puntajes ya convertidos en porcentajes que suman 100% (Caps. 17 y 21–22).
           </div>
         </div>
       </div>

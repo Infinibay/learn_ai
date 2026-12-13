@@ -51,12 +51,12 @@
   </section>
 
   <!-- SLIDE 2: GREEDY, BEAM SEARCH Y TEMPERATURA -->
-  <section class="slide" id="slide-2" data-title="Greedy, Beam Search y la fórmula de Temperatura">
+  <section class="slide" id="slide-2" data-title="¿Elegir siempre la palabra #1 o sortear al azar?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">01 · Primero el problema: de logits a palabras</div>
-        <h2>Greedy, <code>Beam Search</code> y Temperatura $\tau$</h2>
-        <p style="font-size:13.2px">Si elegís siempre la palabra #1 (<code>argmax</code>, <b>Greedy</b>), el modelo se traba en bucles (<i>"y el gato y el gato..."</i>). Si sorteás crudo, a veces suelta disparates. <b>😱 ¡Oh no!</b> Necesitamos controlar el balance entre coherencia y variedad.</p>
+        <div class="eyebrow">01 · De logits a palabras elegidas</div>
+        <h2>¿Cómo elegir la próxima palabra sin trabarse en bucles ni decir disparates?</h2>
+        <p style="font-size:13.2px">Si elegís siempre la palabra #1 (<code>argmax</code>, llamado <b>Greedy</b>), el modelo se traba en bucles (<i>"y el gato y el gato..."</i>). Si sorteás crudo, a veces suelta disparates. <b>😱 ¡Oh no!</b> Necesitamos controlar el balance entre coherencia y variedad.</p>
 
         <div data-step="1" class="step-collapse" style="margin-top:6px">
           <div style="font-size:12.5px;color:var(--muted);margin-bottom:5px"><b>💡 Existen dos salidas:</b> <b>Beam Search</b> (guarda las $B$ mejores secuencias en tareas cerradas como código/traducción) y <b>Temperatura $\tau$</b> (escala los logits antes de sortear en chat):</div>
@@ -91,10 +91,10 @@
   </section>
 
   <!-- SLIDE 3: TOP-K, TOP-P Y MIN-P -->
-  <section class="slide" id="slide-3" data-title="Cortar la cola larga: Top-k, Top-p y Min-P">
+  <section class="slide" id="slide-3" data-title="¿Cómo evitar que 99.900 palabras absurdas arruinen el sorteo?">
     <div class="slide-inner">
       <div class="eyebrow">02 · El problema de la cola larga</div>
-      <h2>Top-$k$, Top-$p$ (<i>Nucleus</i>) y <code>Min-P</code></h2>
+      <h2>¿Cómo podar la cola de palabras absurdas antes de sortear?</h2>
       <p class="lead" style="font-size:15px">Con temperatura $\tau &gt; 0$, <b>99.900 palabras absurdas</b> tienen $0.0001\%$ cada una: ¡juntas suman <b>10% de chance de escupir ruido</b>! <b>😱 ¡Oh no!</b> Necesitamos cortar esa cola larga — y así evolucionaron 3 filtros:</p>
 
       <div class="pill-grid" style="margin:12px 0">
@@ -175,15 +175,15 @@
   </section>
 
   <!-- SLIDE 5: SPECULATIVE DECODING -->
-  <section class="slide" id="slide-5" data-title="Speculative Decoding: acelerar 2–3× sin cambiar la distribución">
+  <section class="slide" id="slide-5" data-title="¿Cómo generar 3 veces más rápido usando un borrador?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">04 · Primero el problema (Cap. 23)</div>
-        <h2><code>Speculative Decoding</code>: borrador + verificación</h2>
+        <div class="eyebrow">04 · Acelerar la generación sin perder calidad</div>
+        <h2>¿Cómo acelerar la generación 2–3× sin cambiar ni una probabilidad?</h2>
         <p style="font-size:13.2px">En decode (Cap. 23), generar 1 token tarda 20 ms porque la GPU se aburre leyendo pesos de VRAM — pero evaluar <b>5 tokens juntos</b> tarda los mismos 20 ms. <b>😱 ¡Oh no!</b> ¿Cómo verificamos 5 tokens a la vez si todavía no los generamos?</p>
 
         <div data-step="1" class="step-collapse" style="margin-top:5px">
-          <div style="font-size:12.8px;margin-bottom:4px"><b>💡 Existe <code>Speculative Decoding</code>:</b> un modelo chico <b>Draft $q$</b> propone $\gamma$ tokens rápidos y el grande <b>Target $p$</b> los verifica en <b>1 solo forward paralelo</b>:</div>
+          <div style="font-size:12.8px;margin-bottom:4px"><b>💡 La idea:</b> un modelo chico <b>Draft $q$</b> escribe un borrador de $\gamma$ tokens rápidos y el grande <b>Target $p$</b> los verifica todos en <b>1 solo forward paralelo</b> (en los papers: <b><code>Speculative Decoding</code></b>):</div>
           <div class="formula-stage" style="margin:6px 0;font-size:13.5px;padding:8px 10px">
             $$P_{\text{aceptar}}(x) = \min\!\left(1,\, \frac{p(x)}{q(x)}\right), \qquad p_{\text{reemplazo}}(x) = \operatorname{norm}\!\big(\max(0,\, p(x) - q(x))\big)$$
           </div>
@@ -218,15 +218,15 @@
   </section>
 
   <!-- SLIDE 6: TEST-TIME COMPUTE & VERIFIER SEARCH -->
-  <section class="slide" id="slide-6" data-title="Test-Time Compute: Best-of-N, Majority Vote y PRMs">
+  <section class="slide" id="slide-6" data-title="¿Y si el modelo piensa varios intentos antes de responder?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">05 · Cambiar FLOPs de inferencia por inteligencia</div>
-        <h2><code>Test-Time Compute</code>: <code>Best-of-N</code>, <code>ORM</code> y <code>PRM</code></h2>
+        <div class="eyebrow">05 · Cambiar cómputo al responder por inteligencia</div>
+        <h2>¿Cómo cambiar cómputo al responder por mucha más precisión?</h2>
         <p style="font-size:13.2px">En un problema duro de matemática, un LLM tiene 1 solo <i>forward</i> y acierta apenas el <b>34%</b> (<code>Pass@1</code>): 2 de cada 3 veces falla. <b>😱 ¡Oh no!</b> En vez de entrenar un modelo 10× más caro, ¿podemos dejarlo <b>pensar varios intentos</b> al responder?</p>
 
         <div data-step="1" class="step-collapse" style="margin-top:4px">
-          <div style="font-size:12.6px;margin-bottom:4px"><b>💡 Existe <code>Test-Time Compute</code>:</b> gastás presupuesto $N$ en inferencia (con $N=16$ intentos subís de <b>34% → 77%</b>!) eligiendo entre 3 estrategias:</div>
+          <div style="font-size:12.6px;margin-bottom:4px"><b>💡 La idea (en los papers: <code>Test-Time Compute</code>):</b> gastás presupuesto $N$ en inferencia (con $N=16$ intentos subís de <b>34% → 77%</b>!) eligiendo entre 3 estrategias:</div>
           <ul style="font-size:12.7px;color:var(--muted);line-height:1.42;padding-left:18px;margin:4px 0">
             <li><b>Majority Vote:</b> sampleás $N$ cadenas y elegís la respuesta más repetida.</li>
             <li><b>ORM (Outcome Reward Model):</b> un juez puntúa la respuesta final (<i>Best-of-N</i>).</li>
@@ -258,12 +258,12 @@
   </section>
 
   <!-- SLIDE 7: IN-CONTEXT LEARNING COMO GD IMPLÍCITO -->
-  <section class="slide" id="slide-7" data-title="In-Context Learning: descenso de gradiente implícito y límites">
+  <section class="slide" id="slide-7" data-title="¿Cómo aprende un LLM de 3 ejemplos sin cambiar sus pesos?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">06 · El misterio de los pesos congelados</div>
-        <h2><code>ICL</code> como Descenso de Gradiente implícito</h2>
-        <p style="font-size:13.2px">Le escribís 3 ejemplos nuevos en el prompt (<code>"2 → 6"</code>, <code>"4 → 12"</code>) y el LLM aprende la regla <b>sin tocar ni un solo peso</b> ($\theta$ congelado!). <b>😱 ¡Qué misterio!</b> ¿Cómo aprende sin correr <code>backward()</code>?</p>
+        <h2>¿Cómo aprende una regla nueva en el prompt con los pesos congelados?</h2>
+        <p style="font-size:13.2px">Le escribís 3 ejemplos nuevos en el prompt (<code>"2 → 6"</code>, <code>"4 → 12"</code>) y el LLM aprende la regla <b>sin tocar ni un solo peso</b> ($\theta$ congelado!). En los papers a esto se lo llama <b>In-Context Learning (<code>ICL</code>)</b>. <b>😱 ¡Qué misterio!</b> ¿Cómo aprende sin correr <code>backward()</code>?</p>
 
         <div data-step="1" class="step-collapse">
           <div style="font-size:12.6px;margin-bottom:4px"><b>💡 ¡Existe una equivalencia exacta!</b> Con $\mathbf{Q}=\mathbf{x}_\star$, $\mathbf{K}=[\mathbf{x}_i]^\top$, $\mathbf{V}=[y_i]^\top$, 1 capa de atención lineal calcula literalmente <b>1 paso de GD</b> desde $\mathbf{w}_0=\mathbf{0}$:</div>
@@ -302,17 +302,17 @@
   </section>
 
   <!-- SLIDE 8: ALUCINACIONES, UNSEEN SPECIES Y MONOFACTS -->
-  <section class="slide" id="slide-8" data-title="Alucinaciones: teoría del examen, Unseen Species y Monofacts">
+  <section class="slide" id="slide-8" data-title="¿Por qué un LLM inventa datos en vez de decir 'No sé'?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">07 · Primero el problema: ¿por qué inventan datos?</div>
-        <h2>Alucinaciones, <code>Unseen Species</code> y <code>Monofacts</code></h2>
+        <div class="eyebrow">07 · Por qué inventan datos con total seguridad</div>
+        <h2>¿Por qué un LLM prefiere inventar un dato antes que decir "No sé"?</h2>
         <p style="font-size:13.2px">Le preguntás a un LLM por el cumpleaños de alguien poco famoso y <b>te inventa una fecha con total seguridad</b>. <b>😱 ¡Oh no!</b> ¿Por qué no dice simplemente <i>"No sé"</i>? Por dos trampas matemáticas:</p>
 
         <div data-step="1" class="step-collapse">
           <ul style="font-size:12.8px;color:var(--muted);line-height:1.45;padding-left:18px;margin:4px 0 6px">
             <li><b>1. Teoría del examen:</b> si el benchmark da $0$ por <i>"No sé"</i> y $+1$ por acertar, adivinar con 25% de chance da <b>$+0.25 &gt; 0$</b>!</li>
-            <li><b>2. <code>Monofacts</code> (Good-Turing):</b> si de $n=1000$ menciones en el corpus, $N_1=200$ hechos salieron <b>1 sola vez</b>, la fracción de hechos jamás vistos se estima como $\hat{M}_0 = 200/1000 = \mathbf{20\%}$.</li>
+            <li><b>2. Hechos únicos — <code>Monofacts</code> (Good-Turing / <i>Unseen Species</i>):</b> si de $n=1000$ menciones en el corpus, $N_1=200$ hechos salieron <b>1 sola vez</b>, la fracción de hechos jamás vistos se estima como $\hat{M}_0 = 200/1000 = \mathbf{20\%}$.</li>
           </ul>
 
           <div class="formula-stage" style="margin:6px 0;font-size:14px;padding:8px 10px">
@@ -339,12 +339,12 @@
   </section>
 
   <!-- SLIDE 9: CALIBRACIÓN (ECE) Y ABSTENCIÓN SELECTIVA -->
-  <section class="slide" id="slide-9" data-title="Calibración (ECE) y Abstención Selectiva (τ)">
+  <section class="slide" id="slide-9" data-title="¿Cómo medir si la confianza del modelo es honesta?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · ¿Sabe el modelo cuánto duda?</div>
-        <h2>Calibración (<code>ECE</code>) y Abstención ($\tau$)</h2>
-        <p style="font-size:13.2px;margin-bottom:6px">Queremos que el modelo diga <i>"No sé"</i> cuando duda — pero <b>¿y si dice 90% seguro cuando solo acierta el 50%?</b> <b>😱 ¡Oh no!</b> Necesitamos medir si su confianza es honesta → existe <b><code>ECE</code></b>:</p>
+        <div class="eyebrow">08 · Medir si el modelo sabe cuánto duda</div>
+        <h2>¿Cómo saber si un modelo que dice "90% seguro" acierta el 90%?</h2>
+        <p style="font-size:13.2px;margin-bottom:6px">Queremos que el modelo diga <i>"No sé"</i> cuando duda — pero <b>¿y si dice 90% seguro cuando solo acierta el 50%?</b> <b>😱 ¡Oh no!</b> Necesitamos medir si su confianza es honesta (su <b>calibración</b>). En los papers el error promedio se llama <b><code>ECE</code></b> (<i>Expected Calibration Error</i>):</p>
 
         <div class="card" style="padding:9px 13px;margin:6px 0;background:var(--surface-tint)">
           <div style="font-size:11.5px;font-weight:800;color:var(--c-x);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Paso a paso: 2 rangos (<i>bins</i>)</div>
@@ -374,19 +374,19 @@
 
         <div data-step="2" class="aha-pill" style="margin-top:10px;padding:10px 14px;font-size:13px">
           <div class="tag">💡 Incertidumbre $\ne$ verificación</div>
-          Un modelo puede estar bien calibrado en promedio y aun así equivocarse con $99\%$ en un punto ciego. ¿Cómo obtener una <b>garantía matemática finita</b> sin asumir distribución? Con <b>Split Conformal Prediction</b> en la Slide 10!
+          Un modelo puede estar bien calibrado en promedio y aun así equivocarse con $99\%$ en un punto ciego. ¿Cómo obtener una <b>garantía matemática finita</b> sin asumir distribución? Con <b>Split Conformal Prediction</b> en la próxima diapositiva!
         </div>
       </div>
     </div>
   </section>
 
   <!-- SLIDE 10: SPLIT CONFORMAL PREDICTION -->
-  <section class="slide" id="slide-10" data-title="Split Conformal Prediction: garantía finita 1−α">
+  <section class="slide" id="slide-10" data-title="¿Cómo obtener una garantía matemática real de acierto?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">09 · Garantía finita sin supuestos</div>
-        <h2><code>Split Conformal Prediction</code> ($1-\alpha$)</h2>
-        <p style="font-size:12.8px;margin-bottom:5px"><code>ECE</code> solo mira promedios: no te da ninguna garantía en tu caso crítico. <b>😱 ¡Oh no!</b> Necesitamos un conjunto de respuestas con <b>garantía matemática $\ge 1-\alpha$</b> sin asumir distribución → existe <b><code>Split Conformal</code></b>:</p>
+        <div class="eyebrow">09 · Garantía finita sin supuestos de distribución</div>
+        <h2>¿Cómo garantizar al menos 90% de acierto sin asumir distribución?</h2>
+        <p style="font-size:12.8px;margin-bottom:5px"><code>ECE</code> solo mira promedios: no te da ninguna garantía en tu caso crítico. <b>😱 ¡Oh no!</b> Necesitamos devolver un conjunto de respuestas con <b>garantía matemática $\ge 1-\alpha$</b> sin asumir distribución. En los papers esta técnica se llama <b><code>Split Conformal Prediction</code></b>:</p>
 
         <div class="card" style="padding:8px 12px;margin:5px 0;background:var(--surface-tint)">
           <div style="font-size:11.3px;font-weight:800;color:var(--c-w);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Paso a paso chiquito: $n = 9$ ejemplos, $\alpha = 0.10$</div>
@@ -428,15 +428,15 @@
   </section>
 
   <!-- SLIDE 11: INTERPRETABILIDAD MECANÍSTICA (SUPERPOSICIÓN + SAEs) -->
-  <section class="slide" id="slide-11" data-title="Interpretabilidad mecanística: Superposición y Sparse Autoencoders (SAEs)">
+  <section class="slide" id="slide-11" data-title="¿Por qué una neurona se enciende con gatos, Python y fechas?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">10 · Primero el problema: neuronas mezcladas</div>
-        <h2>Superposición y <code>Sparse Autoencoders (SAEs)</code></h2>
-        <p style="font-size:13.1px">Abrís una neurona del LLM para ver qué detecta y se enciende con <b>gatos, código Python y fechas</b> a la vez! Por Johnson-Lindenstrauss (Cap. 06), en $d=512$ dimensiones caben $K=16{,}000$ conceptos casi ortogonales (<b>superposición</b>). <b>😱 ¡Oh no!</b> Si cada neurona mezcla 10 ideas, ¿cómo auditamos la red?</p>
+        <div class="eyebrow">10 · Abrir la caja negra: neuronas mezcladas</div>
+        <h2>¿Cómo desenredar neuronas que mezclan diez conceptos a la vez?</h2>
+        <p style="font-size:13.1px">Abrís una neurona del LLM para ver qué detecta y se enciende con <b>gatos, código Python y fechas</b> a la vez! Por Johnson-Lindenstrauss (Cap. 06), en $d=512$ dimensiones caben $K=16{,}000$ conceptos casi ortogonales (en los papers: <b>superposición</b>). <b>😱 ¡Oh no!</b> Si cada neurona mezcla 10 ideas, ¿cómo auditamos la red?</p>
 
         <div data-step="1" class="step-collapse">
-          <div style="font-size:12.6px;margin-bottom:4px"><b>💡 Existen los <code>SAEs</code>:</b> expanden $\mathbf{x}\in\mathbb{R}^d$ a un diccionario enorme ($512 \to 16{,}384$) y con penalidad $\ell_1$ apagan el 99% para dejar solo 3–4 conceptos puros:</div>
+          <div style="font-size:12.6px;margin-bottom:4px"><b>💡 La solución — Sparse Autoencoders (<code>SAEs</code>):</b> expanden $\mathbf{x}\in\mathbb{R}^d$ a un diccionario enorme ($512 \to 16{,}384$) y con penalidad $\ell_1$ apagan el 99% para dejar solo 3–4 conceptos puros:</div>
           <div class="formula-stage" style="margin:6px 0;font-size:13px;padding:8px 10px">
             $$\mathbf{f} = \operatorname{ReLU}\big(\mathbf{W}_{\text{enc}}(\mathbf{x}-\mathbf{b}_{\text{dec}}) + \mathbf{b}_{\text{enc}}\big), \quad \hat{\mathbf{x}} = \mathbf{W}_{\text{dec}}\mathbf{f} + \mathbf{b}_{\text{dec}}, \quad \mathcal{L}_{\text{SAE}} = \|\mathbf{x}-\hat{\mathbf{x}}\|_2^2 + \lambda\|\mathbf{f}\|_1$$
           </div>

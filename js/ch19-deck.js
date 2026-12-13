@@ -98,7 +98,7 @@
         <span class="stat-chip">Caracteres Unicode: <b>${chars.length}</b></span>
         <span class="stat-chip">Bytes UTF-8: <b class="c-x">${totalBytes}</b></span>
         <span class="stat-chip">Subwords BPE: <b class="c-w">${chunks.length}</b></span>
-        <span class="stat-chip good">Fertilidad φ = <b>${phi}</b> (${ratio}× compresión)</span>`;
+        <span class="stat-chip good">Tokens/byte = <b>${phi}</b> (${ratio}× compresión)</span>`;
     }
 
     input.addEventListener("input", render);

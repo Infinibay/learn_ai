@@ -51,7 +51,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 12</span>
+    <span class="slide-counter" id="slide-counter">01 / 13</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -119,14 +119,15 @@
   </section>
 
   <!-- SLIDE 3: MODELOS N-GRAMA (MARKOV) Y EXPLOSIÓN |V|^n -->
-  <section class="slide" id="slide-3" data-title="Modelos n-grama (Markov) y explosión |V|ⁿ">
+  <section class="slide" id="slide-3" data-title="¿Y si solo contamos cuántas veces salió cada frase?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">02 · Primer intento clásico (antes de las redes)</div>
-        <h2>Modelos $n$-grama: contar las últimas $n - 1$ palabras</h2>
-        <p style="font-size:14.2px">¿Cómo estimás $P(w_t \mid w_{&lt;t})$ sin redes neuronales? Un <b>$n$-grama (Markov de orden $n-1$)</b> trunca la historia a las últimas $n-1$ palabras y divide conteos del corpus:</p>
+        <h2>Primer intento: adivinar contando palabras recientes</h2>
+        <p style="font-size:14.2px">¿Cómo estimás $P(w_t \mid w_{&lt;t})$ sin redes neuronales? Mirás solo las últimas $n-1$ palabras y dividís conteos del corpus: si <code>"El gato"</code> salió <code>30</code> veces y <code>"El gato duerme"</code> salió <code>3</code>, la probabilidad es <code>3/30 = 0.10</code>!</p>
+        <p style="font-size:13.6px;color:var(--muted)">En los papers, a este truco de cortar la historia a las últimas $n-1$ palabras se lo llama <b>modelo $n$-grama</b> (una <b>cadena de Markov</b> de orden $n-1$):</p>
 
-        <div class="formula-stage" style="margin:10px 0;padding:8px 12px;font-size:0.95em">
+        <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.95em">
           $$P(w_t \mid w_{&lt;t}) \;\approx\; P(w_t \mid w_{t-n+1:t-1}) \;=\; \frac{\text{conteo}(w_{t-n+1:t})}{\text{conteo}(w_{t-n+1:t-1})}$$
         </div>
 
@@ -217,15 +218,15 @@ for _ in range(5):
   </section>
 
   <!-- SLIDE 6: RNNS — EL PRIMER INTENTO DE MEMORIA -->
-  <section class="slide" id="slide-6" data-title="RNNs: comprimir el pasado en un vector">
+  <section class="slide" id="slide-6" data-title="¿Cómo leer frases de cualquier largo con una red?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">05 · El problema: ¿cómo leer secuencias de cualquier largo?</div>
-        <h2>RNNs: llevar una "libretita" $\mathbf{h}_t$ paso a paso</h2>
-        <p style="font-size:14px">Los $n$-gramas explotan con $n$, y un MLP común (Cap. 12) tiene tamaño de entrada <b>fijo</b> — no puede leer 5 palabras hoy y 500 mañana! Necesitamos una red que acepte cualquier largo recordando el pasado.</p>
+        <h2>¿Cómo leés una frase de cualquier largo sin explotar?</h2>
+        <p style="font-size:14px">Los $n$-gramas explotan con $n$, y un MLP común (Cap. 12) tiene tamaño de entrada <b>fijo</b> — ¡no puede leer 5 palabras hoy y 500 mañana! Necesitamos llevar una "libretita" de tamaño fijo que se actualice al leer cada token.</p>
 
         <div data-step="1">
-          <p style="font-size:13.5px;margin-top:4px"><b>✅ Existe la RNN</b>: mantiene un vector de memoria $\mathbf{h}_t \in \mathbb{R}^m$ que se actualiza con cada token (<code>"El"</code> $\to \mathbf{h}_1$; <code>"gato"</code>+$\mathbf{h}_1 \to \mathbf{h}_2$; <code>"duerme"</code>+$\mathbf{h}_2 \to \mathbf{h}_3$):</p>
+          <p style="font-size:13.5px;margin-top:4px"><b>✅ La idea:</b> leés <code>"El"</code> y anotás un resumen; llega <code>"gato"</code>, lo mezclás con el resumen anterior y actualizás la libretita. En los papers, a esta red se la llama <b>Red Neuronal Recurrente (RNN)</b> y al vector de memoria $\mathbf{h}_t \in \mathbb{R}^m$:</p>
 
           <div class="formula-stage" style="margin:8px 0;padding:8px 12px">
             $$\mathbf{h}_t \;=\; \tanh\!\left(\mathbf{W}_h\,\mathbf{h}_{t-1} \;+\; \mathbf{W}_x\,\mathbf{x}_t \;+\; \mathbf{b}\right)$$
@@ -253,15 +254,15 @@ for _ in range(5):
   </section>
 
   <!-- SLIDE 7: TEOREMA DEL VANISHING / EXPLODING GRADIENT -->
-  <section class="slide" id="slide-7" data-title="Teorema del Vanishing / Exploding Gradient">
+  <section class="slide" id="slide-7" data-title="¿Por qué la memoria de una RNN se apaga o explota?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">06 · ¡Oh no! El problema de multiplicar $T$ veces</div>
-        <h2>Por qué el gradiente muere o explota en $T - t_0$ pasos</h2>
+        <h2>¿Por qué la señal de aprendizaje muere o explota al ir hacia atrás?</h2>
         <p style="font-size:14px">Imaginá una RNN chiquita de 1 solo número: $h_t = w \cdot h_{t-1}$ durante <b>50 palabras</b>. Al hacer <code>backward()</code> (regla de la cadena, Cap. 05), el gradiente multiplica por $w$ 50 veces seguidas ($w^{50}$): si $w=0.85 \implies \mathbf{0.0003}$ (¡muere!); si $w=1.20 \implies \mathbf{9100}$ (¡explota a <code>NaN</code>!).</p>
 
         <div data-step="1">
-          <p style="font-size:13.5px;margin-top:4px">En matrices (<b>Teorema de Hochreiter 1991 / Bengio 1994</b>), el rol de $|w|$ lo cumple $\sigma_{\max}(\mathbf{W}_h)\,\gamma$:</p>
+          <p style="font-size:13.5px;margin-top:4px">En los papers, a estos dos fallos se los llama <b>Vanishing Gradient</b> y <b>Exploding Gradient</b> (<b>Teorema de Hochreiter 1991 / Bengio 1994</b>); en matrices, el rol de $|w|$ lo cumple $\sigma_{\max}(\mathbf{W}_h)\,\gamma$:</p>
           <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.91em">
             $$\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_{t_0}} = \prod_{t=t_0+1}^{T} \mathbf{D}_t \mathbf{W}_h \;\implies\; \left\|\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_{t_0}}\right\|_2 \le \big(\sigma_{\max}(\mathbf{W}_h)\,\gamma\big)^{T - t_0}$$
           </div>
@@ -294,15 +295,15 @@ for _ in range(5):
   </section>
 
   <!-- SLIDE 8: RNNS CON COMPUERTAS: LSTM Y GRU -->
-  <section class="slide" id="slide-8" data-title="RNNs con compuertas: LSTM y GRU">
+  <section class="slide" id="slide-8" data-title="¿Cómo salvar la memoria usando válvulas?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">07 · Solución clásica: salvar el gradiente con compuertas</div>
-        <h2><code>LSTM</code> y <code>GRU</code>: una autopista aditiva con compuertas $\odot$</h2>
+        <div class="eyebrow">07 · Solución clásica: salvar el gradiente con válvulas</div>
+        <h2>¿Cómo salvás el recuerdo sin multiplicarlo por $\mathbf{W}_h$?</h2>
         <p style="font-size:13.8px">¡Oh no! En la RNN el gradiente muere porque en cada paso se <b>multiplica</b> por $\mathbf{W}_h$ y pasa por $\tanh$. Necesitamos un <b>carril directo donde el recuerdo se sume en vez de multiplicarse por $\mathbf{W}_h$</b>, con una válvula para elegir qué olvidar y qué guardar.</p>
 
         <div data-step="1">
-          <p style="font-size:13.3px;margin-top:4px"><b>✅ Existen <code>LSTM</code> (1997) y <code>GRU</code> (2014)</b>: si la compuerta de olvido vale $f_t = 0.99$, el recuerdo viejo pasa casi intacto (<code>0.99 × c_{t-1} + nuevo</code>) con producto de Hadamard $\odot$ (Cap. 11):</p>
+          <p style="font-size:13.3px;margin-top:4px"><b>✅ La idea:</b> si la válvula de olvido vale $f_t = 0.99$, el recuerdo viejo pasa casi intacto (<code>0.99 × c_{t-1} + nuevo</code>) usando multiplicación elemento a elemento $\odot$ (Hadamard, Cap. 11). En los papers, estas dos arquitecturas con compuertas se llaman <b><code>LSTM</code></b> (1997) y <b><code>GRU</code></b> (2014):</p>
 
           <div class="formula-stage" style="margin:6px 0;padding:8px 12px;font-size:0.92em">
             $$\mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t, \qquad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t)$$
@@ -332,11 +333,11 @@ gru  = nn.GRU(d, m, batch_first=True)   # 25% menos pesos!
   </section>
 
   <!-- SLIDE 9: LABORATORIO DECAIMIENTO EXPONENCIAL VS ATENCIÓN -->
-  <section class="slide" id="slide-9" data-title="Laboratorio: decaimiento de memoria RNN vs. Atención">
+  <section class="slide" id="slide-9" data-title="Laboratorio: cuánta señal sobrevive con la distancia">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">08 · Simulalo vos mismo</div>
-        <h2>$r^t$ se apaga rápido. Atención salta directo.</h2>
+        <h2>¿Cuánta señal sobrevive después de 25 palabras?</h2>
         <p>Mové la <b>distancia entre palabras</b> ($\Delta t$) y el <b>factor de retención</b> ($r$) de la RNN. Compará cuánta señal sobrevive al llegar del paso 1 al paso $t$:</p>
 
         <div class="knob-rack" style="flex-direction:column;gap:12px;margin-top:14px">
@@ -368,44 +369,70 @@ gru  = nn.GRU(d, m, batch_first=True)   # 25% menos pesos!
     </div>
   </section>
 
-  <!-- SLIDE 10: MULTI-TOKEN PREDICTION (MTP) Y DEGRADACIÓN INTRA-BLOQUE -->
-  <section class="slide" id="slide-10" data-title="Frontera: Multi-Token Prediction (MTP) y degradación intra-bloque">
+  <!-- SLIDE 10: MULTI-TOKEN PREDICTION (MTP) -->
+  <section class="slide" id="slide-10" data-title="¿Y si predecimos varios tokens hacia adelante a la vez?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">09 · El problema: predecir solo 1 paso es miope</div>
-        <h2>Multi-Token Prediction (<code>MTP</code>)</h2>
-        <p style="font-size:13.8px">Si el modelo solo predice el próximo token ($w_{t+1}$), puede acertar <code>"el"</code> sin planificar qué sustantivo viene después y desperdicia señal de entrenamiento. Necesitamos obligarlo a mirar varios pasos hacia adelante.</p>
+        <h2>¿Por qué predecir solo 1 token a la vez es miope?</h2>
+        <p style="font-size:14px">Si el modelo solo predice el próximo token ($w_{t+1}$), puede acertar <code>"el"</code> sin planificar qué sustantivo viene después y desperdicia señal de entrenamiento. Necesitamos obligarlo a mirar varios pasos hacia adelante.</p>
 
         <div data-step="1">
-          <p style="font-size:13.5px;margin-top:4px"><b>✅ Existe <code>MTP</code></b>: dado <code>"El gato"</code>, agregás $K$ cabezas auxiliares en paralelo (cabeza 1 predice <code>"negro"</code>, cabeza 2 <code>"se"</code>, cabeza 3 <code>"durmió"</code>):</p>
+          <p style="font-size:13.8px;margin-top:6px"><b>✅ La idea:</b> dado <code>"El gato"</code>, agregás $K$ cabezas auxiliares en paralelo (cabeza 1 predice <code>"negro"</code>, cabeza 2 <code>"se"</code>, cabeza 3 <code>"durmió"</code>). En los papers modernos, a esto se lo llama <b>Multi-Token Prediction (<code>MTP</code>)</b>:</p>
 
           <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.92em">
             $$\mathcal{L}_{\text{MTP}} \;=\; -\sum_{t} \sum_{k=2}^{K+1} \lambda_k \ln P_{\theta,k}(w_{t+k} \mid w_{\le t})$$
           </div>
-
-          <p style="font-size:13.2px;color:var(--ink-2)">Esto obliga al tronco de la red a <b>planificar varios pasos</b> y da una señal de gradiente más densa (enmascarando objetivos más allá del fin de documento; en inferencia podés descartar las cabezas auxiliares o usarlas como borradores).</p>
         </div>
       </div>
 
       <div data-step="1">
-        <div class="card" style="border-color:rgba(225,29,72,0.35)">
-          <h3 style="color:var(--c-e)">⚠️ Lección real de <code>red/</code>: Degradación Intra-Bloque (<code>b0..b15</code>)</h3>
-          <p style="font-size:13.5px;color:var(--ink-2)">Cuidado si predecís todo un bloque de bytes sin refrescar el contexto! En nuestra arquitectura anterior (<code>v3</code>), un único latente predecía <b>16 bytes seguidos</b> (<code>b0..b15</code>) a ciegas:</p>
-          <ul style="font-size:13.5px;color:var(--ink-2);padding-left:18px;margin:8px 0">
-            <li>El error crecía adentro del bloque: <b><code>b0 = 1.64 BPB → b15 = 2.25 BPB</code></b> (una caída de <b><code>+0.61 BPB</code></b>!).</li>
-            <li>Además dejaba solo <code>1.56%</code> de posiciones supervisadas densamente (32 B / 2048 B).</li>
-            <li><b>Solución en <code>v4</code>:</b> bloques densos de <code>4 B</code> (<code>b0..b3</code>, señal <code>64×</code> más densa) y segmentación por frontera de palabra (Cap. 19) — o decodificación byte a byte (<code>b0</code>-only, alcanzando <b><code>0.99 BPB</code></b>!).</li>
-          </ul>
+        <pre style="font-size:12.4px"><code class="py"># K cabezas auxiliares entrenan en paralelo sobre el mismo tronco h:
+loss_mtp = 0.0
+for k, head_k in enumerate(mtp_heads, start=2):
+    logits_k = head_k(h[:, :-k])
+    loss_mtp += lam[k] * F.cross_entropy(logits_k.flatten(0, 1), y[:, k:].flatten())</code></pre>
+
+        <div class="aha-pill" style="margin-top:12px;font-size:13.5px">
+          <div class="tag">💡 Doble ganancia</div>
+          Obliga al tronco de la red a <b>planificar varios pasos</b> y entrega una señal de gradiente más densa (enmascarando objetivos más allá del fin de documento; en inferencia podés descartar las cabezas auxiliares o usarlas como borradores).
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 11: EL SALTO CONCEPTUAL HACIA ATENCIÓN -->
-  <section class="slide" id="slide-11" data-title="La gran pregunta que dio origen al Transformer">
+  <!-- SLIDE 11: DEGRADACIÓN INTRA-BLOQUE EN RED/ -->
+  <section class="slide" id="slide-11" data-title="El peligro de predecir demasiados bytes sin mirar atrás">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">10 · Puente al Capítulo 21</div>
+        <div class="eyebrow">10 · Lección real de <code>red/</code></div>
+        <h2>Cuidado: si predecís 16 bytes a ciegas, el error se dispara</h2>
+        <p style="font-size:14.2px">Predecir varios pasos a la vez tiene un límite peligroso si no refrescás el contexto entre medio! En nuestra arquitectura anterior (<code>v3</code>), un único latente intentaba predecir <b>16 bytes seguidos</b> (<code>b0..b15</code>) sin leer los bytes intermedios.</p>
+
+        <div data-step="1" class="card" style="border-color:rgba(225,29,72,0.35);margin-top:10px">
+          <h4 style="color:var(--c-e)">📉 Qué pasó en la práctica (<b>Degradación Intra-Bloque</b>)</h4>
+          <ul style="font-size:13.8px;color:var(--ink-2);padding-left:18px;margin:8px 0">
+            <li>El error crecía adentro del bloque: <b><code>b0 = 1.64 BPB → b15 = 2.25 BPB</code></b> (una caída de <b><code>+0.61 BPB</code></b>!).</li>
+            <li>Además dejaba solo <code>1.56%</code> de posiciones supervisadas densamente (<code>32 B / 2048 B</code>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div class="card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">✅ Cómo lo arreglamos en <code>v4</code></h3>
+          <p style="font-size:14px;color:var(--ink-2)">Acortamos el horizonte abierto a <b>bloques densos de <code>4 B</code></b> (<code>b0..b3</code>, señal <b><code>64×</code></b> más densa) combinados con segmentación por frontera de palabra (Cap. 19).</p>
+          <p style="font-size:14px;color:var(--ink-2);margin-top:8px">Y en inferencia de precisión, decodificando <b>1 byte a la vez</b> (<code>b0</code>-only, refrescando el contexto tras cada byte), el mismo modelo bajó hasta <b><code>0.99 BPB</code></b>!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: EL SALTO CONCEPTUAL HACIA ATENCIÓN -->
+  <section class="slide" id="slide-12" data-title="La gran pregunta que dio origen al Transformer">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">11 · Puente al Capítulo 21</div>
         <h2>¿Y si no tiramos los vectores viejos?</h2>
         <p>En vez de aplastar toda la historia en un solo vector $\mathbf{h}_t$, guardemos <b>todos los vectores anteriores</b> $[\mathbf{x}_1, \mathbf{x}_2, \dots, \mathbf{x}_t]$ en la mesa, y dejemos que el token actual <b>consulte directamente</b> a los que le interesan.</p>
         <div class="aha-pill" style="margin-top:14px">
@@ -431,11 +458,11 @@ salida = pesos @ contenidos         # mezcla directa (Cap. 21!)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 12: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-12" data-title="Resumen y puente al Capítulo 21">
+  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 21">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">11 · Resumen del Capítulo 20</div>
+        <div class="eyebrow">12 · Resumen del Capítulo 20</div>
         <h2>Listos para inventar Atención desde cero</h2>
         <p style="color:#cbd5e1;font-size:15.5px">Ya entendés qué objetivo optimiza un modelo de lenguaje, por qué fallan tanto las tablas $n$-grama como el estado fijo de una RNN, y cómo evitar la deriva intra-bloque. En el Cap. 21 construimos <b>Atención</b>.</p>
 

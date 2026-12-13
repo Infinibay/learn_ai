@@ -148,15 +148,15 @@
   </section>
 
   <!-- SLIDE 4: GRAD_NORM, CLIPPING Y ANATOMÍA DE PICOS -->
-  <section class="slide" id="slide-4" data-title="grad_norm, clipping y anatomía de picos">
+  <section class="slide" id="slide-4" data-title="¿Cómo frenar un pico de gradiente sin romper el entrenamiento?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">03 · Primero el problema: un solo batch arruina horas</div>
-        <h2><code>grad_norm</code>, clipping y picos</h2>
+        <h2>¿Cómo frenar un pico de gradiente antes de que rompa todo?</h2>
         <p style="font-size:13.3px">Tu corrida viene sana con $\|g\|_2 \approx 0.4$, hasta que en el paso 18 entra un batch corrupto con $\|g\|_2 = \mathbf{5.0}$ (12× más grande!). <b>😱 ¡Oh no!</b> Ese solo paso rompe pesos de horas. Necesitamos un <b>cinturón de seguridad</b> que achique el largo sin cambiar la dirección:</p>
 
         <div data-step="1" class="step-collapse">
-          <div style="font-size:12.5px;margin-bottom:4px"><b>💡 Existe <code>Gradient Clipping</code>:</b> con techo $c=1.0$, si $\|g\|_2=5.0$ lo multiplicás por $1.0/5.0 = \mathbf{0.2}$ (misma dirección, largo exacto <code>1.0</code>):</div>
+          <div style="font-size:12.5px;margin-bottom:4px"><b>💡 La idea:</b> con techo $c=1.0$, si $\|g\|_2=5.0$ lo multiplicás por $1.0/5.0 = \mathbf{0.2}$ (misma dirección, largo exacto <code>1.0</code>). En los papers y PyTorch, a esto se lo llama <b>Gradient Clipping</b>:</div>
           <div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:14px">
             $$g \;\leftarrow\; g \cdot \min\!\left(1,\; \frac{c}{\|g\|_2}\right)$$
           </div>
@@ -220,15 +220,15 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
   </section>
 
   <!-- SLIDE 6: MATEMÁTICA DEL WSD COOLDOWN -->
-  <section class="slide" id="slide-6" data-title="Matemática del WSD Cooldown">
+  <section class="slide" id="slide-6" data-title="¿Por qué la loss baja de golpe al bajar el lr?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">05 · Primero el misterio: ¿por qué baja de golpe?</div>
-        <h2>Por qué el <code>WSD</code> Cooldown baja la loss de golpe</h2>
-        <p style="font-size:13.2px">Llevás 8,000 pasos y tu <code>val_loss</code> parece <b>estancada en una meseta</b>... pero apenas bajás el <code>lr</code> al final, ¡se desploma! <b>😱 ¿Por qué estaba trabada?</b> Porque el ruido de mini-batches ($\xi_t$, desvío $\sigma$) te hace rebotar en una <b>bola de ruido $\propto \eta\,\sigma$</b> alrededor del fondo:</p>
+        <h2>¿Por qué la loss parece estancada y baja de golpe al final?</h2>
+        <p style="font-size:13.2px">Llevás 8,000 pasos y tu <code>val_loss</code> parece <b>estancada en una meseta</b>... pero apenas bajás el <code>lr</code> ($\eta$) al final, ¡se desploma! <b>😱 ¿Por qué estaba trabada?</b> Porque el ruido de mini-batches ($\xi_t$, desvío $\sigma$) te hace rebotar en una <b>bola de ruido $\propto \eta\,\sigma$</b> alrededor del fondo:</p>
 
         <div data-step="1" class="step-collapse">
-          <div style="font-size:12.4px;margin-bottom:3px"><b>💡 Existe el <code>WSD</code> Cooldown</b> (<i>Warmup–Stable–Decay</i>, <code>decay_frac=0.20, min_lr_ratio=0.02</code> en <code>red/</code>): achicás $\eta$ al final para colapsar la bola de rebote!</div>
+          <div style="font-size:12.4px;margin-bottom:3px"><b>💡 La idea:</b> achicás $\eta$ al final para colapsar la bola de rebote (con $c$ = curvatura del pozo). En papers modernos se lo llama <b><code>WSD</code> Cooldown</b> (<i>Warmup–Stable–Decay</i>, <code>decay_frac=0.20, min_lr_ratio=0.02</code> en <code>red/</code>):</div>
           <div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:13.5px">
             $$w_{t+1} \;=\; (1 - \eta c)\,w_t \;-\; \eta\,\xi_t \quad\Longrightarrow\quad \text{bola de ruido} \propto \eta\,\sigma$$
           </div>
@@ -259,12 +259,12 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
   </section>
 
   <!-- SLIDE 7: BPB Y PERPLEXITY EN VIVO -->
-  <section class="slide" id="slide-7" data-title="Traductor en vivo: Loss → BPB y Perplexity">
+  <section class="slide" id="slide-7" data-title="¿Cómo comparar loss entre distintos tokenizadores?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">06 · Primero el problema: comparar peras con manzanas</div>
-        <h2>De <code>loss</code> en nats a <code>BPB</code> y <code>Perplexity</code></h2>
-        <p style="font-size:13.4px">Tu modelo de bytes marca <code>loss = 1.45</code> y uno con BPE marca <code>loss = 2.80</code>. ¿Ganaste por goleada? <b>😱 ¡Oh no!</b> Un token BPE cubre ~4 bytes: comparar <code>loss</code> cruda engaña! Necesitamos una moneda universal → <b><code>BPB</code></b> (multiplicando por la fertilidad $\phi = T_{\text{tok}}/T_{\text{bytes}}$, con $\phi = 1$ en bytes):</p>
+        <h2>¿Cómo comparar modelos con distintos tokenizadores de forma justa?</h2>
+        <p style="font-size:13.2px">Tu modelo de bytes marca <code>loss = 1.45</code> y uno con BPE marca <code>loss = 2.80</code>. ¿Ganaste por goleada? <b>😱 ¡Oh no!</b> Si 100 bytes se parten en 25 tokens BPE (razón $25/100 = 0.25$), el BPE en realidad cuesta $(2.80/\ln 2)\times 0.25 = \mathbf{1.01}$ bits/byte contra $1.45/\ln 2 = \mathbf{2.09}$! A esa razón se la llama <b>fertilidad</b> ($\phi = T_{\text{tok}}/T_{\text{bytes}}$; en bytes $\phi = 1$) y la moneda universal es <b><code>BPB</code></b>:</p>
 
         <div class="formula-stage" style="margin:8px 0;padding:10px">
           $$\text{BPB} = \frac{\mathcal{L}}{\ln 2}\cdot \phi \qquad \text{PPL} = e^{\mathcal{L}} \qquad p_{\text{real}} = 2^{-\text{BPB}}$$
@@ -293,12 +293,12 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
   </section>
 
   <!-- SLIDE 8: DIAGNÓSTICO DE PKM Y MOE -->
-  <section class="slide" id="slide-8" data-title="Diagnóstico de PKM y MoE: colapso y utilización">
+  <section class="slide" id="slide-8" data-title="¿Cómo detectar expertos o slots de memoria muertos?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">07 · Primero el problema: expertos muertos</div>
-        <h2>Diagnóstico de <code>PKM</code> y <code>MoE</code></h2>
-        <p style="font-size:13.5px">La loss baja, pero pagaste VRAM por 8 expertos y al abrir el log descubrís que <b>2 acaparan el 89% del tráfico</b> y 6 están muertos! <b>😱 ¡Oh no!</b> Necesitamos relojes internos de ruteo y cobertura:</p>
+        <h2>¿Cómo detectar cuando tus expertos o slots de memoria mueren?</h2>
+        <p style="font-size:13.5px">La loss baja, pero pagaste VRAM por 8 expertos y al abrir el log descubrís que <b>2 acaparan el 89% del tráfico</b> y 6 están muertos! <b>😱 ¡Oh no!</b> Necesitamos relojes internos de ruteo y cobertura para <b><code>MoE</code></b> y <b><code>PKM</code></b>:</p>
 
         <div class="btn-row" id="c27-s8-btns" style="margin:8px 0">
           <button class="btn primary" data-pkm="healthy">✅ Sano (equilibrado)</button>
@@ -306,7 +306,7 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
         </div>
 
         <div class="card" style="padding:11px 14px;font-size:13.2px;margin-top:8px">
-          <p style="margin-bottom:6px"><b>Relojes MoE (Cap. 24):</b> carga por experto $f_e \approx 1/E$, <code>lb_loss</code> estable o sesgo <i>Aux-Loss-Free</i> sin dispararse, y divergencia de ruteo entre vueltas (en <code>red/</code>: <code>0.391</code>).</p>
+          <p style="margin-bottom:6px"><b>Relojes MoE (Cap. 24):</b> carga por experto $f_k \approx 1/E$, <code>lb_loss</code> estable o sesgo <i>Aux-Loss-Free</i> sin dispararse, y divergencia de ruteo entre vueltas (en <code>red/</code>: <code>0.391</code>).</p>
           <p style="margin:0"><b>Relojes PKM (Cap. 21):</b> <code>pkm_unique_slots</code> / <code>slot_coverage</code> (en <code>red/</code> paso 40k: <b>100.0%</b> slots vivos, rango efectivo <code>331.2/384</code>), <code>pkm_ortho</code> (Welch <code>|cos|=0.0436</code>) y <code>pkm_bal</code>.</p>
         </div>
       </div>
@@ -320,15 +320,16 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
   </section>
 
   <!-- SLIDE 9: DIAGNÓSTICO DE RLVR: COLAPSO DE ENTROPÍA -->
-  <section class="slide" id="slide-9" data-title="Diagnóstico de RLVR: colapso de entropía y grupos degenerados">
+  <section class="slide" id="slide-9" data-title="¿Por qué un modelo en RLVR deja de mejorar de golpe?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">08 · Primero el problema: aprendizaje congelado</div>
-        <h2>Diagnóstico de <code>RLVR</code>: colapso de entropía</h2>
-        <p style="font-size:13.2px">Entrenás con <code>GRPO</code> (Cap. 23): <code>pass@1</code> sube de 24% a 68%, ¡pero de golpe la mejora <b>se congela</b> y <code>pass@64</code> empieza a <b>caer</b>! <b>😱 ¡Oh no!</b> ¿Qué pasó? Las $G=8$ respuestas del grupo salieron idénticas (ej. todas <code>r=0</code>): con $\sigma_r = 0$, la ventaja $\hat{A}_i = \mathbf{0}$ y el gradiente muere!</p>
+        <h2>¿Por qué un modelo en RLVR deja de aprender de golpe?</h2>
+        <p style="font-size:13.1px">Entrenás con <code>GRPO</code> (Cap. 23): <code>pass@1</code> sube de 24% a 68%, ¡pero de golpe <b>se congela</b> y <code>pass@64</code> empieza a <b>caer</b>! <b>😱 ¡Oh no!</b> Las $G=8$ respuestas del grupo salieron idénticas (todas <code>r=0</code>): con desvío $\sigma_r = 0$, la ventaja $\hat{A}_i = \mathbf{0}$ y el gradiente muere. En los papers esto se llama <b>colapso de entropía</b> (y genera <b>grupos degenerados</b>):</p>
 
         <div data-step="1" class="step-collapse">
-          <div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:13.5px">
+          <div style="font-size:12.2px;color:var(--muted);margin-bottom:3px">Con $R$ = recompensa promedio y $H$ = entropía de la política $\pi_\theta$:</div>
+          <div class="formula-stage" style="margin:4px 0 6px;padding:8px 10px;font-size:13.5px">
             $$R(H) \;\approx\; b - a\,e^H \qquad \text{y si todos coinciden: } \hat{A}_i = \frac{r_i - \bar{r}}{\sigma_r + \varepsilon} = 0$$
           </div>
         </div>
@@ -361,12 +362,12 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
   </section>
 
   <!-- SLIDE 10: TESTS A/B Y ABLACIONES CAUSALES -->
-  <section class="slide" id="slide-10" data-title="Ablaciones causales: MEM-ON, MEM-OFF y WRONG-BANK">
+  <section class="slide" id="slide-10" data-title="¿Cómo probar que una memoria externa ayuda de verdad?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">09 · Primero la trampa: mejoras ilusorias</div>
-        <h2>Ablaciones Causales de Memoria</h2>
-        <p style="font-size:13.5px">Enchufás una memoria externa nueva, la <code>BPB</code> baja <code>0.005</code> y festejás... <b>😱 ¡Oh no!</b> ¿Y si solo mejoró porque sumaste parámetros extra y ni siquiera está leyendo el banco? Necesitamos un <b>control negativo</b> (<code>WRONG-BANK</code>):</p>
+        <h2>¿Cómo probar que tu memoria externa sirve y no es ruido?</h2>
+        <p style="font-size:13.4px">Enchufás una memoria externa nueva, la <code>BPB</code> baja <code>0.005</code> y festejás... <b>😱 ¡Oh no!</b> ¿Y si solo mejoró porque sumaste parámetros extra y ni siquiera está leyendo el banco? Para saberlo corremos <b>ablaciones causales</b> con un control negativo (<b><code>WRONG-BANK</code></b>):</p>
 
         <div class="card" style="padding:11px 14px;margin-top:8px">
           <p style="font-size:13.4px;margin-bottom:6px">1. <b><code>MEM-ON</code>:</b> banco del documento correcto.</p>
@@ -393,7 +394,7 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
   </section>
 
   <!-- SLIDE 11: CASO FORENSE REAL — AMNESIA EN FASE 2 -->
-  <section class="slide" id="slide-11" data-title="Caso forense: Amnesia en Fase 2 cuando la compuerta colapsa">
+  <section class="slide" id="slide-11" data-title="Caso forense: cuando la compuerta de memoria se apaga">
     <div class="slide-inner">
       <div class="eyebrow">10 · Caso forense real en train_decoupled_phase2.py</div>
       <h2>Cuando la compuerta colapsa y hay que forzarla a leer</h2>
@@ -413,7 +414,7 @@ if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
         <div class="pill-card">
           <div class="ico">🧪</div>
           <h4>3. La cura (Fase 2)</h4>
-          <p>Contexto lejano (<code>16 KB</code>) solo en el banco + <b>Amnesia programada</b> (<code>rename_entities</code> cambia nombres con mismo largo en bytes) + <code>WRONG-BANK</code> cross-doc real + <code>InfoNCE</code>.</p>
+          <p>Contexto lejano (<code>16 KB</code>) solo en el banco + renombrar nombres propios con mismo largo en bytes (lo llamamos <b>Amnesia programada</b>, <code>rename_entities</code>) + <code>WRONG-BANK</code> cross-doc + <code>InfoNCE</code>.</p>
         </div>
       </div>
 

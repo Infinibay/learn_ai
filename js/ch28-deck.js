@@ -113,7 +113,7 @@
     const ok = document.getElementById("c28-s6-k-out");
     const op = document.getElementById("c28-s6-p-out");
     const out = document.getElementById("c28-s6-out");
-    const slide6 = document.getElementById("slide-6");
+    const slide7 = document.getElementById("slide-7");
     if (!cv || !sk || !sp) return;
 
     const MAX_LOOPS = 10;
@@ -151,16 +151,16 @@
     sp.addEventListener("input", draw);
     const redraw = () => { p.resize(); draw(); };
     resizers.push(redraw);
-    if (slide6) slide6.addEventListener("slide:enter", redraw);
+    if (slide7) slide7.addEventListener("slide:enter", redraw);
     draw();
   }
 
-  // ============ SLIDE 8: Episodic L2 Null-Sink Softmax Simulator ============
+  // ============ SLIDE 9: Episodic L2 Null-Sink Softmax Simulator ============
   function initSlide8() {
     const cv = document.getElementById("c28-s8-canvas");
     const btns = document.querySelectorAll("#c28-s8-btns button[data-mode]");
     const out = document.getElementById("c28-s8-out");
-    const slide8 = document.getElementById("slide-8");
+    const slide9 = document.getElementById("slide-9");
     if (!cv) return;
 
     const p = new Plot(cv, { aspect: 0.54, pad: { l: 40, r: 16, t: 22, b: 36 } });
@@ -206,17 +206,17 @@
 
     const redraw = () => { p.resize(); draw(); };
     resizers.push(redraw);
-    if (slide8) slide8.addEventListener("slide:enter", redraw);
+    if (slide9) slide9.addEventListener("slide:enter", redraw);
     draw();
   }
 
-  // ============ SLIDE 10: Bochner RFF Whitening + ReLU^2 Simulator ============
+  // ============ SLIDE 11: Bochner RFF Whitening + ReLU^2 Simulator ============
   function initSlide10() {
     const cv = document.getElementById("c28-s10-canvas");
     const slider = document.getElementById("c28-s10-cos");
     const cosOut = document.getElementById("c28-s10-cos-out");
     const out = document.getElementById("c28-s10-out");
-    const slide10 = document.getElementById("slide-10");
+    const slide11 = document.getElementById("slide-11");
     if (!cv || !slider) return;
 
     const p = new Plot(cv, {
@@ -265,7 +265,7 @@
     slider.addEventListener("input", draw);
     const redraw = () => { p.resize(); draw(); };
     resizers.push(redraw);
-    if (slide10) slide10.addEventListener("slide:enter", redraw);
+    if (slide11) slide11.addEventListener("slide:enter", redraw);
     draw();
   }
 

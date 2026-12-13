@@ -66,12 +66,12 @@
     }
     .slide-inner, .split > *, .card, .studio-card, .sym-detail-box { min-width: 0; }
     pre, .card, .formula-stage { max-width: 100%; overflow-x: auto; }
-    #slide-12 h2 { font-size: clamp(24px, 2.7vw, 33px); margin-bottom: 10px; }
-    #slide-12 p { font-size: 14.2px; line-height: 1.48; margin-bottom: 10px; }
-    #slide-12 .card { padding: 8px 14px !important; margin-top: 8px !important; }
-    #slide-12 table.neat th, #slide-12 table.neat td { padding: 6px 9px; font-size: 12.5px; line-height: 1.38; }
-    #slide-12 .btn-row { margin-top: 10px !important; }
-    #slide-12 .btn { padding: 8px 13px; font-size: 13.5px; }
+    #slide-13 h2 { font-size: clamp(24px, 2.7vw, 33px); margin-bottom: 10px; }
+    #slide-13 p { font-size: 14.2px; line-height: 1.48; margin-bottom: 10px; }
+    #slide-13 .card { padding: 8px 14px !important; margin-top: 8px !important; }
+    #slide-13 table.neat th, #slide-13 table.neat td { padding: 6px 9px; font-size: 12.5px; line-height: 1.38; }
+    #slide-13 .btn-row { margin-top: 10px !important; }
+    #slide-13 .btn { padding: 8px 13px; font-size: 13.5px; }
     @media (max-width: 920px) {
       .sym-picker { grid-template-columns: repeat(2, 1fr); }
       .ovl-grid { grid-template-columns: repeat(2, 1fr); }
@@ -92,7 +92,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 12</span>
+    <span class="slide-counter" id="slide-counter">01 / 13</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -126,11 +126,11 @@
   </section>
 
   <!-- SLIDE 2: EL MÉTODO DE LAS 3 PASADAS -->
-  <section class="slide" id="slide-2" data-title="El método de las 3 pasadas">
+  <section class="slide" id="slide-2" data-title="¿Cómo leer un paper sin trabarte en la página 1?">
     <div class="slide-inner">
       <div class="eyebrow">01 · Estrategia de lectura</div>
-      <h2>El método de las 3 pasadas</h2>
-      <p class="lead">El error #1 al leer un paper es empezar por la página 1 y tratar de entender cada oración hasta la página 20. <b>Nadie hace eso.</b> Usá 3 pasadas de zoom creciente:</p>
+      <h2>¿Cómo leer un paper de 20 páginas sin trabarte en la página 1?</h2>
+      <p class="lead">El error #1 al abrir un PDF de arXiv es leer de corrido desde la página 1 tratando de entender cada oración. <b>😱 ¡Oh no!</b> A la página 3 te agotaste y ni sabés si el paper te sirve. En investigación se usa el <b>método de las 3 pasadas</b> (zoom creciente):</p>
 
       <div class="pill-grid" style="margin:16px 0 0">
         <div class="pill-card">
@@ -158,7 +158,7 @@
   </section>
 
   <!-- SLIDE 3: QUÉ LEER Y QUÉ SALTEAR -->
-  <section class="slide" id="slide-3" data-title="Anatomía de un paper: qué leer y qué saltear">
+  <section class="slide" id="slide-3" data-title="¿Qué sección conviene leer y cuál saltear?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">02 · Mapa del PDF</div>
@@ -180,11 +180,11 @@
   </section>
 
   <!-- SLIDE 4: DICCIONARIO INTERACTIVO DE NOTACIÓN -->
-  <section class="slide" id="slide-4" data-title="Diccionario interactivo de notación de papers">
+  <section class="slide" id="slide-4" data-title="¿Cómo traducir los símbolos de un paper a PyTorch?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">03 · Tu decodificador de bolsillo</div>
-        <h2>Diccionario interactivo de símbolos</h2>
+        <h2>¿Cómo traducir los símbolos de un paper a PyTorch?</h2>
         <p style="font-size:14.5px">Tocá cualquier símbolo para ver cómo se lee en voz alta y su <b>traducción en 1 línea de PyTorch</b>:</p>
 
         <div class="sym-picker" id="c26-sym-picker" style="margin-top:8px">
@@ -211,35 +211,46 @@
     </div>
   </section>
 
-  <!-- SLIDE 5: CONVENCIONES TIPOGRÁFICAS Y SÍMBOLOS SOBRECARGADOS -->
-  <section class="slide" id="slide-5" data-title="Convenciones tipográficas y guía de símbolos sobrecargados">
+  <!-- SLIDE 5: CONVENCIONES TIPOGRÁFICAS -->
+  <section class="slide" id="slide-5" data-title="¿Cómo saber si una letra es escalar, vector o matriz?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">04 · Primero el problema: letras repetidas</div>
-        <h2>Tipografía + Guía de Símbolos Sobrecargados</h2>
-        <p style="font-size:13.5px">Abrís un paper y ves $\sigma$ como Sigmoid en la ec. 2, como ruido en la ec. 5 y como valor singular en la ec. 8. <b>😱 ¡Oh no!</b> Si memorizás letras sueltas te perdés → mirá primero la <b>tipografía</b> (Cap. 01–09):</p>
+        <div class="eyebrow">04 · Primero el problema: ¿qué shape tiene esta letra?</div>
+        <h2>¿Cómo saber si una letra es un número, un vector o una matriz?</h2>
+        <p style="font-size:14px">Ves $a$, $\mathbf{x}$, $\mathbf{W}$ y $\mathcal{T}$ en la misma ecuación. <b>😱 ¡Oh no!</b> Si no sabés qué <code>.shape</code> tiene cada una, no podés escribir ni una línea de PyTorch.</p>
+        <p style="font-size:13.8px">En nuestro ejemplo del <b>Uber</b> (<code>precio = w * x + b</code>), todos eran escalares sueltos ($w, x, b$). Cuando pasás a un batch de viajes, las entradas son una lista ($\mathbf{x}$) y los pesos una tabla ($\mathbf{W}$). En los papers, el estilo visual de la letra te avisa el tipo al instante: son las <b>convenciones tipográficas</b>.</p>
 
-        <div class="card" style="padding:10px 14px;margin-top:8px">
-          <table class="conv-table">
-            <tr><th>Notación</th><th>Tipo en PyTorch</th><th>Ejemplo</th></tr>
-            <tr><td>$a, \alpha, \tau$ (minúscula)</td><td>Escalar (<code>float</code>)</td><td><code>lr = 3e-4</code></td></tr>
-            <tr><td>$\mathbf{x}, \mathbf{h}$ (negrita min.)</td><td>Vector <code>(D,)</code></td><td><code>h[t]</code></td></tr>
-            <tr><td>$\mathbf{W}, \mathbf{Q}$ (negrita may.)</td><td>Matriz <code>(M, N)</code></td><td><code>nn.Linear</code></td></tr>
-            <tr><td>$\mathcal{T}$ (caligráfica)</td><td>Tensor o conjunto</td><td><code>(B, T, D)</code></td></tr>
-            <tr><td>$[n] := \{1,\dots,n\}$</td><td>Índices enteros</td><td><code>range(1, n+1)</code></td></tr>
-            <tr><td>$f_\theta(\mathbf{x})$</td><td>Red con pesos $\theta$</td><td><code>model(x)</code></td></tr>
-          </table>
-        </div>
-
-        <div data-step="1" class="aha-pill" style="margin-top:10px;padding:10px 13px;font-size:13.3px">
-          <div class="tag">💡 Por qué el mismo símbolo cambia de sentido</div>
-          El alfabeto griego tiene 24 letras y el ML tiene cientos de ideas. Nunca memorices una letra suelta: chequeá sus <b>shapes y subtítulos</b> alrededor.
+        <div data-step="1" class="aha-pill" style="margin-top:12px">
+          <div class="tag">💡 ¡Ah, claro! Tu regla de 1 segundo</div>
+          <b>Minúscula flaca</b> = 1 número (<code>float</code>) · <b>Negrita minúscula</b> = lista 1D (<code>(D,)</code>) · <b>Negrita mayúscula</b> = tabla 2D (<code>(M, N)</code>) · <b>Caligráfica</b> = tensor o conjunto.
         </div>
       </div>
 
+      <div class="card" style="padding:12px 16px">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:8px">Guía rápida de tipografía → PyTorch</div>
+        <table class="conv-table">
+          <tr><th>Notación en el paper</th><th>Tipo en PyTorch</th><th>Ejemplo</th></tr>
+          <tr><td>$a, \alpha, \tau$ (minúscula)</td><td>Escalar (<code>float</code>)</td><td><code>lr = 3e-4</code></td></tr>
+          <tr><td>$\mathbf{x}, \mathbf{h}$ (negrita min.)</td><td>Vector <code>(D,)</code></td><td><code>h[t]</code></td></tr>
+          <tr><td>$\mathbf{W}, \mathbf{Q}$ (negrita may.)</td><td>Matriz <code>(M, N)</code></td><td><code>nn.Linear</code></td></tr>
+          <tr><td>$\mathcal{T}$ (caligráfica)</td><td>Tensor o conjunto</td><td><code>(B, T, D)</code></td></tr>
+          <tr><td>$[n] := \{1,\dots,n\}$</td><td>Índices enteros</td><td><code>range(1, n+1)</code></td></tr>
+          <tr><td>$f_\theta(\mathbf{x})$</td><td>Red con pesos $\theta$</td><td><code>model(x)</code></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: SÍMBOLOS SOBRECARGADOS -->
+  <section class="slide" id="slide-6" data-title="¿Por qué la misma letra significa cosas distintas?">
+    <div class="slide-inner split even">
       <div>
-        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:6px">Los 10 símbolos más sobrecargados en papers de LLMs</div>
-        <div class="ovl-grid" id="c26-ovl-grid">
+        <div class="eyebrow">05 · Primero el problema: letras recicladas</div>
+        <h2>¿Por qué la misma letra griega significa 4 cosas distintas?</h2>
+        <p style="font-size:13.8px">Abrís un paper y ves $\sigma$ como Sigmoid en la ec. 2, como ruido en la ec. 5 y como valor singular en la ec. 8. <b>😱 ¡Oh no!</b> ¿El autor se confundió?</p>
+        <p style="font-size:13.8px">No: el alfabeto griego tiene solo <b>24 letras</b> y el ML tiene cientos de ideas. A estas letras recicladas las llamamos <b>símbolos sobrecargados</b>. Tocá cualquiera para ver cómo desambiguarlo en 2 segundos mirando su contexto:</p>
+
+        <div class="ovl-grid" id="c26-ovl-grid" style="margin-top:10px">
           <button class="ovl-btn active" data-ovl="sigma"><span>$\sigma$</span><span class="mini-lbl">Sigmoid/Desv</span></button>
           <button class="ovl-btn" data-ovl="ell"><span>$\ell$</span><span class="mini-lbl">Capa/Loss/Norm</span></button>
           <button class="ovl-btn" data-ovl="mu"><span>$\mu$</span><span class="mini-lbl">Media/Curvat.</span></button>
@@ -251,18 +262,19 @@
           <button class="ovl-btn" data-ovl="Hcal"><span>$\mathcal{H}$</span><span class="mini-lbl">Hipótesis/Oculto</span></button>
           <button class="ovl-btn" data-ovl="Tcal"><span>$\mathcal{T}$</span><span class="mini-lbl">Tensor/Tarea</span></button>
         </div>
-        <div class="sym-detail-box" id="c26-ovl-detail" style="margin-top:10px"></div>
       </div>
+
+      <div class="sym-detail-box" id="c26-ovl-detail"></div>
     </div>
   </section>
 
-  <!-- SLIDE 6: ESCALERA DE PASOS (STEP LADDER) + LEER DE ADENTRO AFUERA -->
-  <section class="slide" id="slide-6" data-title="La Escalera de Pasos (Step Ladder) de adentro afuera">
+  <!-- SLIDE 7: ESCALERA DE PASOS (STEP LADDER) + LEER DE ADENTRO AFUERA -->
+  <section class="slide" id="slide-7" data-title="¿Cómo leer una ecuación larga sin marearte?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">05 · Primero el problema: el muro de símbolos</div>
-        <h2>Desarmar una ecuación de adentro afuera</h2>
-        <p style="font-size:13.8px">Te topás con este monstruo en la página 4 de un paper. <b>😱 ¡Oh no!</b> Si la leés de izquierda a derecha te ahogás en $\mathbb{E}$ y $\sum$. <b>💡 Existe la Escalera de Pasos:</b> pelala <b>de adentro hacia afuera</b> hasta llegar a 5 líneas de PyTorch:</p>
+        <div class="eyebrow">06 · Primero el problema: el muro de símbolos</div>
+        <h2>¿Cómo leer una ecuación larga sin marearte?</h2>
+        <p style="font-size:13.8px">Te topás con este monstruo en la página 4 de un paper. <b>😱 ¡Oh no!</b> Si la leés de izquierda a derecha te ahogás en $\mathbb{E}$ y $\sum$. Igual que en Python evaluás llamadas anidadas de adentro hacia afuera (<code>f(g(h(x)))</code>), usá la <b>Escalera de Pasos (Step Ladder)</b>:</p>
 
         <div class="formula-stage" style="margin:9px 0;padding:11px">
           $$\mathcal{L}(\theta) = \mathbb{E}_{x \sim p}\!\left[-\sum_{t=1}^{T} \log \operatorname{softmax}\!\left(\mathbf{W} (\mathbf{h}_t \odot \mathbf{g}_t)\right)_{x_{t+1}}\right] + \lambda \|\theta\|_2^2$$
@@ -288,12 +300,12 @@
     </div>
   </section>
 
-  <!-- SLIDE 7: ECUACIONES REALES DE RED/ PARTE 1 -->
-  <section class="slide" id="slide-7" data-title="Ecuaciones reales de red/ (Parte 1): RMSNorm, RoPE y SwiGLU">
+  <!-- SLIDE 8: ECUACIONES REALES DE RED/ PARTE 1 -->
+  <section class="slide" id="slide-8" data-title="Ecuaciones reales de red/: RMSNorm, RoPE y SwiGLU">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">06 · Del papel a src/decoupled/ (Parte 1)</div>
-        <h2>Tres ecuaciones reales del bloque Transformer</h2>
+        <div class="eyebrow">07 · Del papel a src/decoupled/ (Parte 1)</div>
+        <h2>Tres ecuaciones reales de nuestra red (Bloque Transformer)</h2>
         <p style="font-size:14.2px">Elegí cada pieza de <code>byte_codec.py</code> y <code>reasoning_core.py</code> para leerla con su <b>Escalera de Pasos</b> y un chequeo numérico:</p>
 
         <div class="btn-row" id="c26-red1-btns" style="margin:8px 0">
@@ -328,11 +340,11 @@
     </div>
   </section>
 
-  <!-- SLIDE 8: ECUACIONES REALES DE RED/ PARTE 2 -->
-  <section class="slide" id="slide-8" data-title="Ecuaciones reales de red/ (Parte 2): PKM, PonderNet, InfoNCE y Muon">
+  <!-- SLIDE 9: ECUACIONES REALES DE RED/ PARTE 2 -->
+  <section class="slide" id="slide-9" data-title="Ecuaciones reales de red/: PKM, PonderNet, InfoNCE y Muon">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">07 · Del papel a src/decoupled/ (Parte 2)</div>
+        <div class="eyebrow">08 · Del papel a src/decoupled/ (Parte 2)</div>
         <h2>Memoria, loops y optimizador en ecuaciones</h2>
         <p style="font-size:14px">Ahora decodificamos 4 piezas de frontera que viven en <code>red/</code>:</p>
 
@@ -369,11 +381,11 @@
     </div>
   </section>
 
-  <!-- SLIDE 9: VERIFICAR EN 5 LÍNEAS CON TORCH.RANDN -->
-  <section class="slide" id="slide-9" data-title="Verificá cualquier ecuación con torch.randn">
+  <!-- SLIDE 10: VERIFICAR EN 5 LÍNEAS CON TORCH.RANDN -->
+  <section class="slide" id="slide-10" data-title="Verificá cualquier ecuación con torch.randn">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · El truco del tensor dummy</div>
+        <div class="eyebrow">09 · El truco del tensor dummy</div>
         <h2>Probá la ecuación en 5 líneas con <code>torch.randn</code></h2>
         <p style="font-size:14.5px">Si una ecuación te confunde, no la mires 20 minutos: <b>inventá tensores aleatorios con los shapes del paper y corré el forward</b>. Elegí un ejemplo para ver fluir los shapes:</p>
 
@@ -399,12 +411,12 @@
     </div>
   </section>
 
-  <!-- SLIDE 10: CÓMO LEER TABLAS Y DETECTAR HUMO -->
-  <section class="slide" id="slide-10" data-title="Cómo leer una tabla de resultados sin caer en trampas">
+  <!-- SLIDE 11: CÓMO LEER TABLAS Y DETECTAR HUMO -->
+  <section class="slide" id="slide-11" data-title="¿Cómo saber si una tabla de resultados mejora de verdad?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">09 · Ojo crítico de investigador</div>
-        <h2>Cómo leer una Tabla de Resultados</h2>
+        <div class="eyebrow">10 · Ojo crítico de investigador</div>
+        <h2>¿Cómo saber si una tabla de resultados mejora de verdad?</h2>
         <p style="font-size:14.5px">Un número en <b>negrita</b> no alcanza. Antes de creer que un método nuevo "aplasta" al baseline, pasale estos 4 filtros rápidos:</p>
 
         <ul class="check-list">
@@ -432,11 +444,11 @@
     </div>
   </section>
 
-  <!-- SLIDE 11: DE UN PAPER A UN EXPERIMENTO EN 10 MINUTOS -->
-  <section class="slide" id="slide-11" data-title="Del paper al código: tu checklist práctico">
+  <!-- SLIDE 12: DE UN PAPER A UN EXPERIMENTO EN 10 MINUTOS -->
+  <section class="slide" id="slide-12" data-title="Del paper al código: tu checklist práctico">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">10 · De lector a constructor</div>
+        <div class="eyebrow">11 · De lector a constructor</div>
         <h2>Cómo robarte una buena idea de un paper</h2>
         <p>No hace falta reimplementar un paper entero de 30 páginas. Casi siempre hay <b>una sola pieza valiosa</b> (una normalización, una compuerta, una loss auxiliar).</p>
         <ol style="padding-left:20px;line-height:1.7;font-size:14.8px">
@@ -470,11 +482,11 @@ print("OK: forward, shapes y backward verificados!")</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 12: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-12" data-title="Resumen y puente al Capítulo 27">
+  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 27">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">11 · Resumen del Capítulo 26</div>
+        <div class="eyebrow">12 · Resumen del Capítulo 26</div>
         <h2>Los papers ya no son un idioma extranjero</h2>
         <p style="color:#cbd5e1;font-size:15px">Ahora sabés leer un paper sin quedarte trabado. En el próximo capítulo nos ponemos el estetoscopio para <b>diagnosticar entrenamientos en vivo</b>:</p>
 

@@ -51,12 +51,12 @@
   </section>
 
   <!-- SLIDE 2: SCALING LAWS -->
-  <section class="slide" id="slide-2" data-title="Leyes de escalado: rectas en escala log-log">
+  <section class="slide" id="slide-2" data-title="¿Cómo predecir la loss de un 70B antes de entrenarlo?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow" style="margin-bottom:4px">01 · Primero el problema → Scaling Laws</div>
-        <h2 style="margin-bottom:8px">El error baja como una ley de potencia</h2>
-        <p style="font-size:13.5px;margin-bottom:6px">Entrenar un 70B cuesta millones de dólares en GPUs. ¿Cómo sabés <b>antes de apretar Enter</b> qué <i>loss</i> va a lograr? <b>😱 ¡Oh no!</b> En escala lineal los modelos chicos quedan aplastados y no podés extrapolar. <b>💡 Existen las Scaling Laws:</b> pasar de $1\text{B}$ a $10\text{B}$ baja el exceso de error por $10^{-0.34}\approx \mathbf{0.46\times}$:</p>
+        <div class="eyebrow" style="margin-bottom:4px">01 · Predecir el error antes de gastar millones</div>
+        <h2 style="margin-bottom:8px">¿Cómo saber qué loss tendrá un 70B antes de entrenarlo?</h2>
+        <p style="font-size:13.5px;margin-bottom:6px">Entrenar un 70B cuesta millones de dólares en GPUs. ¿Cómo sabés <b>antes de apretar Enter</b> qué <i>loss</i> va a lograr? <b>😱 ¡Oh no!</b> En escala lineal los modelos chicos quedan aplastados y no podés extrapolar. <b>💡 La idea:</b> al pasar de $1\text{B}$ a $10\text{B}$, el exceso de error baja por un factor constante ($10^{-0.34}\approx \mathbf{0.46\times}$). En los papers a esta curva predecible se la llama <b>leyes de escalado</b> (<i>Scaling Laws</i>):</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:10px 14px">
           $$L(N, D) \;=\; L_0 \;+\; \frac{A}{N^\alpha} \;+\; \frac{B}{D^\beta}$$
@@ -94,9 +94,9 @@
   </section>
 
   <!-- SLIDE 3: CHINCHILLA VS OVERTRAINING -->
-  <section class="slide" id="slide-3" data-title="Chinchilla: la regla de los 20 tokens por parámetro">
+  <section class="slide" id="slide-3" data-title="¿Modelo gigante con pocos datos, o balanceado?">
     <div class="slide-inner">
-      <div class="eyebrow" style="margin-bottom:4px">02 · Primero el dilema → Chinchilla y Overtraining</div>
+      <div class="eyebrow" style="margin-bottom:4px">02 · Repartir un presupuesto fijo de GPUs</div>
       <h2 style="margin-bottom:8px">¿Modelo gigante con pocos datos, o balanceado?</h2>
       <p style="font-size:14px;color:var(--ink-2);margin-bottom:8px">Tenés un presupuesto fijo $C$ (ej. 1.000 h de H100). ¿Conviene entrenar un <b>280B con pocos datos</b> o un <b>70B con 4× más texto</b>? <b>😱 ¡Oh no!</b> Si elegís mal, tirás la mitad del dinero. <b>💡 Existe ESTO:</b> como cada token cuesta $C \approx 6ND$ ($2$ forward + $4$ backward), igualar derivadas de $A/N^\alpha + B/D^\beta$ da el óptimo exacto:</p>
 
@@ -135,7 +135,7 @@ D = 15e12                # 15T tokens (~94x Chinchilla!)
       <div>
         <div class="eyebrow">03 · Laboratorio interactivo</div>
         <h2>¿Cuánta VRAM necesitás de verdad?</h2>
-        <p>Elegí el tamaño del modelo $N$ y la precisión. Fijate la brecha abismal entre <b>inferencia</b> y <b>entrenamiento completo con AdamW</b> (en la Slide 8 vemos la matemática de <code>INT8</code>/<code>INT4</code>):</p>
+        <p>Elegí el tamaño del modelo $N$ y la precisión. Fijate la brecha abismal entre <b>inferencia</b> y <b>entrenamiento completo con AdamW</b> (en un par de diapositivas vemos la matemática de <code>INT8</code>/<code>INT4</code>):</p>
 
         <div class="knob-rack" style="margin-top:10px">
           <div class="knob-unit">
@@ -171,11 +171,11 @@ D = 15e12                # 15T tokens (~94x Chinchilla!)
   </section>
 
   <!-- SLIDE 5: ANATOMÍA DE BITS (FP32, FP16, BF16, FP8) -->
-  <section class="slide" id="slide-5" data-title="Precisión mixta: FP32 vs. FP16 vs. BF16 y FP8">
+  <section class="slide" id="slide-5" data-title="¿Por qué los números de 16 bits se rompen al entrenar?">
     <div class="slide-inner">
-      <div class="eyebrow">04 · Primero el problema → por qué <code>BF16</code> jubiló a <code>FP16</code></div>
-      <h2>Anatomía de bits: por qué <code>BF16</code> jubiló a <code>FP16</code></h2>
-      <p style="font-size:14.2px;margin-bottom:6px">Pasás de <code>FP32</code> a <code>FP16</code> para ahorrar la mitad de VRAM, y una activación llega a <code>100000.0</code>... ¡pero <code>FP16</code> explota en <code>65.504</code> → <code>inf</code> → <code>loss: NaN</code>! <b>😱 ¡Oh no!</b> <b>💡 Existe ESTO: <code>BF16</code></b> (en $(-1)^s \cdot 2^{\,e-\text{bias}} \cdot (1.\text{mantisa})$, le saca 3 bits a la mantisa y se los da al exponente $e$ para conservar todo el rango de <code>FP32</code>!):</p>
+      <div class="eyebrow">04 · Recortar memoria sin desbordar</div>
+      <h2>¿Cómo achicar a 16 bits sin explotar en <code>inf</code> y <code>NaN</code>?</h2>
+      <p style="font-size:14.2px;margin-bottom:6px">Pasás de <code>FP32</code> a <code>FP16</code> para ahorrar la mitad de VRAM, y una activación llega a <code>100000.0</code>... ¡pero <code>FP16</code> explota en <code>65.504</code> → <code>inf</code> → <code>loss: NaN</code>! <b>😱 ¡Oh no!</b> <b>💡 La solución:</b> en la representación $(-1)^s \cdot 2^{\,\text{exp}-\text{bias}} \cdot (1.\text{mantisa})$, le sacamos 3 bits a la mantisa y se los damos al exponente para conservar todo el rango de <code>FP32</code>. En los papers a este formato se lo llama <b><code>BF16</code></b> (<i>Brain Float 16</i>):</p>
 
       <div class="card" style="padding:12px 16px;margin-top:10px">
         <table class="neat" style="font-size:13.5px">
@@ -228,11 +228,11 @@ with torch.amp.autocast("cuda", dtype=torch.bfloat16):
   </section>
 
   <!-- SLIDE 6: KV CACHE A FONDO (PASO A PASO + FORMULA EXACTA CON BATCH B) -->
-  <section class="slide" id="slide-6" data-title="KV Cache a fondo: paso a paso y fórmula exacta de VRAM">
+  <section class="slide" id="slide-6" data-title="¿Cuánta VRAM come el KV Cache con varios usuarios?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow" style="margin-bottom:4px">05 · Primero el problema → KV Cache paso a paso</div>
-        <h2 style="margin-bottom:8px">De recalcular $O(T^2)$ por token a leer una caché</h2>
+        <div class="eyebrow" style="margin-bottom:4px">05 · El costo real del KV Cache en producción</div>
+        <h2 style="margin-bottom:8px">¿Cuánta VRAM come el KV Cache con varios usuarios?</h2>
         <p style="font-size:13.5px;margin-bottom:6px">Sin caché, generar 1.000 tokens recalcula $1+2+\dots+1000 \approx \mathbf{500.000}$ proyecciones $\mathbf{K},\mathbf{V}$! <b>😱 ¡Oh no!</b> <b>💡 Existe el KV Cache:</b> en <b>Prefill</b> procesás el prompt entero; en <b>Decode</b> calculás solo $\mathbf{q}_t, \mathbf{k}_t, \mathbf{v}_t$ y los pegás a la caché. Pero mirá su costo en VRAM:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:10px 14px;font-size:14px">
@@ -277,11 +277,11 @@ with torch.amp.autocast("cuda", dtype=torch.bfloat16):
   </section>
 
   <!-- SLIDE 7: RESOLVER EL CUELLO DEL KV CACHE + PREFILL VS DECODE -->
-  <section class="slide" id="slide-7" data-title="Resolver el KV Cache: GQA, MLA, Cuantización, PagedAttention y Decode">
+  <section class="slide" id="slide-7" data-title="¿Por qué escribir tokens es mucho más lento que leerlos?">
     <div class="slide-inner">
-      <div class="eyebrow">06 · Primero el problema → Domar el KV Cache</div>
-      <h2>4 armas contra el KV Cache + Prefill vs. Decode</h2>
-      <p style="font-size:14.2px;margin-bottom:10px">¿Por qué un LLM lee 1.000 tokens en <code>0.1 s</code> (<b>Prefill</b>, <i>compute-bound</i>) pero tarda <code>20 s</code> en escribir 1.000 (<b>Decode</b>)? Porque en Decode cada token lee <b>todos los pesos + todo el KV Cache</b> de VRAM solo para multiplicar 1 vector (<i>memory-bound</i>)! Y reservar bloques contiguos desperdicia ~70% de VRAM. <b>😱 ¡Oh no! 💡 Existen 4 armas:</b></p>
+      <div class="eyebrow">06 · Domar el cuello de botella al generar texto</div>
+      <h2>¿Por qué escribir tokens es 200× más lento que leerlos?</h2>
+      <p style="font-size:14.2px;margin-bottom:10px">Un LLM lee 1.000 tokens en <code>0.1 s</code> (etapa de <b>Prefill</b>, limitada por cómputo) pero tarda <code>20 s</code> en escribir 1.000 (etapa de <b>Decode</b>). ¿Por qué? Porque en Decode cada token lee <b>todos los pesos + todo el KV Cache</b> de VRAM solo para multiplicar 1 vector (<i>memory-bound</i>), y reservar memoria contigua desperdicia ~70% de VRAM! <b>😱 ¡Oh no! 💡 Existen 4 armas:</b></p>
 
       <div class="pill-grid" style="margin:12px 0;grid-template-columns:repeat(4,minmax(0,1fr))">
         <div class="pill-card">
@@ -319,12 +319,12 @@ with torch.amp.autocast("cuda", dtype=torch.bfloat16):
   </section>
 
   <!-- SLIDE 8: CUANTIZACIÓN (INT8, FP8, INT4) + STE -->
-  <section class="slide" id="slide-8" data-title="Cuantización (INT8, FP8, INT4) y Straight-Through Estimator">
+  <section class="slide" id="slide-8" data-title="¿Cómo meter un modelo de 140 GB en una sola GPU?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow" style="margin-bottom:4px">07 · Primero el problema → Cuantización y <code>STE</code></div>
-        <h2 style="margin-bottom:6px">Cuantización y <code>STE</code></h2>
-        <p style="font-size:12.8px;margin-bottom:5px">Un 70B en <code>BF16</code> pesa <b>140 GB</b> (no entra en 1 GPU de 80 GB!). <b>😱 ¡Oh no!</b> Comprimimos pesos a <code>INT8/4</code> o <code>FP8</code> escalando por $s$. <b>🔢 Ejemplo <code>INT4</code> ($q_{\max}=7$):</b> <code>[0.0, 1.0, 2.0]</code> con $s=2/7\approx 0.286 \to$ enteros <code>[0, 3, 7]</code> $\to$ <code>[0.0, 0.86, 2.0]</code>! Y como <code>round()</code> tiene derivada <code>0</code>, usamos <b><code>STE</code></b> en <i>backward</i>:</p>
+        <div class="eyebrow" style="margin-bottom:4px">07 · Comprimir pesos a enteros sin romper el gradiente</div>
+        <h2 style="margin-bottom:6px">¿Cómo comprimir pesos a 8 o 4 bits y seguir entrenando?</h2>
+        <p style="font-size:12.8px;margin-bottom:5px">Un 70B en <code>BF16</code> pesa <b>140 GB</b> (no entra en 1 GPU de 80 GB!). <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> escalar cada bloque por $s$ y redondear a enteros chicos (en los papers: <b>cuantización</b> a <code>INT8/4</code> o <code>FP8</code>). <b>🔢 Ejemplo <code>INT4</code> ($q_{\max}=7$):</b> <code>[0.0, 1.0, 2.0]</code> con $s=2/7\approx 0.286 \to$ enteros <code>[0, 3, 7]</code> $\to$ <code>[0.0, 0.86, 2.0]</code>! Y como <code>round()</code> tiene derivada <code>0</code>, en <i>backward</i> dejamos pasar el gradiente derecho (truco llamado <b><code>STE</code></b>, <i>Straight-Through Estimator</i>):</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:9px 12px;font-size:13.5px">
           $$s = \frac{\max_i |x_i|}{q_{\max}}, \qquad q(\mathbf{x}) = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{\mathbf{x}}{s}\right), -q_{\max}, q_{\max}\right), \qquad \hat{\mathbf{x}} = s \cdot q(\mathbf{x})$$
@@ -360,13 +360,13 @@ with torch.amp.autocast("cuda", dtype=torch.bfloat16):
   </section>
 
   <!-- SLIDE 9: GRADIENT CHECKPOINTING, ACUMULACIÓN Y TRAINING STEP -->
-  <section class="slide" id="slide-9" data-title="Gradient Checkpointing, acumulación y training step real">
+  <section class="slide" id="slide-9" data-title="¿Cómo entrenar si las activaciones no caben en VRAM?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · Primero el problema → Ahorrar VRAM de activaciones</div>
-        <h2>Gradient Checkpointing + Acumulación</h2>
+        <div class="eyebrow">08 · Ahorrar VRAM de activaciones y de batch</div>
+        <h2>¿Cómo ahorrar memoria de capas y de batch al entrenar?</h2>
         <p style="font-size:14px">En <i>backward</i> necesitás las activaciones <code>(B, T, D)</code> de todas las $L$ capas: con $L=64$ capas en contexto largo, guardar <b>64 bloques</b> come más VRAM que los pesos! <b>😱 ¡Oh no!</b></p>
-        <p style="font-size:14px"><b>💡 Existe Gradient Checkpointing (Cap. 05):</b> guardás solo $S = \sqrt{64} = \mathbf{8}$ puntos de control (<b>8× menos VRAM</b>) y recalculás los bloques intermedios en <i>backward</i>:</p>
+        <p style="font-size:14px"><b>💡 Existe Gradient Checkpointing (Cap. 05):</b> igual que guardar <i>savegames</i> cada 8 niveles en un videojuego, guardás solo $S = \sqrt{64} = \mathbf{8}$ puntos de control (<b>8× menos VRAM</b>) y recalculás los bloques intermedios en <i>backward</i>:</p>
 
         <div class="formula-stage" style="margin:10px 0;font-size:15px">
           $$\text{VRAM}_{\text{act}}: O(L) \;\longrightarrow\; O(\sqrt{L}) \qquad (\text{a cambio de } \approx +33\% \text{ FLOPs})$$
@@ -402,10 +402,10 @@ opt.step()</code></pre>
   </section>
 
   <!-- SLIDE 10: ENTRENAMIENTO DISTRIBUIDO (DDP, FSDP/ZERO, TP) -->
-  <section class="slide" id="slide-10" data-title="Entrenamiento distribuido: DDP, FSDP/ZeRO y Tensor Parallelism">
+  <section class="slide" id="slide-10" data-title="¿Cómo repartir el entrenamiento entre varias GPUs?">
     <div class="slide-inner">
       <div class="eyebrow">09 · Escalar a múltiples GPUs</div>
-      <h2>Cuando 1 GPU no alcanza: <code>DDP</code>, <code>FSDP</code> y <code>TP</code></h2>
+      <h2>¿Cómo dividir datos, estados o capas cuando 1 GPU no alcanza?</h2>
       <p class="lead">Si tu modelo o tus lotes no entran en una placa, repartimos el trabajo entre $K$ GPUs según qué cuello de botella querés atacar:</p>
 
       <div class="pill-grid" style="margin:14px 0">
@@ -443,12 +443,12 @@ ddp_model = DDP(model.to(local_rank), device_ids=[local_rank])
   </section>
 
   <!-- SLIDE 11: POST-TRAINING PASO 1: SFT -->
-  <section class="slide" id="slide-11" data-title="Post-Training Paso 1: SFT (Supervised Fine-Tuning)">
+  <section class="slide" id="slide-11" data-title="¿Por qué un modelo base contesta una pregunta con otra?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow" style="margin-bottom:4px">10 · Post-Training Paso 1</div>
-        <h2 style="margin-bottom:8px"><code>SFT</code>: enseñar el formato de asistente</h2>
-        <p style="font-size:13.8px;margin-bottom:8px">Un modelo recién pre-entrenado solo sabe <b>continuar texto</b>: si le preguntás <i>"¿Cuál es la capital de Uruguay?"</i>, puede responder con otra pregunta de examen! <b>😱 ¡Oh no!</b> <b>💡 Existe <code>SFT</code>:</b> entrenás sobre conversaciones $(x, y)$, poniendo <code>-100</code> en el prompt $x$ para que la <i>loss</i> solo evalúe la respuesta $y$ (y no imite preguntas):</p>
+        <div class="eyebrow" style="margin-bottom:4px">10 · Post-Training Paso 1 — Enseñar el formato</div>
+        <h2 style="margin-bottom:8px">¿Cómo enseñar a un modelo base a responder como asistente?</h2>
+        <p style="font-size:13.8px;margin-bottom:8px">Un modelo recién pre-entrenado solo sabe <b>continuar texto</b>: si le preguntás <i>"¿Cuál es la capital de Uruguay?"</i>, puede responder con otra pregunta de examen! <b>😱 ¡Oh no!</b> <b>💡 La solución:</b> entrenarlo sobre conversaciones $(x, y)$, poniendo <code>-100</code> en el prompt $x$ para que la <i>loss</i> solo evalúe la respuesta $y$. En los papers se llama <b><code>SFT</code></b> (<i>Supervised Fine-Tuning</i>):</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:10px 14px">
           $$\mathcal{L}_{\text{SFT}}(\theta) \;=\; -\mathbb{E}_{(x, y)\sim \mathcal{D}}\!\left[\sum_{t=1}^{|y|} \ln \pi_\theta(y_t \mid x, y_{&lt;t})\right]$$
@@ -483,12 +483,12 @@ ddp_model = DDP(model.to(local_rank), device_ids=[local_rank])
   </section>
 
   <!-- SLIDE 12: POST-TRAINING PASO 2: RLHF (BRADLEY-TERRY + KL) -->
-  <section class="slide" id="slide-12" data-title="Post-Training Paso 2: RLHF, Bradley-Terry y anclaje KL">
+  <section class="slide" id="slide-12" data-title="¿Cómo enseñar al modelo cuál respuesta es mejor?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow" style="margin-bottom:4px">11 · Post-Training Paso 2</div>
-        <h2 style="margin-bottom:6px"><code>RLHF</code>: aprender de comparaciones</h2>
-        <p style="font-size:13.5px;margin-bottom:6px">Es más fácil decir <i>"$y_w$ le gana a $y_l$"</i> que escribir ensayos perfectos. <b>Ejemplo:</b> si $r_w=2$ y $r_l=0$, la sigmoide da $\sigma(2-0)\approx \mathbf{0.88}$ ($88\%$ de chance de victoria). <b>RLHF</b> entrena el <b>Reward Model</b> $r_\phi$ y optimiza $\pi_\theta$ con anclaje <b>Reverse KL</b> (Cap. 18):</p>
+        <div class="eyebrow" style="margin-bottom:4px">11 · Post-Training Paso 2 — Aprender de preferencias</div>
+        <h2 style="margin-bottom:6px">¿Cómo entrenar con comparaciones humanas sin que haga trampa?</h2>
+        <p style="font-size:13.5px;margin-bottom:6px">Es más fácil decir <i>"$y_w$ le gana a $y_l$"</i> que escribir ensayos perfectos. <b>Ejemplo:</b> si un juez le da puntaje $r_w=2$ a la buena y $r_l=0$ a la mala, la sigmoide da $\sigma(2-0)\approx \mathbf{0.88}$ ($88\%$ de chance de victoria, modelo <b>Bradley-Terry</b>). En los papers este pipeline se llama <b><code>RLHF</code></b>: entrena un <b>Reward Model</b> $r_\phi$ y optimiza $\pi_\theta$ con freno elástico <b>Reverse KL</b> (Cap. 18):</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:9px 12px;font-size:13.5px">
           $$\mathcal{L}_{\text{RM}}(\phi) = -\mathbb{E}\big[\ln \sigma(r_\phi(x,y_w)-r_\phi(x,y_l))\big], \quad \mathcal{J}(\theta) = \mathbb{E}[r_\phi(x,y)] - \beta D_{\text{KL}}(\pi_\theta \,\|\, \pi_{\text{ref}})$$
@@ -525,15 +525,15 @@ ddp_model = DDP(model.to(local_rank), device_ids=[local_rank])
   </section>
 
   <!-- SLIDE 13: DPO Y GRPO -->
-  <section class="slide" id="slide-13" data-title="DPO y GRPO: alineación directa sin red crítico">
+  <section class="slide" id="slide-13" data-title="¿Cómo alinear sin cargar 4 modelos gigantes en VRAM?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">12 · Post-Training Paso 3</div>
-        <h2><code>DPO</code> y <code>GRPO</code>: eliminar redes extra</h2>
-        <p>El RLHF clásico con PPO requiere <b>4 modelos en VRAM</b> (Actor, Crítico, Referencia y Reward Model). Dos saltos enormes eliminaron ese costo:</p>
+        <div class="eyebrow">12 · Post-Training Paso 3 — Eliminar modelos extra</div>
+        <h2>¿Cómo eliminar las redes extra y alinear mucho más barato?</h2>
+        <p>El <code>RLHF</code> clásico con PPO requiere <b>4 modelos en VRAM</b> (Actor, Crítico, Referencia y Reward Model). ¡Un 70B explota el clúster! <b>😱 ¡Oh no!</b> Dos ideas geniales eliminaron ese costo:</p>
         <ul style="font-size:13.2px;color:var(--muted);line-height:1.48;padding-left:18px;margin:6px 0">
-          <li><b>DPO</b>: despeja $r(x,y) = \beta\ln\frac{\pi^\star(y|x)}{\pi_{\text{ref}}(y|x)} + \beta\ln Z(x)$ del óptimo de RLHF; al restar $y_w - y_l$, <b>$Z(x)$ se cancela!</b> No entrenás Reward Model ni corrés RL.</li>
-          <li><b>GRPO</b>: samplea $G$ respuestas y usa su promedio como línea base $\hat{A}_i = \frac{r_i - \bar{r}}{\sigma_r + \varepsilon}$ — <b>cero Crítico!</b> Ej. con recompensas <code>[1, 0, 0, 0]</code> ($\bar{r}=0.25, \sigma=0.43$): la buena suma $\hat{A}=\mathbf{+1.73}$ y las malas $\mathbf{-0.58}$!</li>
+          <li><b><code>DPO</code></b> (<i>Direct Preference Optimization</i>): despeja $r(x,y) = \beta\ln\frac{\pi^\star(y|x)}{\pi_{\text{ref}}(y|x)} + \beta\ln Z(x)$ del óptimo de RLHF; al restar $y_w - y_l$, <b>$Z(x)$ se cancela!</b> No entrenás Reward Model ni corrés RL.</li>
+          <li><b><code>GRPO</code></b> (<i>Group Relative Policy Optimization</i>): samplea $G$ respuestas y usa su promedio como línea base $\hat{A}_i = \frac{r_i - \bar{r}}{\sigma_r + \varepsilon}$ — <b>cero Crítico!</b> Ej. con recompensas <code>[1, 0, 0, 0]</code> ($\bar{r}=0.25, \sigma=0.43$): la buena suma $\hat{A}=\mathbf{+1.73}$ y las malas $\mathbf{-0.58}$!</li>
         </ul>
 
         <pre style="font-size:12px"><code class="py"># DPO: margen implícito directo sobre log-probs
@@ -562,12 +562,12 @@ adv = (rewards - rewards.mean()) / (rewards.std(unbiased=False) + 1e-8)</code></
   </section>
 
   <!-- SLIDE 14: RLVR (ENTROPY COLLAPSE & PASS@K) -->
-  <section class="slide" id="slide-14" data-title="RLVR: recompensas verificables, entropía y pass@k">
+  <section class="slide" id="slide-14" data-title="¿Qué pasa cuando un verificador corrige el razonamiento?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow" style="margin-bottom:4px">13 · Post-Training Paso 4 (Frontera)</div>
-        <h2 style="margin-bottom:8px"><code>RLVR</code>: colapso de entropía y <code>pass@k</code></h2>
-        <p style="font-size:13.8px;margin-bottom:6px">En matemática o código no hace falta juez humano: un verificador da recompensa exacta $r \in \{0, 1\}$ (<b>RLVR</b>, motor de los modelos razonadores). Si acierta con $p = 0.20$ (<code>pass@1 = 20%</code>), en $k=10$ intentos acierta al menos una vez con $1 - 0.8^{10} = \mathbf{89.3\%}$ (<code>pass@10</code>). <b>😱 ¡Oh no!</b> Al afinarlo con RLVR aparece el dilema <b>Sharpening vs. Expansion</b>:</p>
+        <h2 style="margin-bottom:8px">¿Por qué entrenar con verificadores sube el primer intento pero mata la diversidad?</h2>
+        <p style="font-size:13.8px;margin-bottom:6px">En matemática o código no hace falta juez humano: un test automático da recompensa exacta $r \in \{0, 1\}$ (en los papers: <b><code>RLVR</code></b>, motor de los modelos razonadores). Si acierta con $p = 0.20$ (1 intento = 20%), en $k=10$ intentos acierta al menos una vez con $1 - 0.8^{10} = \mathbf{89.3\%}$ (métrica llamada <b><code>pass@k</code></b>). <b>😱 ¡Oh no!</b> Al afinarlo con <code>RLVR</code> aparece el dilema entre afinar el primer intento o perder variedad:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:10px 14px;font-size:14.5px">
           $$\text{pass@}k \;=\; 1 - (1 - p)^k, \qquad R(H) \;\approx\; b - a \cdot e^{H}$$

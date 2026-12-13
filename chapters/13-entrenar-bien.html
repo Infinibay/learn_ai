@@ -114,11 +114,11 @@
   </section>
 
   <!-- SLIDE 4: EL ENEMIGO REAL — EL VALLE ESTRECHO -->
-  <section class="slide" id="slide-4" data-title="El enemigo real: el valle estrecho y κ">
+  <section class="slide" id="slide-4" data-title="¿Por qué SGD puro rebota en un valle estrecho?">
     <div class="slide-inner">
       <div class="eyebrow">03 · Primero el problema: por qué SGD puro sufre</div>
-      <h2>El valle estrecho (<i>ravine</i>) y el número de condición $\kappa$</h2>
-      <p class="lead">Imaginá solo 2 perillas con curvaturas muy distintas ($\kappa = c_{\max}/c_{\min} = 100$, Cap. 10): el eje $w_1$ es una <b>llanura</b> ($c_1 = 2$, aguanta hasta <code>lr = 1.0</code>) y el eje $w_2$ es una <b>pared empinada</b> ($c_2 = 200$, por el Borde de Estabilidad $\eta &lt; 2/c$ del Cap. 03, explota si <code>lr ≥ 0.01</code>).</p>
+      <h2>¿Por qué un solo <code>lr</code> se traba en un cañón?</h2>
+      <p class="lead">Imaginá solo 2 perillas con curvaturas muy distintas (un valle estrecho o <i>ravine</i> con $\kappa = c_{\max}/c_{\min} = 100$, Cap. 10): el eje $w_1$ es una <b>llanura</b> ($c_1 = 2$, aguanta hasta <code>lr = 1.0</code>) y el eje $w_2$ es una <b>pared empinada</b> ($c_2 = 200$, por el Borde de Estabilidad $\eta &lt; 2/c$ del Cap. 03, explota si <code>lr ≥ 0.01</code>).</p>
 
       <div class="card" style="border-color:rgba(225,29,72,0.35);padding:13px 16px;margin:12px 0">
         <b style="color:var(--c-e)">😱 ¡Oh no! SGD puro con un solo <code>lr</code> está atrapado:</b> si ponés <code>lr = 0.008</code> para que $w_2$ no explote, en $w_1$ avanzás a paso de tortuga (necesitás cientos de pasos). Si subís a <code>lr = 0.05</code> para acelerar $w_1$, el eje $w_2$ rebota contra las paredes y explota a <code>NaN</code>. <b>Necesitamos cancelar el zigzag y darle un paso distinto a cada perilla.</b>
@@ -138,17 +138,18 @@
   </section>
 
   <!-- SLIDE 5: EL PUENTE DE MOMENTUM A ADAMW (ADAGRAD -> RMSPROP) -->
-  <section class="slide" id="slide-5" data-title="El puente: Momentum → AdaGrad → RMSProp">
+  <section class="slide" id="slide-5" data-title="¿Cómo darle un paso distinto a cada perilla?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">04 · Cómo nació el paso adaptativo</div>
-        <h2>De AdaGrad a RMSProp</h2>
-        <p style="font-size:13.4px;margin-bottom:6px"><b>El problema:</b> queremos frenar ejes con gradiente grande ($g=10$) y acelerar ejes planos ($g=0.1$). La idea obvia (<b>AdaGrad</b>, 2011) suma todos los $g_t^2$ históricos y divide por $\sqrt{G_t}$. <b>¡Oh no!</b> Como $g_t^2 \ge 0$, $G_t$ crece sin parar: tras 10.000 pasos con $g=1$, dividís por $\sqrt{10{,}000}=100$ y el entrenamiento <b>se congela antes de llegar</b>.</p>
+        <h2>¿Cómo darle un paso distinto a cada perilla?</h2>
+        <p style="font-size:13.4px;margin-bottom:6px"><b>El problema:</b> queremos frenar ejes con gradiente grande ($g=10$) y acelerar ejes planos ($g=0.1$). La primera idea (sumar todos los $g_t^2$ históricos y dividir por $\sqrt{G_t}$, bautizada <b>AdaGrad</b> en 2011) falla: <b>😱 ¡Oh no!</b> Como $g_t^2 \ge 0$, $G_t$ crece sin parar — tras 10.000 pasos con $g=1$, dividís por $\sqrt{10{,}000}=100$ y la red <b>se congela</b>.</p>
 
         <div data-step="1">
-          <p style="font-size:13.3px;margin-bottom:6px"><b>Existe ESTO — RMSProp (2012):</b> usa un <b>promedio móvil</b> que olvida pasos viejos. Si $g=10$ seguido, $\sqrt{v_t}\approx 10 \Rightarrow g/\sqrt{v_t}\approx \mathbf{1}$; si $g=0.1$, $\sqrt{v_t}\approx 0.1 \Rightarrow g/\sqrt{v_t}\approx \mathbf{1}$ (¡ambos ejes avanzan parejo!):</p>
+          <p style="font-size:13.3px;margin-bottom:6px"><b>💡 La solución:</b> usar un <b>promedio móvil</b> que olvida pasos viejos. Si $g=10$ seguido, $\sqrt{v_t}\approx 10 \Rightarrow g/\sqrt{v_t}\approx \mathbf{1}$; si $g=0.1$, $\sqrt{v_t}\approx 0.1 \Rightarrow g/\sqrt{v_t}\approx \mathbf{1}$ (¡ambos ejes avanzan parejo!). En los papers se llama <b>RMSProp</b> (2012):</p>
           <div class="formula-stage" style="margin:6px 0;padding:8px;font-size:0.88em">
-            $$\text{AdaGrad: } G_t = G_{t-1} + g_t^2 \qquad \text{RMSProp: } v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2, \quad \cw_{t+1} = \cw_t - \frac{\eta}{\sqrt{v_t} + \epsilon} g_t$$
+            $$\text{AdaGrad: } G_t = G_{t-1} + g_t^2$$
+            $$\text{RMSProp: } v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2, \quad \cw_{t+1} = \cw_t - \frac{\eta}{\sqrt{v_t} + \epsilon} g_t$$
           </div>
           <pre style="font-size:11.6px"><code class="py"><span class="code-line" id="c13-b1">G = G + g**2                      # AdaGrad: suma histórica sin freno</span><span class="code-line" id="c13-b2">v = 0.99 * v + 0.01 * (g**2)      # RMSProp: olvida pasos viejos</span><span class="code-line" id="c13-b3">w = w - lr * g / (v**0.5 + 1e-8)  # divide por escala reciente</span></code></pre>
         </div>
@@ -167,11 +168,11 @@
   </section>
 
   <!-- SLIDE 6: CARRERA 2D EN EL VALLE ESTRECHO -->
-  <section class="slide" id="slide-6" data-title="Carrera 2D: SGD vs. Momentum vs. AdamW">
+  <section class="slide" id="slide-6" data-title="Carrera 2D en el valle estrecho">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">05 · Carrera en vivo en el valle estrecho</div>
-        <h2>SGD vs. Momentum vs. AdamW</h2>
+        <h2>Carrera 2D: paso fijo vs. inercia vs. adaptativo</h2>
         <p>Los tres arrancan en la misma coordenada $(-3.6,\; 1.3)$ sobre $L(w_1, w_2) = 0.08\,w_1^2 + 2.4\,w_2^2$ ($\kappa = 30$). Apretá <b>Largada</b> y mirá las trayectorias:</p>
 
         <div class="btn-row">
@@ -194,12 +195,12 @@
   </section>
 
   <!-- SLIDE 7: QUÉ HACE ADAMW POR DENTRO -->
-  <section class="slide" id="slide-7" data-title="¿Qué hace AdamW por dentro?">
+  <section class="slide" id="slide-7" data-title="Juntar inercia y escala móvil: ¿qué puede fallar?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">06 · El estándar por parámetro</div>
-        <h2>AdamW: Momentum + RMSProp (y 2 arreglos clave)</h2>
-        <p style="font-size:13.2px;margin-bottom:6px"><b>¡Oh no! Arranque sesgado a 0:</b> si juntás $m_t$ y $v_t$ arrancando en $m_0=v_0=0$ con primer gradiente $g_1=2$, te da $m_1 = 0.9\cdot 0 + 0.1\cdot 2 = \mathbf{0.2}$ (¡10× encogido!) y $v_1 = 0.001\cdot 4 = \mathbf{0.004}$ (¡1000× encogido!). <b>Existe ESTO:</b> dividir por $(1-\beta^t)$ lo corrige al instante ($\hat{m}_1 = 0.2/0.1 = \mathbf{2.0}$) y desaparece solo cuando $t$ crece:</p>
+        <h2>Juntar inercia y escala móvil (y 2 arreglos clave)</h2>
+        <p style="font-size:13.2px;margin-bottom:6px"><b>😱 ¡Oh no! Arranque sesgado a 0:</b> si juntás $m_t$ (inercia) y $v_t$ (escala) arrancando en $m_0=v_0=0$ con primer gradiente $g_1=2$, te da $m_1 = 0.9\cdot 0 + 0.1\cdot 2 = \mathbf{0.2}$ (¡10× encogido!) y $v_1 = 0.001\cdot 4 = \mathbf{0.004}$ (¡1000× encogido!). <b>💡 La solución:</b> dividir por $(1-\beta^t)$ lo corrige al instante ($\hat{m}_1 = 0.2/0.1 = \mathbf{2.0}$) y desaparece solo cuando $t$ crece. Con decaimiento limpio afuera, esto es <b>AdamW</b>:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:8px;font-size:0.86em">
           $$m_t = \beta_1 m_{t-1} + (1-\beta_1)g_t, \qquad v_t = \beta_2 v_{t-1} + (1-\beta_2)g_t^2$$
@@ -227,12 +228,12 @@
   </section>
 
   <!-- SLIDE 8: OPTIMIZADOR MUON (FASTPOLAR-4 / NEWTON-SCHULZ EN RED/) -->
-  <section class="slide" id="slide-8" data-title="Muon: ortogonalizar matrices con Newton-Schulz">
+  <section class="slide" id="slide-8" data-title="¿Y si el optimizador mira la matriz entera?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">07 · Frontera actual (y en <code>red/</code>)</div>
-        <h2>Muon: el optimizador que mira la matriz entera</h2>
-        <p style="font-size:13.2px;margin-bottom:6px"><b>El problema:</b> imaginá un gradiente matricial $\mathbf{M}$ con valores singulares $\sigma_1 = 100$ y $\sigma_2 = 0.1$ ($\kappa = 1000$, Cap. 10). AdamW mira número por número, pero la matriz entera sigue empujando $1000\times$ más fuerte en una sola dirección. <b>¡Oh no!</b> Querríamos aplanar $\sigma_1 = \sigma_2 = 1$ con SVD, pero SVD en cada paso es lentísimo. <b>Existe ESTO — Muon:</b> 4 pasos de <code>FastPolar-4</code> (Cap. 10) dan $\mathbf{O}_t \approx \mathbf{U}\mathbf{V}^\top$ con puras matmuls:</p>
+        <h2>¿Y si el optimizador mira la matriz entera?</h2>
+        <p style="font-size:13.2px;margin-bottom:6px"><b>El problema:</b> imaginá un gradiente matricial $\mathbf{M}$ con valores singulares $\sigma_1 = 100$ y $\sigma_2 = 0.1$ ($\kappa = 1000$, Cap. 10). AdamW mira número por número, pero la matriz entera sigue empujando $1000\times$ más fuerte en una sola dirección. <b>😱 ¡Oh no!</b> Querríamos aplanar $\sigma_1 = \sigma_2 = 1$ con SVD, pero SVD en cada paso es lentísimo. <b>💡 La solución:</b> aplicar los 4 pasos de <code>FastPolar-4</code> (Cap. 10) para obtener $\mathbf{O}_t \approx \mathbf{U}\mathbf{V}^\top$ con puras matmuls. Este optimizador se llama <b>Muon</b>:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:8px;font-size:0.86em">
           $$\mathbf{M}_t = \beta\mathbf{M}_{t-1} + \mathbf{G}_t, \qquad \mathbf{O}_t = \text{FastPolar4}(\mathbf{M}_t) \approx \mathbf{U}\mathbf{V}^\top$$
@@ -260,13 +261,13 @@
   </section>
 
   <!-- SLIDE 9: LEARNING RATE SCHEDULES -->
-  <section class="slide" id="slide-9" data-title="LR Schedules: Warmup + Cosine + WSD">
+  <section class="slide" id="slide-9" data-title="¿Por qué el lr no puede quedar fijo?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">08 · Primero el problema: por qué el LR no puede quedar fijo</div>
-        <h2>Warmup, Cosine Decay y WSD</h2>
+        <h2>¿Por qué el <code>lr</code> no puede quedar fijo todo el entrenamiento?</h2>
         <p style="font-size:14.2px">¿Qué pasa si dejás el mismo <code>lr</code> de principio a fin? <b>Al principio</b>, con pesos al azar, la curvatura es caótica y un <code>lr</code> alto choca contra el Borde de Estabilidad ($2/c$, Cap. 03). <b>Al final</b>, ya cerca del fondo, ese mismo <code>lr</code> es demasiado grande y rebota sin asentarse.</p>
-        <p style="font-size:13.8px;color:var(--muted)"><b>😱 ¡Oh no!</b> Necesitamos un <code>lr</code> que arranque suave, acelere en el medio y frene al final → <b>Existe ESTO:</b> $\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max}-\eta_{\min})(1 + \cos(\pi p))$ (con $p=0 \Rightarrow \eta_{\max}$, $p=0.5 \Rightarrow$ punto medio, $p=1 \Rightarrow \eta_{\min}$):</p>
+        <p style="font-size:13.8px;color:var(--muted)"><b>😱 ¡Oh no!</b> Necesitamos un <code>lr</code> que arranque suave (<b>Warmup</b>), viaje cómodo y frene al final — en los papers se usa <b>Cosine Decay</b> $\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max}-\eta_{\min})(1 + \cos(\pi p))$ (con $p=0 \Rightarrow \eta_{\max}$, $p=0.5 \Rightarrow$ medio, $p=1 \Rightarrow \eta_{\min}$) o <b>WSD</b>:</p>
 
         <div class="btn-row">
           <button class="btn primary" data-sched="cosine">🌊 Warmup + Cosine</button>
@@ -317,7 +318,7 @@
         <h2>El loop de entrenamiento estándar</h2>
         <p>Separar pesos 2D (para decay o Muon) de vectores 1D (sesgos/normalizaciones) y ponerle techo a la norma $\|\mathbf{g}\|_2$ es la base de todo entrenamiento moderno:</p>
         <div class="aha-pill" style="margin-top:14px">
-          <div class="tag">💡 Gradient Clipping = techo a la norma $\|\mathbf{g}\|_2$</div>
+          <div class="tag">💡 ¿Y si un batch ruidoso dispara un pico? Gradient Clipping</div>
           Si un batch ruidoso dispara $\|\mathbf{g}\|_2 = 5.0$ (con techo <code>1.0</code>), <code>clip_grad_norm_(..., 1.0)</code> multiplica todo el vector gradiente por $1.0 / 5.0 = \mathbf{0.2}$: conserva la dirección exacta, pero evita que un pico aislado arruine los pesos.
         </div>
       </div>

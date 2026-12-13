@@ -118,7 +118,7 @@
   </section>
 
   <!-- SLIDE 4: DISTINTOS MECANISMOS DE ATENCIÓN (SÍNTESIS + LAB INTERACTIVO) -->
-  <section class="slide" id="slide-4" data-title="Distintos mecanismos de atención: de MHA a Flash, Sparse y Linear">
+  <section class="slide" id="slide-4" data-title="¿Qué variantes existen para hacer Atención más eficiente?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">03 · Mapa de mecanismos de atención</div>
@@ -152,12 +152,12 @@
   </section>
 
   <!-- SLIDE 5: LINEAR ATTENTION & SSD EN DETALLE -->
-  <section class="slide" id="slide-5" data-title="Linear Attention y State Space Duality (SSD)">
+  <section class="slide" id="slide-5" data-title="¿Cómo esquivar la matriz T×T cambiando los paréntesis?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">04 · Primero el problema → Atención en tiempo $O(T)$</div>
-        <h2><code>Linear Attention</code>: asociatividad matricial</h2>
-        <p style="font-size:13.2px">¿Por qué Atención estándar no puede hacer $\mathbf{Q}(\mathbf{K}^\top\mathbf{V})$ para esquivar $T\times T$? Porque <code>softmax</code> <b>traba los paréntesis</b> y obliga a armar $\mathbf{Q}\mathbf{K}^\top$ ($32\text{K}\times 32\text{K} = 10^9$ celdas)! <b>😱 ¡Oh no!</b> <b>💡 Existe <code>Linear Attention</code>:</b> cambiamos $\exp(\mathbf{q}^\top\mathbf{k})$ por $\phi(\mathbf{q})^\top\phi(\mathbf{k})$ y reasociamos: ahora $\phi(\mathbf{K})^\top\mathbf{V}$ mide solo $64\times 64 = \mathbf{4.096}$ celdas (<b>250.000× más chico</b>!):</p>
+        <div class="eyebrow">04 · Atención en tiempo lineal $O(T)$</div>
+        <h2>¿Cómo calcular Atención sin armar jamás la matriz $T \times T$?</h2>
+        <p style="font-size:13.2px">¿Por qué Atención estándar no puede hacer $\mathbf{Q}(\mathbf{K}^\top\mathbf{V})$ para esquivar $T\times T$? Porque <code>softmax</code> <b>traba los paréntesis</b> y obliga a armar $\mathbf{Q}\mathbf{K}^\top$ ($32\text{K}\times 32\text{K} = 10^9$ celdas)! <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> cambiamos $\exp(\mathbf{q}^\top\mathbf{k})$ por $\phi(\mathbf{q})^\top\phi(\mathbf{k})$ y reasociamos: ahora $\phi(\mathbf{K})^\top\mathbf{V}$ mide solo $64\times 64 = \mathbf{4.096}$ celdas (<b>250.000× más chico</b>!). En los papers esto se llama <b><code>Linear Attention</code></b>:</p>
 
         <div class="formula-stage" style="margin:8px 0;font-size:13.5px;padding:12px 14px">
           $$\big(\phi(\mathbf{Q})\phi(\mathbf{K})^\top\big)\mathbf{V} \;=\; \phi(\mathbf{Q})\big(\phi(\mathbf{K})^\top\mathbf{V}\big) \quad \Longleftrightarrow \quad \mathbf{S}_t = \mathbf{S}_{t-1} + \phi(\mathbf{k}_t)\mathbf{v}_t^\top, \;\; \mathbf{o}_t = \frac{\mathbf{S}_t^\top\phi(\mathbf{q}_t)}{\phi(\mathbf{q}_t)^\top\mathbf{z}_t}$$
@@ -186,19 +186,19 @@
 
         <div data-step="1" class="step-collapse aha-pill" style="margin-top:8px">
           <div class="tag">💡 ¡Ah, claro! Pero tiene una trampa si la clave se repite</div>
-          Si solo sumás $\phi(\mathbf{k}_t)\mathbf{v}_t^\top$, sobrescribir el mismo tema mezcla los valores viejos con los nuevos. En la Slide 10 vemos cómo <b>DeltaNet</b> corrige exactamente eso!
+          Si solo sumás $\phi(\mathbf{k}_t)\mathbf{v}_t^\top$, sobrescribir el mismo tema mezcla los valores viejos con los nuevos. En unas diapositivas vemos cómo <b>DeltaNet</b> corrige exactamente eso!
         </div>
       </div>
     </div>
   </section>
 
   <!-- SLIDE 6: MIXTURE OF EXPERTS (MoE) -->
-  <section class="slide" id="slide-6" data-title="Mixture of Experts (MoE): muchos cerebros, poco gasto">
+  <section class="slide" id="slide-6" data-title="¿Por qué prender el 100% de las neuronas para decir 'el'?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">05 · Primero el problema → Escalar sin escalar FLOPs</div>
-        <h2 style="font-size:clamp(23px,2.7vw,33px);margin-bottom:6px">Sparse Mixture of Experts (<code>MoE</code>)</h2>
-        <p style="font-size:13.2px;margin-bottom:6px">En un Transformer denso, hasta para predecir <code>"el"</code> prendés <b>el 100% de las neuronas</b>! <b>😱 ¡Oh no!</b> <b>💡 Existe <code>MoE</code>:</b> partimos la MLP en $E$ expertos y un <b>Router</b> despierta solo al <b>Top-$k$</b> (ej. pesos <code>0.70</code> a E1 y <code>0.30</code> a E3 $\implies \mathbf{y} = 0.70\,E_1(\mathbf{x}) + 0.30\,E_3(\mathbf{x})$, los otros 6 apagados!):</p>
+        <div class="eyebrow">05 · Escalar capacidad sin escalar cómputo</div>
+        <h2 style="font-size:clamp(22px,2.5vw,31px);margin-bottom:6px">¿Cómo activar solo un puñado de especialistas por palabra?</h2>
+        <p style="font-size:13.2px;margin-bottom:6px">En un Transformer denso, hasta para predecir <code>"el"</code> prendés <b>el 100% de las neuronas</b>! <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> partimos la MLP en $E$ redes especialistas y un <b>Router</b> despierta solo al <b>Top-$k$</b> (ej. pesos <code>0.70</code> a E1 y <code>0.30</code> a E3 $\implies \mathbf{y} = 0.70\,E_1(\mathbf{x}) + 0.30\,E_3(\mathbf{x})$, los otros 6 apagados!). En los papers se llama <b>Sparse Mixture of Experts (<code>MoE</code>)</b>:</p>
 
         <div class="formula-stage" style="margin:5px 0;padding:9px 12px">
           $$\mathbf{y}(\mathbf{x}) \;=\; \sum_{e \in \text{Top-}k(G(\mathbf{x}))} G_e(\mathbf{x}) \cdot E_e(\mathbf{x})$$
@@ -241,11 +241,11 @@
   </section>
 
   <!-- SLIDE 7: LAB MoE + AUX-LOSS VS AUX-LOSS-FREE + F.GROUPED_MM -->
-  <section class="slide" id="slide-7" data-title="Laboratorio: Router MoE y balanceo Aux-Loss vs. Aux-Loss-Free">
+  <section class="slide" id="slide-7" data-title="¿Cómo evitar que el Router mande todo a un solo experto?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">06 · Laboratorio interactivo</div>
-        <h2>Balanceo de MoE: <code>Aux-Loss</code> vs. <code>Aux-Loss-Free</code></h2>
+        <div class="eyebrow">06 · Laboratorio interactivo — Balancear la carga</div>
+        <h2>¿Cómo repartir el trabajo entre expertos sin arruinar el texto?</h2>
         <p style="font-size:13.5px">Sin cuidado, el Router manda todo a 1 experto (<i>router collapse</i>). Hay dos recetas para repartir la carga $\rho = k/E$:</p>
         <ul style="font-size:13px;color:var(--muted);line-height:1.45;padding-left:18px;margin:4px 0 8px">
           <li><b>Aux-Loss (Switch):</b> suma $\mathcal{L}_{\text{load}} = E\sum_{e=1}^E f_e P_e$ a la loss (uniforme $=1$), donde $f_e$ es la <b>fracción real de tokens</b> que cayó en el experto $e$ y $P_e$ es la <b>probabilidad promedio</b> que el router le asignó a $e$; pero su gradiente compite con la loss del texto.</li>
@@ -282,12 +282,12 @@
   </section>
 
   <!-- SLIDE 8: minGRU Y SCAN ASOCIATIVO PARALELO -->
-  <section class="slide" id="slide-8" data-title="minGRU y Scan Asociativo Paralelo O(log T)">
+  <section class="slide" id="slide-8" data-title="¿Cómo entrenar una red recurrente en paralelo en GPU?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">07 · Primero el problema → Recurrencia en $O(\log T)$</div>
-        <h2><code>minGRU</code> y Scan Asociativo</h2>
-        <p style="font-size:13.2px">En una RNN clásica, $\tanh(\mathbf{h}_{t-1})$ te obliga a calcular token 1, luego 2, luego 3... con $T=10.000$ la GPU queda ociosa! <b>😱 ¡Oh no!</b> <b>💡 Existe <code>minGRU</code>:</b> sacamos la no-linealidad sobre $\mathbf{h}_{t-1}$, dejando una mezcla <b>lineal y asociativa</b> que se agrupa en árbol:</p>
+        <div class="eyebrow">07 · Recurrencia rápida en $O(\log T)$</div>
+        <h2>¿Cómo procesar una secuencia entera en paralelo sin esperar paso a paso?</h2>
+        <p style="font-size:13.2px">En una RNN clásica, $\tanh(\mathbf{h}_{t-1})$ te obliga a calcular token 1, luego 2, luego 3... con $T=10.000$ la GPU queda ociosa! <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> sacamos la no-linealidad sobre $\mathbf{h}_{t-1}$, dejando una mezcla <b>lineal y asociativa</b> que se agrupa en árbol (en los papers: <b><code>minGRU</code></b> + <b>Scan Asociativo Paralelo</b>):</p>
 
         <div class="card" style="padding:9px 13px;margin:7px 0;background:var(--surface-tint)">
           <div style="font-size:11.2px;font-weight:800;color:var(--c-x);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Ejemplo chiquito (2 pasos, $h_0 = 0$)</div>
@@ -329,12 +329,12 @@
   </section>
 
   <!-- SLIDE 9: DE DECAIMIENTO 1D ZOH A MAMBA SELECTIVO -->
-  <section class="slide" id="slide-9" data-title="De decaimiento 1D ZOH a Mamba selectivo">
+  <section class="slide" id="slide-9" data-title="¿Cómo decidir qué recordar y qué olvidar según cada palabra?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · Primero el problema → Selectividad en <code>Mamba</code></div>
-        <h2>De decaimiento 1D <code>ZOH</code> a <code>Mamba</code></h2>
-        <p style="font-size:13.2px">Un <b>SSM</b> clásico ($\mathbf{h}'(t) = \mathbf{A}\mathbf{h}(t) + \mathbf{B}\mathbf{u}(t)$) tiene $\mathbf{A}, \mathbf{B}, \mathbf{C}$ fijos: trata igual una clave vital que una muletilla <code>"ehhh"</code>, así que falla en copiar! <b>😱 ¡Oh no!</b> <b>💡 Existe <code>Mamba</code>:</b> discretiza cada paso $\Delta$ (<b><code>ZOH</code></b>) pero hace que $\Delta_t(\mathbf{x}_t)$ decida cuánto olvidar según el token:</p>
+        <div class="eyebrow">08 · Memoria recurrente selectiva</div>
+        <h2>¿Cómo hacer que el estado olvide muletillas y guarde datos clave?</h2>
+        <p style="font-size:13.2px">Un modelo de espacio de estados clásico (<b>SSM</b>: $\mathbf{h}'(t) = \mathbf{A}\mathbf{h}(t) + \mathbf{B}\mathbf{u}(t)$) tiene matrices fijas: trata igual una clave vital que una muletilla <code>"ehhh"</code>, así que falla en copiar! <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> discretizamos cada paso $\Delta$ (regla <b><code>ZOH</code></b>, <i>Zero-Order Hold</i>) y hacemos que $\Delta_t(\mathbf{x}_t)$ dependa del token para decidir cuánto olvidar. En los papers esta arquitectura se llama <b><code>Mamba</code></b>:</p>
 
         <div class="card" style="padding:9px 13px;margin:7px 0;background:var(--surface-tint)">
           <div style="font-size:11.2px;font-weight:800;color:var(--c-y);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Intuición 1D (con $A = -1$)</div>
@@ -374,12 +374,12 @@
   </section>
 
   <!-- SLIDE 10: DELTANET (REGLA DELTA ANTI-INTERFERENCIA) -->
-  <section class="slide" id="slide-10" data-title="DeltaNet: borrar antes de escribir en la memoria">
+  <section class="slide" id="slide-10" data-title="¿Cómo sobrescribir un dato viejo sin mezclar basura?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">09 · Primero el problema → Memoria sin interferencia</div>
-        <h2><code>DeltaNet</code>: borrar antes de escribir</h2>
-        <p style="font-size:13.5px">En Linear Attention, si la memoria guardó <code>10</code> para la clave <code>capital</code> y llega la corrección <code>3</code>, sumar $\mathbf{k}_t\mathbf{v}_t^\top$ deja <code>10 + 3 = 13</code> (¡basura mezclada!). <b>😱 ¡Oh no!</b> <b>💡 Existe <code>DeltaNet</code>:</b> consulta qué recordaba ($\mathbf{S}_{t-1}\mathbf{k}_t$) y escribe <b>solo el error</b>:</p>
+        <div class="eyebrow">09 · Memoria matricial sin interferencia</div>
+        <h2>¿Cómo borrar el valor viejo antes de escribir el nuevo?</h2>
+        <p style="font-size:13.5px">En Linear Attention, si la memoria guardó <code>10</code> para la clave <code>capital</code> y llega la corrección <code>3</code>, sumar $\mathbf{k}_t\mathbf{v}_t^\top$ deja <code>10 + 3 = 13</code> (¡basura mezclada!). <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> consultar primero qué recordaba ($\mathbf{S}_{t-1}\mathbf{k}_t$) y escribir <b>solo la diferencia</b> (en los papers: <b><code>DeltaNet</code></b>):</p>
 
         <div class="card" style="padding:7px 12px;margin:6px 0;background:var(--surface-tint);font-size:12.8px">
           <b>🔢 Con números ($\beta_t=1$):</b> predice <code>10</code>, llega <code>3</code> $\implies$ error $3 - 10 = \mathbf{-7} \implies$ nuevo valor $10 + (-7) = \mathbf{3}$ exacto!
@@ -415,12 +415,12 @@
   </section>
 
   <!-- SLIDE 11: TITANS (MEMORIA NEURAL POR SORPRESA) -->
-  <section class="slide" id="slide-11" data-title="Titans: memoria neural guiada por sorpresa">
+  <section class="slide" id="slide-11" data-title="¿Y si la memoria fuera una mini-red que solo guarda lo inesperado?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">10 · Primero el problema → Memoria neural</div>
-        <h2><code>Titans</code>: guardar lo que más sorprende</h2>
-        <p style="font-size:13.5px">La matriz lineal $\mathbf{S}_t$ de DeltaNet no captura relaciones no lineales y además gasta espacio grabando hasta palabras obvias. <b>😱 ¡Oh no!</b> <b>💡 Existe <code>Titans</code>:</b> reemplaza $\mathbf{S}_t$ por una <b>mini-red neuronal $\mathcal{M}_t$</b> que decae con $\alpha\in(0,1)$ y solo actualiza cuando falla (<b>sorpresa</b>: si ya acierta $\mathbf{v}_t$, el error y el gradiente valen <code>0</code>!):</p>
+        <div class="eyebrow">10 · Memoria neural guiada por sorpresa</div>
+        <h2>¿Cómo usar una mini-red de memoria que solo aprende cuando se sorprende?</h2>
+        <p style="font-size:13.5px">La matriz lineal $\mathbf{S}_t$ de DeltaNet no captura relaciones no lineales y además gasta espacio grabando hasta palabras obvias. <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> reemplazar $\mathbf{S}_t$ por una <b>mini-red neuronal $\mathcal{M}_t$</b> que decae con $\alpha\in(0,1)$ y solo actualiza cuando falla (<b>sorpresa</b>: si ya acierta $\mathbf{v}_t$, el error y el gradiente valen <code>0</code>!). En los papers esto se llama <b><code>Titans</code></b>:</p>
 
         <div class="formula-stage" style="margin:10px 0;font-size:13.8px;padding:12px 14px">
           $$\mathcal{M}_t \;=\; \alpha\,\mathcal{M}_{t-1} \;-\; \eta\,\nabla_{\mathcal{M}}\|\mathcal{M}_{t-1}(\mathbf{k}_t) - \mathbf{v}_t\|_2^2$$
@@ -448,10 +448,10 @@
   </section>
 
   <!-- SLIDE 12: TAXONOMÍA DE CAPAS DE MEMORIA (PUENTE DIRECTO A CAP. 28) -->
-  <section class="slide" id="slide-12" data-title="Tipos de capas de memoria: Paramétrica, Recurrente y Episódica">
+  <section class="slide" id="slide-12" data-title="¿Cómo se reparte la memoria en un LLM moderno?">
     <div class="slide-inner">
-      <div class="eyebrow">11 · Taxonomía de la memoria en LLMs</div>
-      <h2>Tres tipos de capas de memoria</h2>
+      <div class="eyebrow">11 · El mapa de la memoria en LLMs</div>
+      <h2>Tres formas de guardar conocimiento en un LLM</h2>
       <p class="lead">Un sistema moderno separa el razonamiento del almacenamiento combinando <b>tres familias</b> según cómo leen, escriben y actualizan hechos:</p>
 
       <div class="pill-grid" style="margin:12px 0">
@@ -480,12 +480,12 @@
   </section>
 
   <!-- SLIDE 13: LOOPED REASONING (PESOS COMPARTIDOS) -->
-  <section class="slide" id="slide-13" data-title="Looped Reasoning: pensar en vueltas con pesos compartidos">
+  <section class="slide" id="slide-13" data-title="¿Y si el mismo bloque pensara varias vueltas para preguntas difíciles?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">12 · Primero el problema → Profundidad iterativa</div>
-        <h2><code>Looped Reasoning</code>: pensar en vueltas</h2>
-        <p style="font-size:13.2px">¿Para qué pagar 80 capas distintas de pesos si <code>2+2</code> precisa 2 pasos y una prueba difícil precisa 10? <b>😱 ¡Oh no!</b> <b>💡 Existe <code>Looped Reasoning</code>:</b> reusás <b>el mismo bloque $f_\theta$ $K$ veces</b>. Con $K_{\max}=10$, la escala fija es $1/\sqrt{10} \approx \mathbf{0.316}$: aunque frenes en $K=4$ al inferir, seguís usando $0.316$ (¡nunca $1/\sqrt{4}=0.50$!) para no descalibrar los residuos:</p>
+        <div class="eyebrow">12 · Profundidad iterativa con pesos compartidos</div>
+        <h2>¿Cómo pensar más pasos en problemas difíciles sin agregar más pesos?</h2>
+        <p style="font-size:13.2px">¿Para qué pagar 80 capas distintas de pesos si <code>2+2</code> precisa 2 pasos y una prueba difícil precisa 10? <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> reusar <b>el mismo bloque $f_\theta$ $K$ veces</b> (en los papers: <b><code>Looped Reasoning</code></b>). Con $K_{\max}=10$, la escala fija es $1/\sqrt{10} \approx \mathbf{0.316}$: aunque frenes en $K=4$ al inferir, seguís usando $0.316$ (¡nunca $1/\sqrt{4}=0.50$!) para no descalibrar los residuos:</p>
 
         <div class="formula-stage" style="margin:8px 0;font-size:13.5px;padding:11px 14px">
           $$\mathbf{h}_{\text{in}}^{(k)} = \mathbf{h}^{(k-1)} + \alpha\,\mathbf{h}_0 + \mathbf{e}_k, \qquad \mathbf{h}^{(k)} = \mathbf{h}_{\text{in}}^{(k)} + \frac{1}{\sqrt{K_{\max}}}\Big(f_\theta(\mathbf{h}_{\text{in}}^{(k)}) - \mathbf{h}_{\text{in}}^{(k)}\Big)$$
@@ -519,12 +519,12 @@ for k in range(K):
   </section>
 
   <!-- SLIDE 14: PONDERNET (PARADA ADAPTATIVA DIFERENCIABLE) -->
-  <section class="slide" id="slide-14" data-title="PonderNet: parada adaptativa diferenciable">
+  <section class="slide" id="slide-14" data-title="¿Cómo aprende el modelo en qué vuelta frenar?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">13 · Primero el problema → Parada diferenciable</div>
-        <h2><code>PonderNet</code>: decidir cuándo frenar</h2>
-        <p style="font-size:13.2px">Si decidís cuándo parar el loop con un <code>if</code> duro, no hay derivada para entrenar la compuerta! <b>😱 ¡Oh no!</b> <b>💡 Existe <code>PonderNet</code>:</b> en cada ciclo $k$ predice una probabilidad condicional $p_k \in (0, 1)$ de frenar ahí; parar justo en $k$ exige haber seguido en los $k-1$ anteriores:</p>
+        <div class="eyebrow">13 · Parada adaptativa diferenciable</div>
+        <h2>¿Cómo decidir cuándo parar de pensar de forma diferenciable?</h2>
+        <p style="font-size:13.2px">Si decidís cuándo parar el loop con un <code>if</code> duro, no hay derivada para entrenar la compuerta! <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> en cada ciclo $k$ predecir una probabilidad condicional $p_k \in (0, 1)$ de frenar ahí; parar justo en $k$ exige haber seguido en los $k-1$ anteriores (en los papers: <b><code>PonderNet</code></b>):</p>
 
         <div class="card" style="padding:10px 14px;margin:8px 0;background:var(--surface-tint)">
           <div style="font-size:11.5px;font-weight:800;color:var(--c-x);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">🔢 Ejemplo chiquito de 3 pasos ($p_1=0.5,\, p_2=0.5$)</div>
@@ -569,12 +569,12 @@ for k in range(K):
   </section>
 
   <!-- SLIDE 15: TEST-TIME TRAINING (TTT) -->
-  <section class="slide" id="slide-15" data-title="Test-Time Training (TTT): el estado oculto como pesos rápidos">
+  <section class="slide" id="slide-15" data-title="¿Y si el estado oculto se entrenara mientras lee el prompt?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">14 · Primero el problema → Estado oculto = Red</div>
-        <h2><code>TTT</code> (Test-Time Training): pesos rápidos</h2>
-        <p style="font-size:13.8px">En contextos largos un vector fijo $\mathbf{h}_t$ se satura rápido, pero un KV Cache crece sin límite. <b>😱 ¡Oh no!</b> <b>💡 Existe <code>TTT</code>:</b> ¿y si el estado oculto fueran <b>directamente los pesos $\mathbf{W}_t$ de una mini-red</b> que se entrena <i>online</i> sobre cada token durante la inferencia?</p>
+        <div class="eyebrow">14 · Estado oculto = mini-red que aprende en vivo</div>
+        <h2>¿Cómo convertir el estado oculto en pesos que aprenden al vuelo?</h2>
+        <p style="font-size:13.8px">En contextos largos un vector fijo $\mathbf{h}_t$ se satura rápido, pero un KV Cache crece sin límite. <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> ¿y si el estado oculto fueran <b>directamente los pesos $\mathbf{W}_t$ de una mini-red</b> que se entrena <i>online</i> sobre cada token durante la inferencia? En los papers se llama <b><code>TTT</code></b> (<i>Test-Time Training</i>):</p>
 
         <div class="formula-stage" style="margin:10px 0">
           $$\mathbf{W}_t \;=\; \mathbf{W}_{t-1} - \eta \nabla_{\mathbf{W}} \ell\big(\mathbf{W}_{t-1};\, \mathbf{x}_t\big), \qquad \mathbf{z}_t \;=\; f_{\mathbf{W}_t}(\mathbf{x}_t)$$
@@ -606,12 +606,12 @@ for k in range(K):
   </section>
 
   <!-- SLIDE 16: DISCRETE & BLOCK DIFFUSION LLMs -->
-  <section class="slide" id="slide-16" data-title="Discrete y Block Diffusion LLMs: generar en paralelo">
+  <section class="slide" id="slide-16" data-title="¿Cómo generar varias palabras en paralelo?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">15 · Primero el problema → Generar en paralelo</div>
-        <h2><code>Discrete</code> y <code>Block Diffusion LLMs</code></h2>
-        <p style="font-size:12.5px;margin:0 0 5px">Un LLM autorregresivo escribe <b>1 solo token por pasada</b> (500 tokens = 500 pasadas en fila!). <b>😱 ¡Oh no!</b> <b>💡 Existen los <code>Diffusion LLMs</code>:</b> parten de texto tapado y destapan varios tokens a la vez:</p>
+        <div class="eyebrow">15 · Destapar varios tokens a la vez</div>
+        <h2>¿Cómo generar varias palabras en paralelo sin perder el KV Cache?</h2>
+        <p style="font-size:12.5px;margin:0 0 5px">Un LLM autorregresivo escribe <b>1 solo token por pasada</b> (500 tokens = 500 pasadas en fila!). <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> partir de texto tapado y destapar varios tokens a la vez (en los papers: <b><code>Discrete</code> y <code>Block Diffusion LLMs</code></b>):</p>
 
         <div class="card" style="padding:9px 13px;margin:6px 0;background:var(--surface-tint)">
           <div style="font-size:11.5px;font-weight:800;color:var(--c-b);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Ejemplo chiquito: enmascarar 4 tokens</div>

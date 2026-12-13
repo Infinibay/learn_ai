@@ -51,13 +51,13 @@
   </section>
 
   <!-- SLIDE 2: LA EXPONENCIAL e^x -->
-  <section class="slide" id="slide-2" data-title="La función exponencial e^x">
+  <section class="slide" id="slide-2" data-title="¿Cómo volver positivos los puntajes sin romper el orden?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">01 · Primero el problema: puntajes negativos</div>
-        <h2>$e^x$: siempre positiva, y su derivada es ella misma</h2>
+        <h2>¿Cómo volvemos positivos los puntajes sin romper el orden?</h2>
         <p style="font-size:14.2px">Una red neuronal saca puntajes crudos como <code>[-2, 0, +3]</code>. Queremos volverlos <b>siempre positivos</b> sin romper su orden. <b>😱 ¡Oh no!</b> Si usamos $x^2$, $(-2)^2 = 4$ le gana a $0^2 = 0$ (¡rompe el orden!). Si usamos $2^x$, respeta el orden, pero su derivada arrastra un factor molesto $\ln(2)$.</p>
-        <p style="font-size:14px;color:var(--muted)"><b>Existe ESTO — $e^x$</b> ($e \approx 2.71828$): con <code>[-2, 0, +3]</code> da <code>[0.135, 1.0, 20.09]</code>. Mové <span class="c-x">x</span> y fijate que su pendiente naranja vale <b>exactamente lo mismo</b> que $e^x$:</p>
+        <p style="font-size:14px;color:var(--muted)"><b>Existe ESTO:</b> elegir la base especial $e \approx 2.71828$. Con <code>[-2, 0, +3]</code> da <code>[0.135, 1.0, 20.09]</code>. En los papers se la llama <b>función exponencial</b> y se escribe <b>$e^x$</b>. Mové <span class="c-x">x</span> y fijate que su pendiente naranja vale <b>exactamente lo mismo</b> que $e^x$:</p>
 
         <div class="pill-grid" style="grid-template-columns:1fr;gap:8px;margin-top:10px">
           <div class="pill-card" style="padding:9px 13px">
@@ -87,12 +87,12 @@
   </section>
 
   <!-- SLIDE 3: EL LOGARITMO NATURAL ln(x) -->
-  <section class="slide" id="slide-3" data-title="El logaritmo natural ln(x): la inversa">
+  <section class="slide" id="slide-3" data-title="¿Cómo recuperar el exponente desde el resultado?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">02 · La pregunta al revés</div>
-        <h2>$\ln(x)$ es simplemente deshacer $e^x$</h2>
-        <p>Recién vimos que $e^3 \approx 20.09$. ¿Y si alguien te da el resultado <code>20.09</code> y necesitás recuperar el exponente <code>3</code> que lo generó? <b>Existe ESTO — el logaritmo natural $\ln(x)$:</b></p>
+        <h2>¿Y si te dan el resultado y querés recuperar el exponente?</h2>
+        <p>Recién vimos que $e^3 \approx 20.09$. ¿Y si alguien te da el resultado <code>20.09</code> y necesitás deshacer $e^x$ para recuperar el exponente <code>3</code>? <b>Existe ESTO:</b> en los papers, a la operación inversa de $e^x$ se la llama <b>logaritmo natural</b> y se escribe <b>$\ln(x)$</b>:</p>
         <div class="formula-stage" style="margin:12px 0;font-size:1.05em">
           $$\ln(x) = y \iff e^y = x$$
         </div>
@@ -153,13 +153,13 @@
   </section>
 
   <!-- SLIDE 5: LABORATORIO DE UNDERFLOW -->
-  <section class="slide" id="slide-5" data-title="Laboratorio: underflow vs. suma de logaritmos">
+  <section class="slide" id="slide-5" data-title="Laboratorio: multiplicar fracciones chicas da 0.0">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">04 · Por qué el float se muere</div>
         <h2>Multiplicar 10.000 fracciones chicas da <code>0.0</code></h2>
         <p>Supongamos que tu modelo acierta cada paso con factor <span class="c-x">p = 0.05</span> (muy bueno entre 50.000 opciones). Para una secuencia de $N$ pasos, el producto conjunto es $p^N$.</p>
-        <p>Subí el slider de <b>pasos $N$</b> y mirá cómo el producto crudo colapsa a <b>underflow</b>, mientras la suma de logaritmos sigue limpia:</p>
+        <p>Subí el slider de <b>pasos $N$</b> y mirá cómo el producto crudo colapsa a <code>0.0</code> exacto (en los papers y en ingeniería, a ese colapso se lo llama <b>underflow</b>), mientras la suma de logaritmos sigue limpia:</p>
 
         <div data-step="1" class="llm-pill" style="margin-top:14px">
           <div class="tag">🧠 En GPUs (<code>float16</code> / <code>bfloat16</code> / <code>float32</code>) es todavía más crítico</div>
@@ -189,11 +189,11 @@
   </section>
 
   <!-- SLIDE 6: NATS VS BITS Y LECTURA DE LOG-VALORES -->
-  <section class="slide" id="slide-6" data-title="Nats vs. bits y lectura rápida de log-valores">
+  <section class="slide" id="slide-6" data-title="¿Por qué PyTorch imprime 0.6931 donde un paper dice 1.0?">
     <div class="slide-inner">
       <div class="eyebrow">05 · Unidades y tabla de bolsillo</div>
-      <h2><code>nats</code> vs. <code>bits</code>: la conversión por $\ln(2)$</h2>
-      <p class="lead" style="margin-bottom:10px"><b>El choque típico:</b> PyTorch te imprime <code>-torch.log(0.5) = 0.6931</code> (base $e$: <b>nats</b>), pero un paper o un compresor te dice <b>1.0 bit</b> (base $2$). <b>No son cosas distintas</b>: es como kilómetros vs. millas, y pasar de nats a bits es siempre dividir por $\ln(2) \approx 0.6931$ (ej. para $p=0.25$: $1.3863 / 0.6931 = \mathbf{2.0\text{ bits}}$):</p>
+      <h2>¿Por qué PyTorch imprime <code>0.6931</code> donde un paper dice <code>1.0</code>?</h2>
+      <p class="lead" style="margin-bottom:10px"><b>El choque típico:</b> PyTorch te imprime <code>-torch.log(0.5) = 0.6931</code> (base $e$), pero un paper o un compresor te dice <b>1.0</b> (base $2$). <b>No son cosas distintas</b>: es como kilómetros vs. millas. En los papers, a la unidad en base $e$ se la llama <b><code>nats</code></b> y a la unidad en base $2$, <b><code>bits</code></b>; pasar de nats a bits es siempre dividir por $\ln(2) \approx 0.6931$ (ej. para $p=0.25$: $1.3863 / 0.6931 = \mathbf{2.0\text{ bits}}$):</p>
 
       <div class="formula-stage" style="margin:8px 0;padding:12px 16px;font-size:1.0em">
         $$\log_2(x) \;=\; \frac{\ln(x)}{\ln(2)} \qquad \Longrightarrow \qquad \text{bits} \;=\; \frac{\text{nats}}{\ln(2)}, \quad \ln(2) \approx 0.6931$$
@@ -225,13 +225,13 @@
   </section>
 
   <!-- SLIDE 7: LOGSUMEXP + PYTORCH -->
-  <section class="slide" id="slide-7" data-title="LogSumExp: el máximo suave sin overflow">
+  <section class="slide" id="slide-7" data-title="Sumar exponenciales gigantes sin que explote a inf">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">06 · Primero el problema: overflow en exp()</div>
-        <h2><code>LogSumExp</code>: un $\max$ suave que no explota</h2>
-        <p style="font-size:13.6px"><b>El problema:</b> querés calcular $\ln(e^{1000} + e^{999} + e^{998})$. En <code>float32</code>, <code>exp(89)</code> ya da <code>inf</code> (y en <code>float64</code> pasa en <code>710</code>). <b>😱 ¡Oh no!</b> Te devuelve <code>inf</code> aunque el resultado real sea apenas <code>1000.41</code>!</p>
-        <p style="font-size:13.3px;color:var(--muted)"><b>Existe ESTO — truco LogSumExp:</b> sacás factor común $e^{1000}$: $\ln(e^{1000}(e^0 + e^{-1} + e^{-2})) = 1000 + \ln(1 + 0.368 + 0.135) = \mathbf{1000.408}$:</p>
+        <div class="eyebrow">06 · Primero el problema: exponenciales que explotan</div>
+        <h2>¿Cómo sumamos exponenciales gigantes sin que dé <code>inf</code>?</h2>
+        <p style="font-size:13.6px"><b>El problema:</b> querés calcular $\ln(e^{1000} + e^{999} + e^{998})$. En <code>float32</code>, <code>exp(89)</code> ya se desborda a <code>inf</code> (<b>overflow</b>). <b>😱 ¡Oh no!</b> Te devuelve <code>inf</code> aunque el resultado real sea apenas <code>1000.41</code>!</p>
+        <p style="font-size:13.3px;color:var(--muted)"><b>Existe ESTO:</b> sacás factor común $e^{1000}$: $\ln(e^{1000}(e^0 + e^{-1} + e^{-2})) = 1000 + \ln(1 + 0.368 + 0.135) = \mathbf{1000.408}$. En los papers y en PyTorch, a esta operación estable se la llama <b><code>LogSumExp</code></b> y se escribe <b>$\operatorname{LSE}(\mathbf{z})$</b>:</p>
 
         <div class="formula-stage" style="margin:8px 0;font-size:0.95em">
           $$\operatorname{LSE}(\mathbf{z}) \;=\; \ln\sum_{i=1}^{n} e^{z_i} \;=\; m + \ln\sum_{i=1}^{n} e^{z_i - m}, \quad m = \max_i z_i$$
@@ -258,13 +258,13 @@
   </section>
 
   <!-- SLIDE 8: FASE ROTATORIA MODULAR EN FLOAT64 -->
-  <section class="slide" id="slide-8" data-title="Fase modular (% 2π) en float64 para contextos largos">
+  <section class="slide" id="slide-8" data-title="¿Por qué se rompen los ángulos en textos largos?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">07 · Primero el problema: ángulos rotos en contextos largos</div>
-        <h2>Fase rotatoria modular (<code>% 2π</code>) en <code>float64</code></h2>
+        <h2>¿Por qué se rompen los ángulos de rotación en textos largos?</h2>
         <p style="font-size:13.8px">En el Cap. 08 vimos rotaciones con $\cos(\theta)$ y $\sin(\theta)$. En contextos largos (Cap. 22), cada posición $p$ gira un ángulo $p \cdot \omega_j$. <b>😱 ¡Oh no!</b> En $p = 5{,}000{,}000$, un <code>float32</code> solo tiene ~7 dígitos: el salto mínimo entre dos floats ahí ya es <code>0.5</code> radianes (¡<b>29° de error</b>!), cuantizando y arruinando la rotación.</p>
-        <p style="font-size:13.6px;color:var(--muted)"><b>Existe ESTO:</b> como $\cos$ y $\sin$ se repiten cada $2\pi \approx 6.283$, primero reducís el ángulo <code>% 2π</code> en <b><code>float64</code></b> (15 dígitos exactos → ángulo limpio en $[0, 2\pi)$) y recién ahí pasás a <code>float32</code>:</p>
+        <p style="font-size:13.6px;color:var(--muted)"><b>Existe ESTO:</b> como un reloj que da la vuelta cada $2\pi \approx 6.283$, primero reducís el ángulo con el resto <code>% 2π</code> en <b><code>float64</code></b> (15 dígitos exactos → ángulo limpio en $[0, 2\pi)$) y recién ahí pasás a <code>float32</code>. A esto se lo llama calcular la <b>fase rotatoria modular</b>:</p>
         <div class="formula-stage" style="margin:8px 0;padding:10px 14px;font-size:0.94em">
           $$\omega_j = e^{-\frac{2j}{d}\ln 10000}, \qquad \theta_{p,j} = \operatorname{resto}(p \cdot \omega_j,\, 2\pi)$$
         </div>
@@ -292,13 +292,13 @@ rot_cos, rot_sin = phase.cos().float(), phase.sin().float()</code></pre>
   </section>
 
   <!-- SLIDE 9: ESCALA DE AMPLITUD 1/sqrt(K) EN BUCLES ITERATIVOS -->
-  <section class="slide" id="slide-9" data-title="Escala 1/√K en bucles iterativos">
+  <section class="slide" id="slide-9" data-title="¿Por qué repetir un bloque K veces infla la señal?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">08 · Primero el problema: sumar K pasos infla la señal</div>
-        <h2>Escala de amplitud $1/\sqrt{K}$ en pasos iterativos</h2>
+        <h2>¿Por qué repetir un bloque $K$ veces infla la señal?</h2>
         <p style="font-size:13.8px">Imaginá un bloque que aplica $K$ correcciones seguidas $\boldsymbol{\Delta}_k$ de tamaño $\pm 1$. <b>😱 ¡Oh no!</b> Por la caminata aleatoria (Cap. 07), con $K = 10$ pasos la amplitud típica no queda en $1$: crece a $\sqrt{10} \approx \mathbf{3.16}$ (y con $K = 100$ crece $\mathbf{10\times}$!), descalibrando las capas siguientes.</p>
-        <p style="font-size:13.6px;color:var(--muted)"><b>Existe ESTO:</b> multiplicás cada paso residual por $s = 1/\sqrt{K}$. Con $K = 10$, $s = 1/\sqrt{10} \approx \mathbf{0.3162}$, y la amplitud total tras las 10 vueltas queda en $\sqrt{10} \times 0.3162 = \mathbf{1.0}$ exacto:</p>
+        <p style="font-size:13.6px;color:var(--muted)"><b>Existe ESTO:</b> multiplicás cada paso residual por $s = 1/\sqrt{K}$ (<b>escala de amplitud $1/\sqrt{K}$</b>). Con $K = 10$, $s = 1/\sqrt{10} \approx \mathbf{0.3162}$, y la amplitud total tras las 10 vueltas queda en $\sqrt{10} \times 0.3162 = \mathbf{1.0}$ exacto:</p>
         <div class="formula-stage" style="margin:8px 0;padding:10px 14px;font-size:0.94em">
           $$\mathbf{h}_K = \mathbf{h}_0 + \sum_{k=1}^K \frac{1}{\sqrt{K}}\,\boldsymbol{\Delta}_k \quad\Longrightarrow\quad \text{amplitud típica } O(1)$$
         </div>

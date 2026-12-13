@@ -57,7 +57,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 13</span>
+    <span class="slide-counter" id="slide-counter">01 / 16</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -91,13 +91,13 @@
   </section>
 
   <!-- SLIDE 2: MULTI-HEAD ATTENTION -->
-  <section class="slide" id="slide-2" data-title="Multi-Head Attention: varios pares de ojos">
+  <section class="slide" id="slide-2" data-title="¿Por qué una sola mirada no alcanza?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">01 · Pieza 1 — Primero el problema → Multi-Head</div>
-        <h2>Partir $D$ en $H$ cabezas paralelas ($d_k = D / H$)</h2>
-        <p style="font-size:13.8px">En <code>"El gato cansado durmió porque él tenía sueño"</code>, una sola cabeza de atención tiene una única fila de pesos que suma <code>1</code>: si intenta mirar al sujeto (<code>gato</code>), al verbo (<code>durmió</code>) y al adjetivo (<code>cansado</code>) a la vez, ¡todo se empasta en un solo promedio! <b>😱 ¡Oh no!</b></p>
-        <p style="font-size:13.8px"><b>💡 Existe ESTO: Multi-Head Attention.</b> En vez de 1 atención de tamaño $D=512$, partimos en $H=8$ cabezas paralelas de $d_k = 512/8 = \mathbf{64}$ (mismo costo total, 8 pares de ojos especializados), concatenamos y mezclamos con $\mathbf{W}_O$:</p>
+        <div class="eyebrow">01 · Pieza 1 — Varios pares de ojos en paralelo</div>
+        <h2>¿Cómo mirar sujeto, verbo y adjetivo a la vez sin empastar todo?</h2>
+        <p style="font-size:13.8px">En <code>"El gato cansado durmió porque él tenía sueño"</code>, una sola capa de atención tiene una única fila de pesos que suma <code>1</code>: si intenta mirar al sujeto (<code>gato</code>), al verbo (<code>durmió</code>) y al adjetivo (<code>cansado</code>) al mismo tiempo, ¡todo se mezcla en un solo promedio borroso! <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:13.8px"><b>💡 La idea:</b> en vez de usar 1 bloque gigante de $D=512$ números, lo partimos en $H=8$ mini-bloques paralelos de $d_k = 512 / 8 = \mathbf{64}$ (mismo costo total, pero 8 especialistas mirando cosas distintas). Al final pegamos sus salidas y las mezclamos con $\mathbf{W}_O$. En los papers, a esto se lo llama <b>Multi-Head Attention</b>:</p>
 
         <div class="formula-stage" style="margin:8px 0;font-size:0.93em">
           $$\operatorname{MultiHead}(\mathbf{X}) \;=\; \operatorname{Concat}(\text{head}_1, \dots, \text{head}_H)\,\mathbf{W}_O$$
@@ -123,50 +123,70 @@
     </div>
   </section>
 
-  <!-- SLIDE 3: COMPRESIÓN DE KV-CACHE (MHA -> MQA -> GQA -> MLA) -->
-  <section class="slide" id="slide-3" data-title="Compresión de KV-Cache: MHA → MQA → GQA → MLA">
+  <!-- SLIDE 3: COMPRESIÓN DE KV-CACHE (MHA -> GQA -> MQA) -->
+  <section class="slide" id="slide-3" data-title="¿Por qué recordar palabras anteriores llena la GPU?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">02 · Primero el problema → comprimir el KV-Cache</div>
-        <h2>El cuello de botella del KV-Cache: <code>MQA</code>, <code>GQA</code> y <code>MLA</code></h2>
-        <p style="font-size:13.8px">Al generar token por token guardamos $\mathbf{K}$ y $\mathbf{V}$ previos en VRAM (<b>KV-Cache</b>) para no recalcularlos. Con $L=32, H=32, d_k=128$ a 2 bytes por número son $2\cdot 32\cdot 32\cdot 128\cdot 2 = \mathbf{512\text{ KB/token}}$: a $T=32\text{K}$ son <b>16 GB para 1 solo usuario</b> — ¡con 4 usuarios te quedás sin GPU! <b>😱 ¡Oh no!</b></p>
-
-        <div data-step="1" class="step-collapse">
-          <div style="font-size:11.5px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin:6px 0 4px">💡 Existen 3 salidas progresivas: compartir o comprimir K/V</div>
-          <table class="neat" style="font-size:12.5px;margin-top:4px">
-            <tr><th>Esquema</th><th>Cómo comparte K/V</th><th>Floats/token ($H=32, d_k=128$)</th></tr>
-            <tr><td><b>MHA</b></td><td>1 cabeza KV por cada Query ($G=H$)</td><td>$8.192$ ($1\times$)</td></tr>
-            <tr><td><b>GQA</b> (Llama 3)</td><td>$G$ grupos compartidos ($G=8$)</td><td>$2.048$ ($4\times$ menos)</td></tr>
-            <tr><td><b>MQA</b></td><td>1 sola cabeza KV para todas ($G=1$)</td><td>$256$ ($32\times$ menos)</td></tr>
-            <tr><td><b>MLA</b> (DeepSeek)</td><td>Latente comprimido $\mathbf{c}_t^{KV} \in \mathbb{R}^{d_c}$ + $\mathbf{k}_t^R$</td><td>$576$ (<b>$14.2\times$ menos!</b>)</td></tr>
-          </table>
-        </div>
+        <div class="eyebrow">02 · El cuello de botella de memoria al generar texto</div>
+        <h2>¿Cómo ahorrar memoria al guardar las claves y valores anteriores?</h2>
+        <p style="font-size:13.8px">Al generar palabra por palabra, guardamos en VRAM las $\mathbf{K}$ y $\mathbf{V}$ de todos los tokens previos para no recalcularlos cada vez (a esa memoria se la llama <b>KV-Cache</b>). Con $L=32$ capas, $H=32$ cabezas y $d_k=128$ a 2 bytes por número son $2 \cdot 32 \cdot 32 \cdot 128 \cdot 2 = \mathbf{512\text{ KB/token}}$: en una charla de $32\text{K}$ tokens son <b>16 GB para 1 solo usuario</b>. ¡Con 4 usuarios tu GPU explota! <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:13.8px"><b>💡 La idea:</b> ¿y si varias cabezas Query comparten la misma copia de $\mathbf{K}$ y $\mathbf{V}$? Por ejemplo, con $8$ Queries y $2$ pares KV, cada par atiende a $4$ Queries y ahorrás <b>$4\times$ de memoria</b>.</p>
       </div>
 
       <div data-step="1" class="step-collapse">
-        <div class="card" style="border-color:rgba(37,99,235,0.3)">
-          <h3 style="color:var(--c-x)">🧠 DeepSeek <code>MLA</code> (<i>Multi-Head Latent Attention</i>)</h3>
-          <p style="font-size:13.5px;color:var(--ink-2)">En lugar de guardar $\mathbf{K}$ y $\mathbf{V}$ completos, <code>MLA</code> proyecta $\mathbf{h}_t$ a un único vector latente diminuto $\mathbf{c}_t^{KV} = \mathbf{W}^{DKV}\mathbf{h}_t$ ($d_c = 512$) y reconstruye $\mathbf{K}, \mathbf{V}$ con $\mathbf{W}^{UK}, \mathbf{W}^{UV}$ — ¡y en inferencia absorbe $\mathbf{W}_Q^\top \mathbf{W}^{UK}$ directo en los pesos!</p>
-          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.9em">
-            $$\mathbf{c}_t^{KV} = \mathbf{W}^{DKV}\mathbf{h}_t, \qquad \mathbf{W}^{UK}\mathbf{R}_t \;\ne\; \mathbf{R}_t\mathbf{W}^{UK}$$
-          </div>
-          <p style="font-size:13px;color:var(--muted)"><b>Detalle sutil:</b> cuando rotamos $\mathbf{K}$ con una matriz $\mathbf{R}_t$ para inyectar la posición (Pieza 5 más adelante), $\mathbf{W}^{UK}$ y $\mathbf{R}_t$ <b>no conmutan</b> (Cap. 08!). Por eso <code>MLA</code> reserva un vectorcito aparte $\mathbf{k}_t^R$ de $d_h^R=64$ solo para la posición.</p>
+        <div style="font-size:11.5px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px">📖 En los papers se bautizan según cuántos grupos $G$ comparten K/V</div>
+        <table class="neat" style="font-size:12.8px">
+          <tr><th>Nombre</th><th>Cómo comparte K/V</th><th>Floats/token ($H=32, d_k=128$)</th></tr>
+          <tr><td><b><code>MHA</code></b> (original)</td><td>1 par KV por cada Query ($G=H=32$)</td><td>$8.192$ ($1\times$)</td></tr>
+          <tr><td><b><code>GQA</code></b> (Llama 3)</td><td>$G$ grupos compartidos ($G=8$)</td><td>$2.048$ (<b>$4\times$ menos</b>)</td></tr>
+          <tr><td><b><code>MQA</code></b> (extremo)</td><td>1 solo par KV para todas ($G=1$)</td><td>$256$ (<b>$32\times$ menos</b>)</td></tr>
+        </table>
+        <div class="aha-pill" style="margin-top:12px;font-size:13px">
+          <div class="tag">💡 El trade-off</div>
+          <code>MQA</code> ahorra $32\times$ pero pierde algo de calidad; <b><code>GQA</code></b> (<i>Grouped-Query Attention</i>) se queda con casi toda la calidad de <code>MHA</code> gastando $4\times$ a $8\times$ menos VRAM.
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 4: CONEXIONES RESIDUALES -->
-  <section class="slide" id="slide-4" data-title="Conexiones residuales: la autopista de gradientes">
+  <!-- SLIDE 4: MLA (DEEPSEEK) -->
+  <section class="slide" id="slide-4" data-title="¿Se puede comprimir la memoria en un solo vector?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">03 · Pieza 2 — Primero el problema → Residuales</div>
-        <h2><code>x = x + sublayer(x)</code>: la autopista $\mathbf{I} + \mathbf{J}_f(\mathbf{x})$</h2>
-        <p style="font-size:14px">Imaginá apilar 50 capas ($f_{50}(\dots f_1(\mathbf{x}))$) donde cada capa tiene derivada <code>0.8</code>. Por la regla de la cadena (Cap. 05), el gradiente que llega a la capa 1 se multiplica 50 veces: $0.8^{50} = \mathbf{0.000014}$ — ¡la señal desapareció! <b>😱 ¡Oh no!</b> Necesitamos un atajo para que el gradiente cruce las 50 capas sin achicarse.</p>
+        <div class="eyebrow">03 · Un paso más allá de compartir grupos</div>
+        <h2>¿Cómo comprimir toda la memoria previa sin perder calidad?</h2>
+        <p style="font-size:13.8px">Con <code>GQA</code> bajamos $4\times$ la memoria, pero si queremos contextos gigantes para cientos de usuarios, todavía ocupa demasiado. <b>😱 ¡Oh no!</b> ¿Podemos comprimir los $8.192$ números de $\mathbf{K}$ y $\mathbf{V}$ en un solo "archivo zip" chiquito?</p>
+        <p style="font-size:13.8px"><b>💡 La idea:</b> en vez de guardar $\mathbf{K}$ y $\mathbf{V}$ por separado, multiplicamos la entrada $\mathbf{h}_t$ por una matriz que la aplasta a un único vector compacto $\mathbf{c}_t^{KV}$ de apenas $512$ números. Al usarlo, dos matrices $\mathbf{W}^{UK}$ y $\mathbf{W}^{UV}$ lo descomprimen al vuelo — y en inferencia el producto $\mathbf{W}_Q^\top \mathbf{W}^{UK}$ se fusiona en una sola matriz! En DeepSeek a esto se lo llama <b><code>MLA</code></b> (<i>Multi-Head Latent Attention</i>).</p>
+        <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.9em">
+          $$\mathbf{c}_t^{KV} = \mathbf{W}^{DKV}\mathbf{h}_t \quad\text{(solo } 512 \text{ floats en VRAM!)}$$
+        </div>
+      </div>
+
+      <div data-step="1" class="step-collapse">
+        <div class="card" style="border-color:rgba(37,99,235,0.3)">
+          <h3 style="color:var(--c-x)">📦 Resultado: $14.2\times$ menos KV-Cache que <code>MHA</code></h3>
+          <p style="font-size:13.5px;color:var(--ink-2)">En lugar de $8.192$ floats por token, <code>MLA</code> guarda solo $512 + 64 = \mathbf{576}$ floats por token, manteniendo la riqueza de todas las cabezas.</p>
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.9em">
+            $$\mathbf{W}^{UK}\mathbf{R}_t \;\ne\; \mathbf{R}_t\mathbf{W}^{UK}$$
+          </div>
+          <p style="font-size:13px;color:var(--muted)"><b>¿Por qué esos $+64$ extras?</b> Porque al rotar $\mathbf{K}$ con una matriz de posición $\mathbf{R}_t$ (que veremos enseguida), las matrices $\mathbf{W}^{UK}$ y $\mathbf{R}_t$ <b>no conmutan</b> (Cap. 08!). Por eso <code>MLA</code> guarda un mini-vector aparte $\mathbf{k}_t^R$ de $64$ números solo para la posición.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: CONEXIONES RESIDUALES -->
+  <section class="slide" id="slide-5" data-title="¿Por qué los gradientes mueren al apilar 50 capas?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Pieza 2 — El atajo para redes profundas</div>
+        <h2>¿Cómo cruzar 50 capas sin que el gradiente se apague?</h2>
+        <p style="font-size:14px">Imaginá apilar 50 capas ($f_{50}(\dots f_1(\mathbf{x}))$) donde cada capa tiene sensibilidad <code>0.8</code>. Por la regla de la cadena (Cap. 05, como una cadena de 50 cambios de moneda), el gradiente que llega a la capa 1 se multiplica 50 veces: $0.8^{50} = \mathbf{0.000014}$ — ¡la señal desapareció! <b>😱 ¡Oh no!</b> Necesitamos un atajo para que el gradiente cruce las 50 capas sin achicarse.</p>
 
         <div data-step="1" class="step-collapse">
-          <div style="font-size:11.5px;font-weight:800;color:var(--c-y);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 4px">💡 Existe ESTO: la conexión residual (ResNet, 2015)</div>
-          <div class="formula-stage" style="margin:6px 0;font-size:0.95em">
+          <div style="font-size:11.5px;font-weight:800;color:var(--c-y);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 4px">💡 La idea: sumar la entrada intacta a la salida → conexión residual</div>
+          <p style="font-size:13.5px">En vez de reemplazar $\mathbf{x}$ por $f(\mathbf{x})$, calculamos <code>x_out = x + f(x)</code>. En los papers (ResNet, 2015) a esto se lo llama <b>conexión residual</b> (<i>residual connection</i>):</p>
+          <div class="formula-stage" style="margin:6px 0;font-size:0.93em">
             $$\mathbf{x}_{\text{out}} = \mathbf{x} + f(\mathbf{x}) \;\implies\; \frac{\partial \mathbf{x}_{\text{out}}}{\partial \mathbf{x}} = \mathbf{I} + \frac{\partial f(\mathbf{x})}{\partial \mathbf{x}} \quad\text{(en 1D: } 1 + f'(x)\text{)}$$
           </div>
         </div>
@@ -176,24 +196,24 @@
         <div class="card" style="border-color:rgba(5,150,105,0.35)">
           <h3 style="color:var(--c-y)">🛣️ La autopista de la identidad $\mathbf{I}$</h3>
           <p style="font-size:14px;color:var(--ink-2)">Incluso si $f'(x) \approx 0$ al arrancar, el término <code>+ 1</code> (la matriz identidad $\mathbf{I}$ del Cap. 08) deja pasar el gradiente con factor $1^{50} = \mathbf{1.0}$ intacto desde la capa 50 hasta la capa 1!</p>
-          <p style="font-size:14px;color:var(--ink-2)">Cada bloque solo aprende el <b>ajuste fino ($\Delta \mathbf{x}$)</b> que suma al <i>residual stream</i>.</p>
+          <p style="font-size:14px;color:var(--ink-2)">Cada bloque solo aprende el <b>ajuste fino ($\Delta \mathbf{x}$)</b> que suma encima de la señal original.</p>
         </div>
 
         <div data-step="2" class="step-collapse llm-pill" style="margin-top:12px">
-          <div class="tag">🧠 Pensalo como un bus compartido</div>
-          El <b>residual stream</b> es una cinta transportadora que atraviesa las $L$ capas: cada cabeza de atención y cada MLP <i>lee</i> de la cinta y <i>escribe</i> (suma) nueva información encima.
+          <div class="tag">🧠 Pensalo como una cinta transportadora</div>
+          A esta vía principal se la llama <b>residual stream</b>: atraviesa las $L$ capas de punta a punta; cada cabeza de atención y cada MLP <i>lee</i> de la cinta y <i>escribe</i> (suma) nueva información encima.
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 5: LAYERNORM Y RMSNORM -->
-  <section class="slide" id="slide-5" data-title="LayerNorm y RMSNorm: escala sana">
+  <!-- SLIDE 6: LAYERNORM Y RMSNORM -->
+  <section class="slide" id="slide-6" data-title="¿Qué pasa cuando sumás 80 bloques seguidos?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">04 · Pieza 3 — Primero el problema → Normalización</div>
-        <h2><code>LayerNorm</code> (Cap. 16) y <code>RMSNorm</code> (Cap. 06)</h2>
-        <p style="font-size:13.5px">Si sumás 80 bloques residuales <code>x = x + f(x)</code>, las coordenadas crecen de <code>~1</code> a <code>~500</code>: los productos punto explotan y el <code>softmax</code> vuelve a saturarse! <b>😱 ¡Oh no!</b> Necesitamos reescalar cada vector a magnitud $\sim 1$. <b>💡 Existe ESTO:</b> <code>LayerNorm</code> (resta $\mu$ y divide por $\sigma$) y <b><code>RMSNorm</code></b> (divide directo por $\operatorname{RMS}(\mathbf{x})$):</p>
+        <div class="eyebrow">05 · Pieza 3 — Mantener los números en escala sana</div>
+        <h2>¿Cómo evitar que los números exploten al sumar 80 bloques?</h2>
+        <p style="font-size:13.5px">Si sumás 80 bloques residuales <code>x = x + f(x)</code>, las coordenadas crecen de <code>~1</code> a <code>~500</code>: los productos punto explotan y el <code>softmax</code> vuelve a saturarse! <b>😱 ¡Oh no!</b> Necesitamos reescalar cada vector a tamaño $\sim 1$. <b>💡 La idea:</b> dividir el vector por su tamaño cuadrático medio ($\operatorname{RMS}$ del Cap. 06) y multiplicar por una escala aprendible $\boldsymbol{\gamma}$. En los papers, restando la media se llama <b><code>LayerNorm</code></b> (Cap. 16), y sin restar media se llama <b><code>RMSNorm</code></b>:</p>
 
         <div class="card" style="padding:7px 12px;margin:6px 0;background:var(--surface-tint);font-size:12.8px">
           <b>🔢 Ejemplo chiquito:</b> $\mathbf{x} = [3, 4] \implies \operatorname{RMS} = \sqrt{(9+16)/2} = \mathbf{3.54} \implies \mathbf{x}/\operatorname{RMS} = [\mathbf{0.85}, \mathbf{1.13}]$!
@@ -223,45 +243,62 @@
     </div>
   </section>
 
-  <!-- SLIDE 6: TAXONOMÍA DE NORMALIZACIONES Y PRE-LN VS POST-LN -->
-  <section class="slide" id="slide-6" data-title="Taxonomía de Normalizaciones y Pre-LN vs. Post-LN">
+  <!-- SLIDE 7: SOBRE QUÉ EJE NORMALIZAR -->
+  <section class="slide" id="slide-7" data-title="¿Promediar entre ejemplos o dentro de cada palabra?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">05 · Por qué importa DÓNDE y SOBRE QUÉ eje normalizás</div>
-        <h2><code>BatchNorm</code> vs. <code>LayerNorm</code> vs. <code>RMSNorm</code></h2>
-        <table class="neat" style="font-size:12.5px;margin-top:8px">
+        <div class="eyebrow">06 · Sobre qué eje conviene normalizar</div>
+        <h2>¿Por qué no promediar entre ejemplos del batch?</h2>
+        <p style="font-size:14px">En redes de visión clásicas es común promediar cada canal a través de todos los ejemplos del batch (en los papers se llama <b><code>BatchNorm</code></b>). Pero en texto, las frases tienen largos distintos y al chatear con un usuario tenés <code>batch = 1</code>: ¡no hay otros ejemplos con los cuales promediar! <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:14px"><b>💡 La solución:</b> promediar <b>dentro de cada token individual</b>, a lo largo de sus $D$ features. Así cada palabra se normaliza sola, sin depender del resto del batch ni espiar tokens futuros.</p>
+      </div>
+
+      <div>
+        <table class="neat" style="font-size:13px;margin-top:8px">
           <tr><th>Norma</th><th>Eje que promedia</th><th>¿Sirve en LLMs?</th></tr>
           <tr><td><b><code>BatchNorm</code></b></td><td>A través del <b>batch $B$</b> (por canal)</td><td>❌ Falla con largos variables, <code>B=1</code> en inferencia y filtra info del batch!</td></tr>
           <tr><td><b><code>LayerNorm</code></b></td><td>Sobre las <b>$D$ features</b> de cada token</td><td>✅ Independiente del batch y causal ($\mu, \sigma$ por token).</td></tr>
           <tr><td><b><code>RMSNorm</code></b></td><td>Sobre las <b>$D$ features</b> sin restar $\mu$</td><td>✅ Estándar actual (~15% más rápida que <code>LayerNorm</code>).</td></tr>
         </table>
       </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: DÓNDE PONER LA NORMALIZACIÓN (POST-LN VS PRE-LN) -->
+  <section class="slide" id="slide-8" data-title="¿Normalizar antes o después de la suma residual?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Un detalle de orden que cambia todo</div>
+        <h2>¿Conviene normalizar antes o después de la suma residual?</h2>
+        <p style="font-size:14px">El Transformer original de 2017 ponía la normalización <b>afuera</b> de la suma: <code>Norm(x + f(x))</code>. Parece inofensivo, pero ese detalle bloquea la autopista de gradientes: en redes de 24+ capas, las derivadas de <code>Norm</code> se multiplican 24 veces sobre el camino principal y vuelven a ahogar las capas tempranas! <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:14px"><b>💡 La solución:</b> mover <code>Norm</code> <b>adentro</b> de la rama lateral: <code>x + f(Norm(x))</code>. En los papers se bautizan <b>Post-LN</b> (el orden viejo) y <b>Pre-LN</b> (el estándar moderno).</p>
+      </div>
 
       <div>
-        <div class="pill-grid" style="grid-template-columns:1fr;gap:10px">
-          <div class="pill-card" style="padding:12px 14px;border-left:4px solid var(--c-e)">
-            <h4>😱 El problema de Post-LN (2017): $\operatorname{Norm}(\mathbf{x} + f(\mathbf{x}))$</h4>
-            <p style="font-size:13.5px">La normalización queda atravesada <b>encima</b> de la suma residual. En redes de 24+ capas, las derivadas de $\operatorname{Norm}$ se multiplican en el camino principal y vuelven a ahogar los gradientes de las capas tempranas!</p>
+        <div class="pill-grid" style="grid-template-columns:1fr;gap:12px">
+          <div class="pill-card" style="padding:14px 16px;border-left:4px solid var(--c-e)">
+            <h4>❌ Post-LN (2017): $\operatorname{Norm}(\mathbf{x} + f(\mathbf{x}))$</h4>
+            <p style="font-size:13.5px">Pone un lomo de burro en plena autopista $\mathbf{I}$: exige <i>warmup</i> delicado y en redes muy profundas puede colapsar al entrenar.</p>
           </div>
-          <div data-step="1" class="step-collapse pill-card" style="padding:12px 14px;border-left:4px solid var(--c-y)">
-            <h4>💡 Solución: Pre-LN (estándar moderno): $\mathbf{x} + f(\operatorname{Norm}(\mathbf{x}))$</h4>
-            <p style="font-size:13.5px">Normaliza <b>antes</b> de entrar a Atención o MLP, dejando la autopista $\mathbf{I}$ 100% despejada de principio a fin. ¡Permite entrenar decenas o cientos de bloques sin colapsar!</p>
+          <div data-step="1" class="step-collapse pill-card" style="padding:14px 16px;border-left:4px solid var(--c-y)">
+            <h4>✅ Pre-LN (estándar moderno): $\mathbf{x} + f(\operatorname{Norm}(\mathbf{x}))$</h4>
+            <p style="font-size:13.5px">Normaliza <b>antes</b> de entrar a Atención o MLP, dejando la autopista $\mathbf{I}$ 100% despejada de punta a punta. ¡Permite apilar decenas o cientos de bloques sin colapsar!</p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 7: MLP / SWIGLU -->
-  <section class="slide" id="slide-7" data-title="MLP / SwiGLU: donde piensa cada token">
+  <!-- SLIDE 9: MLP / SWIGLU -->
+  <section class="slide" id="slide-9" data-title="¿Dónde piensa y recuerda hechos cada palabra?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">06 · Pieza 4 — Primero el problema → MLP <code>SwiGLU</code></div>
-        <h2>Atención comunica. El MLP piensa (y recuerda hechos).</h2>
-        <p style="font-size:14px">Atención solo hace promedios ponderados de $\mathbf{V}$ (¡una operación lineal!). Si apilás solo capas de atención, la red mezcla tokens pero <b>no puede transformar rasgos de forma no lineal ni guardar hechos</b>. <b>😱 ¡Oh no!</b></p>
-        <p style="font-size:14px"><b>💡 Existe ESTO:</b> tras cada Atención, un <b>MLP <code>SwiGLU</code></b> procesa cada token por separado: expande a $d_{\text{ff}} \approx \frac{8}{3}D$, usa una rama como <b>válvula</b> ($\operatorname{SiLU}(\mathbf{x}\mathbf{W}_1)$: <code>0</code> apaga, <code>&gt;0</code> deja pasar) multiplicando por $\odot$ a la rama de valor $\mathbf{x}\mathbf{W}_3$, y vuelve a $D$:</p>
+        <div class="eyebrow">08 · Pieza 4 — Transformar cada token con una válvula</div>
+        <h2>Atención mezcla palabras; ¿dónde piensa cada una?</h2>
+        <p style="font-size:13.8px">Atención solo hace promedios ponderados de $\mathbf{V}$ (¡una operación lineal!). Si apilás solo capas de atención, la red mezcla tokens pero <b>no puede transformar rasgos de forma no lineal ni guardar hechos</b>. <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:13.8px"><b>💡 La idea:</b> después de cada Atención, un MLP procesa cada token por separado: expande a $d_{\text{ff}} \approx \frac{8}{3}D$ y usa dos ramas paralelas — una actúa como <b>válvula</b> ($\operatorname{SiLU}(\mathbf{x}\mathbf{W}_1)$: si da <code>0</code> apaga la señal <code>5.0</code>, si da <code>1</code> la deja pasar) multiplicando elemento a elemento ($\odot$) a la rama de valor $\mathbf{x}\mathbf{W}_3$, y luego baja a $D$. En los papers se lo llama <b><code>SwiGLU</code></b>:</p>
 
-        <div class="formula-stage" style="margin:10px 0">
+        <div class="formula-stage" style="margin:8px 0">
           $$\operatorname{SwiGLU}(\mathbf{x}) \;=\; \Big(\operatorname{SiLU}(\mathbf{x}\mathbf{W}_1) \;\odot\; \mathbf{x}\mathbf{W}_3\Big)\, \mathbf{W}_2$$
         </div>
       </div>
@@ -285,11 +322,11 @@
     </div>
   </section>
 
-  <!-- SLIDE 8: EL PROBLEMA DEL ORDEN Y ROPE -->
-  <section class="slide" id="slide-8" data-title="Posiciones y RoPE: por qué Atención no sabe el orden">
+  <!-- SLIDE 10: EL PROBLEMA DEL ORDEN Y ROPE -->
+  <section class="slide" id="slide-10" data-title="¿Por qué Atención no distingue el orden de las palabras?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">07 · Pieza 5 — Primero el problema → <code>RoPE</code></div>
+        <div class="eyebrow">09 · Pieza 5 — Inyectar el orden con rotaciones</div>
         <h2>Sin posiciones, Atención es una bolsa desordenada</h2>
         <p>Compará estas dos frases:</p>
         <div class="card" style="padding:12px 16px;margin:10px 0;font-family:var(--mono);font-size:14px">
@@ -300,14 +337,14 @@
 
         <div data-step="2" class="step-collapse llm-pill" style="margin-top:10px;font-size:13px">
           <div class="tag">⚠️ Símbolo sobrecargado $\theta$</div>
-          En el Cap. 01 $\theta$ era el paquete de pesos; desde el Cap. 07 también nombra <b>ángulos</b> de rotación (aquí $\theta_j$ es la frecuencia de giro por par de coordenadas).
+          En el Cap. 01 $\theta$ era el paquete de pesos; desde el Cap. 07 también nombra <b>ángulos</b> de rotación (aquí $\theta$ es el paso de giro por posición).
         </div>
       </div>
 
       <div data-step="1" class="step-collapse">
         <div class="card" style="border-color:rgba(37,99,235,0.3)">
-          <h3 style="color:var(--c-x)">💡 Existe ESTO: <code>RoPE</code> (<i>Rotary Position Embeddings</i>)</h3>
-          <p style="font-size:13.8px;color:var(--ink-2)"><b>RoPE</b> toma cada par de coordenadas de $\mathbf{q}$ y $\mathbf{k}$ y lo rota un ángulo $t\theta$ con una matriz ortogonal $\mathbf{R}_t$ (Cap. 08, donde $\mathbf{R}_t^\top = \mathbf{R}_{-t}$):</p>
+          <h3 style="color:var(--c-x)">💡 La idea: girar cada vector como agujas de reloj → <code>RoPE</code></h3>
+          <p style="font-size:13.8px;color:var(--ink-2)">Tomamos cada par de coordenadas de $\mathbf{q}$ y $\mathbf{k}$ y lo rotamos un ángulo $t\theta$ con una matriz ortogonal $\mathbf{R}_t$ (Cap. 08, donde $\mathbf{R}_t^\top = \mathbf{R}_{-t}$). En los papers esto se llama <b><code>RoPE</code></b> (<i>Rotary Position Embeddings</i>):</p>
           <div class="formula-stage" style="padding:10px 12px;margin:8px 0;font-size:0.93em">
             $$(\mathbf{R}_t \mathbf{q})^\top (\mathbf{R}_s \mathbf{k}) \;=\; \mathbf{q}^\top \mathbf{R}_t^\top \mathbf{R}_s \mathbf{k} \;=\; \mathbf{q}^\top \mathbf{R}_{s - t}\, \mathbf{k}$$
           </div>
@@ -317,11 +354,11 @@
     </div>
   </section>
 
-  <!-- SLIDE 9: INTERACTIVO LABORATORIO ROPE -->
-  <section class="slide" id="slide-9" data-title="Laboratorio: rotaciones RoPE y distancia relativa">
+  <!-- SLIDE 11: INTERACTIVO LABORATORIO ROPE -->
+  <section class="slide" id="slide-11" data-title="Laboratorio: rotaciones RoPE y distancia relativa">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · Probalo en vivo</div>
+        <div class="eyebrow">10 · Probalo en vivo</div>
         <h2>Rotar $\mathbf{Q}$ y $\mathbf{K}$ codifica la distancia relativa</h2>
         <p>Mové la posición del Query (<span class="c-x">$t$</span>) y de la Key (<span class="c-w">$s$</span>). Después apretá <b>"Desplazar ambos +3"</b> y mirá qué pasa con el producto punto:</p>
 
@@ -359,21 +396,42 @@
     </div>
   </section>
 
-  <!-- SLIDE 10: ROPE MULTI-FRECUENCIA Y FASE MODULAR FLOAT64 -->
-  <section class="slide" id="slide-10" data-title="RoPE Multi-Frecuencia y Fase Modular float64">
+  <!-- SLIDE 12: ROPE MULTI-FRECUENCIA -->
+  <section class="slide" id="slide-12" data-title="¿Qué pasa si el reloj da toda la vuelta y se repite?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">09 · Dos problemas prácticos → Relojes + <code>float64</code></div>
-        <h2><code>RoPE</code> con $d_k/2$ relojes y fase modular <code>float64</code></h2>
-        <p style="font-size:13.8px"><b>😱 Problema 1:</b> con un solo reloj de $18^\circ$, el token <code>0</code> y el token <code>20</code> caen en el mismo ángulo ($360^\circ = 0^\circ$)! <b>💡 Solución:</b> partimos cada cabeza en $d_k/2$ pares 2D con velocidades distintas $\omega_j = 10000^{-2j/d_k}$ (como segundero, minutero y aguja de horas).</p>
+        <div class="eyebrow">11 · Un solo reloj no alcanza</div>
+        <h2>¿Cómo evitar que la posición 0 y la 20 parezcan iguales?</h2>
+        <p style="font-size:14px">Con un solo reloj de $18^\circ$ por paso, al llegar al token <code>20</code> diste la vuelta entera ($20 \times 18^\circ = 360^\circ = 0^\circ$): ¡el token <code>0</code> y el token <code>20</code> caen en el mismo ángulo! <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:14px"><b>💡 La idea:</b> usar varios relojes a distintas velocidades — como un reloj con <b>segundero, minutero y aguja de horas</b>. Partimos los $d_k$ números de cada cabeza en $d_k/2$ pares 2D, cada uno con su propia frecuencia $\omega_j$:</p>
+
+        <div class="formula-stage" style="margin:10px 0;font-size:0.95em">
+          $$\omega_j = 10000^{-2j/d_k}, \qquad j = 0, 1, \dots, \tfrac{d_k}{2}-1$$
+        </div>
+      </div>
+
+      <div data-step="1" class="step-collapse">
+        <div class="card" style="border-color:rgba(37,99,235,0.3)">
+          <h3 style="color:var(--c-x)">⏱️ Relojes rápidos y lentos en paralelo</h3>
+          <p style="font-size:13.8px;color:var(--ink-2)">• Los primeros pares ($j=0, 1$) giran <b>rápido</b> ($\omega_0 = 1$ rad/token): distinguen con precisión palabras pegadas.</p>
+          <p style="font-size:13.8px;color:var(--ink-2)">• Los últimos pares ($j \approx d_k/2$) giran <b>lentísimo</b> ($\omega \approx 1/10000$): distinguen posiciones a miles de tokens de distancia sin repetir la vuelta.</p>
+          <p style="font-size:13.2px;color:var(--muted);margin-top:8px">Juntos forman una huella digital única para cada distancia $(t - s)$ en contextos larguísimos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: FASE MODULAR FLOAT64 -->
+  <section class="slide" id="slide-13" data-title="¿Por qué fallan los ángulos con millones de tokens?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">12 · Precisión numérica en contextos gigantes</div>
+        <h2>¿Cómo evitar que el reloj pierda precisión a millones de bytes?</h2>
+        <p style="font-size:13.8px">En un libro largo ($t = 5.000.000$ de bytes), multiplicar <code>t * omega</code> en <code>float32</code> pierde decimales de mantisa (Cap. 15) antes de llamar a <code>cos</code> y <code>sin</code>: produce hasta <b><code>0.052</code> de error en el coseno</b> con <code>head_dim = 64</code> (y hasta <b><code>0.103</code></b> con <code>head_dim = 128</code>)! <b>😱 ¡Oh no!</b></p>
+        <p style="font-size:13.8px"><b>💡 La solución en nuestra red (<code>red/</code>):</b> calcular el ángulo en <code>float64</code> y quedarse solo con el resto de una vuelta (<b>fase modular</b> $\bmod\, 2\pi$) antes de calcular <code>cos</code> y <code>sin</code>:</p>
 
         <div class="formula-stage" style="margin:8px 0;font-size:0.93em">
-          $$\omega_j = 10000^{-2j/d_k}, \qquad \alpha_{t,j} = (t \cdot \omega_j) \bmod 2\pi \quad\text{(en }\texttt{float64}\text{)}$$
-        </div>
-
-        <div data-step="1" class="step-collapse aha-pill" style="font-size:13.2px">
-          <div class="tag">😱 Problema 2 → Solución en nuestra red (Cap. 15)</div>
-          A $t = 5.000.000$ de bytes, calcular <code>t * omega</code> en <code>float32</code> pierde decimales de mantisa y produce hasta <b><code>0.052</code> de error en el coseno</b> con <code>head_dim = 64</code> (y hasta <b><code>0.103</code></b> con <code>head_dim = 128</code>)! En <code>red/</code> envolvemos primero el ángulo módulo $2\pi$ en <code>torch.float64</code> antes de evaluar <code>cos</code> y <code>sin</code>.
+          $$\alpha_{t,j} = (t \cdot \omega_j) \bmod 2\pi \quad\text{(en }\texttt{float64}\text{)}$$
         </div>
       </div>
 
@@ -391,11 +449,11 @@ sin = torch.sin(angles).to(dtype)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 11: ANATOMÍA DEL BLOQUE TRANSFORMER -->
-  <section class="slide" id="slide-11" data-title="Anatomía de un bloque Transformer moderno">
+  <!-- SLIDE 14: ANATOMÍA DEL BLOQUE TRANSFORMER -->
+  <section class="slide" id="slide-14" data-title="Anatomía de un bloque Transformer moderno">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">10 · El plano completo</div>
+        <div class="eyebrow">13 · El plano completo</div>
         <h2>Un LLM es este bloque repetido $L$ veces</h2>
         <p>GPT, Llama 3, DeepSeek y nuestra red comparten este esqueleto Pre-LN (con distintas combinaciones de $L$ capas, $D$ dimensiones, $H$ cabezas y compresión <code>GQA</code>/<code>MLA</code>):</p>
         <div class="card" style="margin-top:14px;font-size:14.5px">
@@ -425,11 +483,11 @@ sin = torch.sin(angles).to(dtype)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 12: EL BLOQUE COMPLETO EN 15 LÍNEAS DE PYTORCH -->
-  <section class="slide" id="slide-12" data-title="El bloque Transformer en 15 líneas de PyTorch">
+  <!-- SLIDE 15: EL BLOQUE COMPLETO EN 15 LÍNEAS DE PYTORCH -->
+  <section class="slide" id="slide-15" data-title="El bloque Transformer en 15 líneas de PyTorch">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">11 · Código real</div>
+        <div class="eyebrow">14 · Código real</div>
         <h2>Todo el Transformer en 15 líneas</h2>
         <p>Pasá el mouse por las tarjetas para ver dónde vive cada pieza en PyTorch:</p>
         <div class="sym-grid" style="grid-template-columns:1fr 1fr">
@@ -446,11 +504,11 @@ sin = torch.sin(angles).to(dtype)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 23">
+  <!-- SLIDE 16: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-16" data-title="Resumen y puente al Capítulo 23">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">12 · Resumen del Capítulo 22</div>
+        <div class="eyebrow">15 · Resumen del Capítulo 22</div>
         <h2>¡Felicitaciones! Ya conocés un Transformer entero</h2>
         <p style="color:#cbd5e1;font-size:15.5px">Desde el primer modelo de 2 perillas del Cap. 01 llegaste hasta la arquitectura completa de un LLM moderno. En el próximo capítulo vemos cómo entrenarlo y alinearlo a escala (leyes de escala, precisión mixta, memoria GPU y post-entrenamiento).</p>
 

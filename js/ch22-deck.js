@@ -172,8 +172,8 @@
 
   document.addEventListener("aim:ready", () => {
     linkSymbols("#slide-2");
-    linkSymbols("#slide-5");
-    linkSymbols("#slide-12");
+    linkSymbols("#slide-6");
+    linkSymbols("#slide-15");
     initSlide9();
   });
 })();

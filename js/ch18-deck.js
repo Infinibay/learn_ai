@@ -138,7 +138,7 @@
 
   document.addEventListener("aim:ready", () => {
     linkSymbols("#slide-4");
-    linkSymbols("#slide-8");
+    linkSymbols("#slide-10");
     initSlide3();
     initSlide5();
     initSlide8();

@@ -114,7 +114,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 13</span>
+    <span class="slide-counter" id="slide-counter">01 / 14</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -209,19 +209,19 @@ bpe.encode("desafortunadamente")
   </section>
 
   <!-- SLIDE 4: BPE PASO A PASO Y FRAGILIDAD EN BORDES -->
-  <section class="slide" id="slide-4" data-title="BPE paso a paso y fragilidad en bordes">
+  <section class="slide" id="slide-4" data-title="¿Cómo elegir 50.000 piezas sin hacerlo a mano?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">02 · El problema: ¿cómo elegir 50.000 subwords?</div>
-        <h2>BPE: fusión voraz (<i>greedy</i>) par por par</h2>
-        <p style="font-size:14px">Nadie escribe a mano un diccionario de 50.000 pedazos para cada idioma. Necesitamos un algoritmo automático que descubra los pedazos frecuentes. <b>BPE</b> arranca con el alfabeto base $V_0$ y fusiona siempre el par adyacente más repetido $(a^\star, b^\star) = \arg\max_{(a,b)} f(a,b)$:</p>
+        <h2>¿Cómo construye BPE sus 50.000 piezas sin hacerlo a mano?</h2>
+        <p style="font-size:14px">Nadie escribe a mano un diccionario de 50.000 pedazos para cada idioma. Arrancamos con el alfabeto base $V_0$ y juntamos siempre el par vecino más repetido:</p>
 
         <div class="bpe-step"><span>Paso 0: <code>c a s a · c a s i t a · c a s e r o</code></span><span class="bpe-badge">base $V_0$</span></div>
         <div class="bpe-step"><span>Paso 1: par <code>("c","a")</code> aparece 3× → <code><b>ca</b> s a · <b>ca</b> s i t a · <b>ca</b> s e r o</code></span><span class="bpe-badge">merge #1</span></div>
         <div class="bpe-step"><span>Paso 2: par <code>("ca","s")</code> aparece 3× → <code><b>cas</b> a · <b>cas</b> i t a · <b>cas</b> e r o</code></span><span class="bpe-badge">merge #2</span></div>
         <div class="bpe-step"><span>Paso 3: par <code>("t","a")</code>, etc. hasta llegar al $V$ elegido</span><span class="bpe-badge">merge #$k$</span></div>
 
-        <p style="font-size:13.2px;color:var(--muted);margin-top:6px">Con <b>byte-level BPE</b> ($V_0 = 256$), todo carácter raro se descompone en bytes válidos: jamás aparece <code>&lt;UNK&gt;</code>.</p>
+        <p style="font-size:13.2px;color:var(--muted);margin-top:6px">En los papers, a esta regla de elegir siempre el par más frecuente $(a^\star, b^\star) = \arg\max_{(a,b)} f(a,b)$ se la llama <b>fusión voraz (<i>greedy</i>)</b>. Con <b>byte-level BPE</b> ($V_0 = 256$), jamás aparece <code>&lt;UNK&gt;</code>.</p>
       </div>
 
       <div>
@@ -287,15 +287,16 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
   </section>
 
   <!-- SLIDE 6: CODIFICACIÓN DE FUENTE, FERTILIDAD Y BPB -->
-  <section class="slide" id="slide-6" data-title="Codificación de fuente: |V|, T y fertilidad φ">
+  <section class="slide" id="slide-6" data-title="¿Cómo comparar dos modelos con distinto vocabulario?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">04 · El problema: ¿cuál modelo ganó de verdad?</div>
-        <h2>Fertilidad $\phi$ y conexión directa con el BPB</h2>
+        <h2>¿Cuál modelo comprimió mejor el texto de verdad?</h2>
         <p style="font-size:14px">Modelo A (BPE) tiene loss <b><code>3.0 bits/token</code></b>. Modelo B (bytes) tiene <b><code>1.0 bit/byte</code></b>. ¿Ganó B? ¡Esperá! En <code>1000 bytes</code>, A usa solo <code>280 tokens</code>: gasta <code>280 × 3.0 = 840 bits</code> = <b><code>0.84 bits/byte</code></b>. ¡Ganó A! La loss por token engaña si no la multiplicás por cuántos tokens genera por byte.</p>
 
         <div data-step="1">
-          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.94em">
+          <p style="font-size:13.4px;margin:4px 0">En los papers, a esa relación tokens/byte se la llama <b>fertilidad</b> y se escribe $\phi_{\text{tok/byte}}$:</p>
+          <div class="formula-stage" style="margin:6px 0;padding:8px 12px;font-size:0.94em">
             $$\phi_{\text{tok/byte}} \;=\; \frac{T_{\text{tok}}}{T_{\text{bytes}}}, \qquad \text{BPB} \;=\; \frac{\mathcal{L}}{\ln 2}\cdot \phi_{\text{tok/byte}} \;=\; H_{\text{bits}}\cdot \phi_{\text{tok/byte}}$$
           </div>
 
@@ -351,7 +352,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
   </section>
 
   <!-- SLIDE 8: DE BOW / TF-IDF A WORD2VEC Y CONTEXTUALES -->
-  <section class="slide" id="slide-8" data-title="De BoW / TF-IDF a Word2Vec y contextuales">
+  <section class="slide" id="slide-8" data-title="Tres generaciones para representar palabras">
     <div class="slide-inner">
       <div class="eyebrow">06 · Cómo se resolvió en 3 generaciones</div>
       <h2>De contar palabras a aprender geometría del significado</h2>
@@ -383,12 +384,12 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
   </section>
 
   <!-- SLIDE 9: LA TABLA DE EMBEDDINGS NO ES MAGIA -->
-  <section class="slide" id="slide-9" data-title="nn.Embedding: es literalmente tabla[id]">
+  <section class="slide" id="slide-9" data-title="¿Cómo se convierte un ID en su vector de coordenadas?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">07 · La capa Embedding</div>
-        <h2><code>nn.Embedding</code> es literalmente <code>tabla[id]</code></h2>
-        <p style="font-size:14.2px">No hay ninguna fórmula misteriosa: es una matriz $\mathbf{E} \in \mathbb{R}^{V \times D}$ donde indexás la fila de cada ID. Ej. con 3 tokens y $D=2$: si $\mathbf{E} = [[0.1, 0.2],\, [0.8, -0.3],\, [-0.5, 0.4]]$, pedir el ID <code>1</code> devuelve la fila 1: <code>[0.8, -0.3]</code> (idéntico a <code>[0, 1, 0] @ E</code>):</p>
+        <div class="eyebrow">07 · La tabla de coordenadas</div>
+        <h2>Buscar un embedding es literalmente <code>tabla[id]</code></h2>
+        <p style="font-size:14.2px">No hay ninguna fórmula misteriosa: es una matriz $\mathbf{E} \in \mathbb{R}^{V \times D}$ donde indexás la fila de cada ID. Ej. con 3 tokens y $D=2$: si $\mathbf{E} = [[0.1, 0.2],\, [0.8, -0.3],\, [-0.5, 0.4]]$, pedir el ID <code>1</code> devuelve la fila 1: <code>[0.8, -0.3]</code> (idéntico a <code>[0, 1, 0] @ E</code>). En PyTorch esta tabla se llama <code>nn.Embedding</code>:</p>
 
         <div class="formula-stage" style="margin:10px 0;padding:10px 14px">
           $$\mathbf{x}_t \;=\; \mathbf{E}[\,\text{id}_t\,] \;=\; \mathbf{e}_{\text{id}_t}^\top \mathbf{E} \;\in\; \mathbb{R}^{D}$$
@@ -433,18 +434,22 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 11: SEGMENTACIÓN PURE-BYTE POR DFA EN O(LOG L_c) -->
-  <section class="slide" id="slide-11" data-title="Frontera: Segmentación Pure-Byte por DFA en O(log L)">
+  <!-- SLIDE 11: SEGMENTACIÓN PURE-BYTE EN PARALELO -->
+  <section class="slide" id="slide-11" data-title="¿Cómo agrupar bytes en palabras en paralelo?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">09 · El problema: comprimir bytes SIN BPE y en paralelo</div>
-        <h2>Agrupar bytes en palabras en $O(\log L_c)$</h2>
-        <p style="font-size:13.8px">En pure-byte ($V=257$), <code>"el gato "</code> ocupa 8 pasos (~4× más largo que BPE). Queremos agruparlo en <code>["el", "gato"]</code> <b>sin diccionario BPE</b> — pero un <code>for</code> byte a byte frena a la GPU! Necesitamos detectar bordes de palabra <b>en paralelo</b>.</p>
+        <h2>¿Cómo detectar bordes de palabra sin frenar a la GPU?</h2>
+        <p style="font-size:14px">En pure-byte ($V=257$), <code>"el gato "</code> ocupa 8 pasos (~4× más largo que BPE). Queremos agruparlo en <code>["el", "gato"]</code> <b>sin diccionario BPE</b> — <b>😱 ¡Oh no!</b> Un <code>for</code> byte a byte recorre 1.024 pasos secuenciales y frena a la GPU! Necesitamos detectar bordes de palabra <b>en paralelo</b>.</p>
 
         <div data-step="1">
-          <p style="font-size:13.5px;margin-top:4px"><b>✅ Existe el DFA + Pointer-Doubling</b> (<code>StreamingWordSegmenter</code> en <code>red/</code>): clasificamos cada byte en 3 clases (<code>0</code>=letra, <code>1</code>=punt./<code>PAD</code>, <code>2</code>=espacio) con un autómata causal de $S = 32 + 16 - 1 = 47$ estados, y componemos saltos duplicando el paso:</p>
+          <p style="font-size:13.8px;margin-top:6px"><b>✅ La idea:</b> en vez de caminar de a 1 paso, duplicás el salto en cada ronda (<code>1, 2, 4, 8, ...</code>): ¡para <code>1.024 bytes</code> hacés solo <b>10 pasos paralelos</b>! Clasificamos cada byte en 3 clases (<code>0</code>=letra, <code>1</code>=punt./<code>PAD</code>, <code>2</code>=espacio) con una máquina de $S = 32 + 16 - 1 = 47$ estados.</p>
+          <p style="font-size:13.4px;color:var(--muted)">En los papers (y en <code>StreamingWordSegmenter</code> de <code>red/</code>), esto combina un <b>autómata finito determinista (DFA)</b> con <b>duplicación de saltos (<i>pointer-doubling</i>)</b> en $O(\log L_c)$.</p>
+        </div>
+      </div>
 
-          <pre style="font-size:11.6px"><code class="py"># Scan paralelo O(log L_c) por duplicación de saltos (pointer-doubling)
+      <div data-step="1">
+        <pre style="font-size:12px"><code class="py"># Scan paralelo O(log L_c) por duplicación de saltos (pointer-doubling)
 stride = 1
 while stride &lt; L_c:
     # compongo la transición [t - stride -> t] con [t - 2*stride -> t - stride]
@@ -452,20 +457,8 @@ while stride &lt; L_c:
     nxt[:, stride:] = trans[:, stride:].gather(2, trans[:, :-stride])
     trans = nxt
     stride &lt;&lt;= 1   # 1, 2, 4, 8, ... (¡solo 10 pasos para 1024 bytes!)</code></pre>
-        </div>
-      </div>
 
-      <div data-step="1">
-        <div class="card" style="border-color:rgba(5,150,105,0.35)">
-          <h4 style="color:var(--c-y)">⚡ Pooling causal byte $\to$ palabra (~5× compresión)</h4>
-          <p style="font-size:13.5px;color:var(--ink-2)">Una vez que el DFA marca dónde termina cada palabra en paralelo, cada byte recibe un peso aprendible <code>sc = torch.sigmoid(score(h_b)) + 1e-4</code> (Cap. 11) y promediamos sus vectores dentro de la palabra:</p>
-          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.94em">
-            $$\mathbf{w}_m \;=\; \frac{\sum_{t \in \text{palabra}_m} s_t\,\mathbf{h}_t}{\max\!\big(\sum_{t \in \text{palabra}_m} s_t,\, 10^{-4}\big)}$$
-          </div>
-          <p style="font-size:13px;color:var(--muted)">Convierte 64 bytes en ~13 palabras (compresión <code>4.92×</code>) sin diccionario BPE fijo!</p>
-        </div>
-
-        <div data-step="2" class="llm-pill" style="margin-top:10px;font-size:13.3px">
+        <div data-step="2" class="llm-pill" style="margin-top:12px;font-size:13.3px">
           <div class="tag">⚠️ Símbolo sobrecargado $S$</div>
           Acá $S = 47$ cuenta los <b>estados del autómata DFA</b>; en el Cap. 05 $S = \sqrt{L}$ nombraba la cantidad de <b>checkpoints</b> de memoria en autograd.
         </div>
@@ -473,11 +466,41 @@ while stride &lt; L_c:
     </div>
   </section>
 
-  <!-- SLIDE 12: DE TEXTO CRUDO A TENSOR (B, T, D) -->
-  <section class="slide" id="slide-12" data-title="De texto crudo a tensor (B, T, D)">
+  <!-- SLIDE 12: POOLING CAUSAL BYTE -> PALABRA -->
+  <section class="slide" id="slide-12" data-title="¿Cómo resumir los bytes de cada palabra en 1 vector?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">10 · De bordes de palabra a vectores de palabra</div>
+        <h2>De los bytes de una palabra a un solo vector</h2>
+        <p style="font-size:14.2px">El autómata ya marcó en paralelo dónde termina cada palabra, pero <code>"gato"</code> todavía son 4 vectores de bytes separados. ¿Cómo los resumimos en <b>1 solo vector</b> sin perder las letras más importantes?</p>
+
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px"><b>✅ La idea:</b> cada byte $t$ recibe un puntaje de importancia $s_t \in (0, 1)$ con <code>sigmoid</code> (Cap. 11) y hacemos un <b>promedio ponderado</b> dentro de la palabra. A esto se lo llama <b>pooling causal ponderado</b> (byte $\to$ palabra):</p>
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.94em">
+            $$\mathbf{w}_m \;=\; \frac{\sum_{t \in \text{palabra}_m} s_t\,\mathbf{h}_t}{\max\!\big(\sum_{t \in \text{palabra}_m} s_t,\, 10^{-4}\big)}$$
+          </div>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <pre style="font-size:12.2px"><code class="py"># Peso aprendible por byte (evita división por 0 con +1e-4)
+s = torch.sigmoid(score_proj(h_bytes)) + 1e-4
+# Promedio ponderado dentro de cada palabra marcada por el DFA:
+# 64 bytes -> ~13 vectores de palabra (4.92x compresión!)</code></pre>
+
+        <div class="card" style="border-color:rgba(5,150,105,0.35);margin-top:12px">
+          <h4 style="color:var(--c-y)">⚡ Lo mejor de ambos mundos en <code>red/</code></h4>
+          <p style="font-size:13.8px;color:var(--ink-2)">Conservás la entrada pure-byte ($V=257$, cero <code>&lt;UNK&gt;</code>, cero sesgo de idioma) y además comprimís <b>64 bytes en ~13 palabras</b> (<code>4.92×</code>) sin diccionario BPE fijo!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: DE TEXTO CRUDO A TENSOR (B, T, D) -->
+  <section class="slide" id="slide-13" data-title="De texto crudo a tensor (B, T, D)">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">10 · Código real en PyTorch</div>
+        <div class="eyebrow">11 · Código real en PyTorch</div>
         <h2>Del string al tensor que entra al Transformer</h2>
         <p>En cualquier LLM real (incluida nuestra red byte-level con <code>V = 257</code>), el camino completo de entrada ocupa menos de 10 líneas:</p>
         <div class="aha-pill" style="margin-top:14px">
@@ -507,11 +530,11 @@ lm_head.weight = emb.weight         # weight tying (E^T)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 20">
+  <!-- SLIDE 14: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-14" data-title="Resumen y puente al Capítulo 20">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">11 · Resumen del Capítulo 19</div>
+        <div class="eyebrow">12 · Resumen del Capítulo 19</div>
         <h2>El texto ya es un tensor <code>(B, T, D)</code></h2>
         <p style="color:#cbd5e1;font-size:15.5px">Ya sabemos convertir cualquier texto en vectores aprendibles — desde BPE y Word2Vec hasta segmentación pure-byte por DFA. Ahora viene la pregunta central: <b>¿cómo predice la red el token que sigue?</b></p>
 

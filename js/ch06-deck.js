@@ -140,16 +140,14 @@
     draw();
   }
 
-  // ============ SLIDE 5: Pythagoras & L2 Norm + Unit Vector ============
+  // ============ SLIDE 5: Pythagoras & L2 Norm ============
   function initSlide5() {
     const cv = document.getElementById("c6-s5-canvas");
     if (!cv) return;
     const p = new Plot(cv, { xmin: -4.5, xmax: 4.5, ymin: -3.5, ymax: 3.5, xlabel: "x₁", ylabel: "x₂", aspect: 0.62 });
-    const btnUnit = document.getElementById("c6-s5-unit");
     const stats = document.getElementById("c6-s5-stats");
 
     let x = [3.0, 2.0];
-    let showUnit = false;
     let dragging = false;
 
     function draw() {
@@ -157,20 +155,6 @@
       p.axes(1, 1);
 
       const norm = Math.hypot(x[0], x[1]);
-
-      if (showUnit) {
-        p.clip((c) => {
-          c.strokeStyle = "rgba(5,150,105,0.28)";
-          c.lineWidth = 1.6;
-          c.setLineDash([4, 4]);
-          c.beginPath();
-          const rx = Math.abs(p.X(1) - p.X(0));
-          const ry = Math.abs(p.Y(0) - p.Y(1));
-          c.ellipse(p.X(0), p.Y(0), rx, ry, 0, 0, Math.PI * 2);
-          c.stroke();
-          c.setLineDash([]);
-        });
-      }
 
       p.segment(0, 0, x[0], 0, "rgba(217,119,6,0.7)", 2.2, [5, 4]);
       p.segment(x[0], 0, x[0], x[1], "rgba(124,58,237,0.7)", 2.2, [5, 4]);
@@ -181,22 +165,9 @@
       p.dot(x[0], x[1], C.x, 7.5);
       p.label(`‖x‖₂ = ${norm.toFixed(2)}`, p.X(x[0] * 0.5) - 6, p.Y(x[1] * 0.5) - 8, C.x, "right", 12.5);
 
-      if (showUnit && norm > 0.05) {
-        const ux = x[0] / norm, uy = x[1] / norm;
-        p.arrow(0, 0, ux, uy, C.y, 3.5);
-        p.dot(ux, uy, C.y, 5.5);
-        p.label("x̂ (largo 1)", p.X(ux) + 8, p.Y(uy) - 8, C.y, "left", 12);
-      }
-
       stats.innerHTML = `<span class="stat-chip"><span class="c-x">x</span> = [${x[0].toFixed(1)}, ${x[1].toFixed(1)}]</span>
         <span class="stat-chip good">‖x‖₂ = √(${(x[0] * x[0]).toFixed(1)} + ${(x[1] * x[1]).toFixed(1)}) = <b>${norm.toFixed(2)}</b></span>`;
     }
-
-    btnUnit.onclick = () => {
-      showUnit = !showUnit;
-      btnUnit.classList.toggle("primary", showUnit);
-      draw();
-    };
 
     cv.addEventListener("pointerdown", (e) => {
       dragging = true;
@@ -229,7 +200,7 @@
     const slider = document.getElementById("c6-s6-p");
     const pOut = document.getElementById("c6-s6-p-out");
     const stats = document.getElementById("c6-s6-stats");
-    const btns = document.querySelectorAll("#slide-6 [data-norm]");
+    const btns = document.querySelectorAll("#slide-7 [data-norm]");
 
     let isInf = false;
 

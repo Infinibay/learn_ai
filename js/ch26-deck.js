@@ -499,12 +499,12 @@
       cardsEl.innerHTML = d.cards.map((c) => `<div class="sym-card" data-lines="${c.lines}"><div class="sym">${c.sym}</div><div class="desc">${c.desc}</div></div>`).join("");
       numEl.innerHTML = `<div class="tag">${d.numTag}</div>${d.numText}`;
       paintPyBlock(cEl);
-      typeset(document.getElementById("slide-7"));
-      linkSymbols("#slide-7");
+      typeset(document.getElementById("slide-8"));
+      linkSymbols("#slide-8");
     }
 
     btns.forEach((b) => b.addEventListener("click", () => show(b.dataset.red1)));
-    linkSymbols("#slide-7");
+    linkSymbols("#slide-8");
   }
 
   // ============ SLIDE 8: Real red/ Equations Part 2 ============
@@ -601,12 +601,12 @@
       cardsEl.innerHTML = d.cards.map((c) => `<div class="sym-card" data-lines="${c.lines}"><div class="sym">${c.sym}</div><div class="desc">${c.desc}</div></div>`).join("");
       numEl.innerHTML = `<div class="tag">${d.numTag}</div>${d.numText}`;
       paintPyBlock(cEl);
-      typeset(document.getElementById("slide-8"));
-      linkSymbols("#slide-8");
+      typeset(document.getElementById("slide-9"));
+      linkSymbols("#slide-9");
     }
 
     btns.forEach((b) => b.addEventListener("click", () => show(b.dataset.red2)));
-    linkSymbols("#slide-8");
+    linkSymbols("#slide-9");
   }
 
   // ============ SLIDE 9: 5-line PyTorch Smoke Test + Shape Flow Canvas ============
@@ -663,7 +663,7 @@ loss = F.cross_entropy(logits, torch.zeros(B, dtype=torch.long))`,
     const codeEl = document.getElementById("c26-eq-code");
     const outEl = document.getElementById("c26-s9-out");
     const btns = document.querySelectorAll("#c26-eq-btns button[data-eq]");
-    const slide9 = document.getElementById("slide-9");
+    const slide10 = document.getElementById("slide-10");
     if (!cv || !codeEl) return;
 
     let current = "attn";
@@ -760,7 +760,7 @@ loss = F.cross_entropy(logits, torch.zeros(B, dtype=torch.long))`,
 
     btns.forEach((b) => b.addEventListener("click", () => select(b.dataset.eq)));
     window.addEventListener("resize", draw);
-    if (slide9) slide9.addEventListener("slide:enter", draw);
+    if (slide10) slide10.addEventListener("slide:enter", draw);
     select("attn");
   }
 
@@ -768,7 +768,7 @@ loss = F.cross_entropy(logits, torch.zeros(B, dtype=torch.long))`,
     initSlide3();
     initSlide4();
     initSlide5();
-    linkSymbols("#slide-6");
+    linkSymbols("#slide-7");
     initSlide7();
     initSlide8();
     initSlide9();

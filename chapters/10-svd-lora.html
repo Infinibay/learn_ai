@@ -17,7 +17,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 12</span>
+    <span class="slide-counter" id="slide-counter">01 / 13</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -51,13 +51,13 @@
   </section>
 
   <!-- SLIDE 2: AUTOVECTORES Y AUTOVALORES SIN FÓRMULAS HORRIBLES -->
-  <section class="slide" id="slide-2" data-title="Autovectores: las direcciones que no giran">
+  <section class="slide" id="slide-2" data-title="¿Qué pasa si aplicás una matriz diez veces?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">01 · Primero el problema: pasar por 10 capas</div>
         <h2>¿Qué pasa si aplicás $\mathbf{A}$ diez veces seguidas?</h2>
         <p style="font-size:13.8px;margin-bottom:8px">Si pasás un vector por 10 capas parecidas ($\mathbf{A}^{10}\mathbf{x}$), cada capa gira y estira distinto. <b>😱 ¡Oh no!</b> ¿Cómo sabemos si la señal va a <b>explotar</b> o <b>morir</b> sin hacer 10 multiplicaciones?</p>
-        <p style="font-size:13.6px;margin-bottom:8px"><b>💡 Existe ESTO:</b> buscar las direcciones especiales $\mathbf{v}$ que <b>no giran</b> (solo se estiran por $\lambda$). Probá con $\mathbf{A} = \text{diag}(2,\; 0.5)$: en $[1,0]$ multiplica $\times 2$ ($2^{10}=1024$ 💥); en $[0,1]$ multiplica $\times 0.5$ ($0.5^{10}\approx 0.001$ 💀).</p>
+        <p style="font-size:13.6px;margin-bottom:8px"><b>💡 La idea:</b> buscar direcciones especiales que <b>no giran</b>, solo se estiran. Probá con $\mathbf{A} = \text{diag}(2,\; 0.5)$: en $[1,0]$ multiplica $\times 2$ ($2^{10}=1024$ 💥); en $[0,1]$ multiplica $\times 0.5$ ($0.5^{10}\approx 0.001$ 💀). En los papers, a esa dirección que no gira se la llama <b>autovector</b> ($\mathbf{v}$) y al factor de estiramiento <b>autovalor</b> ($\lambda$):</p>
 
         <div class="formula-stage" style="margin:8px 0;padding:10px">
           $$\mathbf{A}{\color{#2563eb}\mathbf{v}} \;=\; {\color{#d97706}\lambda}\,{\color{#2563eb}\mathbf{v}}$$
@@ -130,13 +130,13 @@
   </section>
 
   <!-- SLIDE 4: RANGO DE UNA MATRIZ -->
-  <section class="slide" id="slide-4" data-title="Rango (rank): cuánta información real tiene una matriz">
+  <section class="slide" id="slide-4" data-title="¿Cuánta información real guarda una matriz?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">03 · Dimensiones reales vs. redundantes</div>
-        <h2>El rango (<i>rank</i>) de una matriz</h2>
-        <p>El <b>rango</b> te dice cuántas direcciones independientes sobreviven después de aplicar $\mathbf{W}$ — o sea, <b>cuánta información real contiene</b>.</p>
-        <p>Elegí un rango y mirá qué le pasa a toda la grilla del plano:</p>
+        <div class="eyebrow">03 · Primero el problema: columnas repetidas</div>
+        <h2>¿Cuánta información real guarda una matriz?</h2>
+        <p style="font-size:13.8px;margin-bottom:8px">Imaginá una matriz $2 \times 2$ cuya segunda columna es simplemente la mitad de la primera: <code>[1.4, 0.8]</code> y <code>[0.7, 0.4]</code>. <b>😱 ¡Oh no!</b> Aunque guardes 4 números, todas las salidas caen sobre <b>una sola línea</b>: perdiste una dimensión entera.</p>
+        <p style="font-size:13.6px;margin-bottom:8px">En los papers, la cantidad de direcciones independientes que sobreviven después de aplicar $\mathbf{W}$ se llama <b>rango</b> (<i>rank</i>). Probá cada caso y mirá qué le pasa al plano:</p>
 
         <div class="btn-row" id="c10-s4-btns" style="gap:6px">
           <button class="btn primary" data-rank="2">Rango 2 (llena el plano)</button>
@@ -161,13 +161,13 @@ torch.linalg.matrix_rank(W)  # -> 2</code></pre>
   </section>
 
   <!-- SLIDE 5: SVD = ROTAR -> ESTIRAR -> ROTAR -->
-  <section class="slide" id="slide-5" data-title="SVD: rotar → estirar → rotar">
+  <section class="slide" id="slide-5" data-title="¿Y si la matriz es rectangular o solo gira?">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">04 · Primero el problema: matrices rectangulares</div>
-        <h2>SVD: toda matriz es <i>rotar → estirar → rotar</i></h2>
+        <h2>¿Y si la matriz es rectangular o solo gira?</h2>
         <p style="font-size:13.8px;margin-bottom:6px"><b>😱 ¡Oh no!</b> En la Slide 3 viste que una rotación tiene <b>0 autovectores reales</b>. Y peor: en un LLM casi toda matriz es <b>rectangular</b> (ej. <code>768 × 3072</code>), donde $\mathbf{W}\mathbf{v}=\lambda\mathbf{v}$ ni siquiera existe (entrada y salida tienen distinto largo).</p>
-        <p style="font-size:13.6px;margin-bottom:6px"><b>💡 Existe ESTO: la SVD</b> funciona para <b>cualquier matriz $\mathbf{W} \in \mathbb{R}^{m\times n}$</b>: rota los ejes con $\mathbf{V}^\top$, estira por los <b>valores singulares</b> $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$ (ej. <code>×2.5</code> y <code>×0.4</code>), y vuelve a rotar con $\mathbf{U}$:</p>
+        <p style="font-size:13.6px;margin-bottom:6px"><b>💡 La idea:</b> cualquier matriz $\mathbf{W} \in \mathbb{R}^{m\times n}$ se puede partir en 3 pasos simples: rotar los ejes ($\mathbf{V}^\top$), estirar cada eje por un número positivo (ej. <code>×2.2</code> y <code>×0.7</code>), y volver a rotar ($\mathbf{U}$). En los papers esto se llama <b>SVD</b> (<i>Descomposición en Valores Singulares</i>) y los estiramientos se llaman <b>valores singulares</b> $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:9px">
           $$\mathbf{W} \;=\; {\color{#7c3aed}\mathbf{U}}\;{\color{#d97706}\boldsymbol{\Sigma}}\;{\color{#2563eb}\mathbf{V}^\top} \qquad (\mathbf{U}^\top\mathbf{U}=\mathbf{I},\; \mathbf{V}^\top\mathbf{V}=\mathbf{I})$$
@@ -196,13 +196,13 @@ torch.linalg.matrix_rank(W)  # -> 2</code></pre>
   </section>
 
   <!-- SLIDE 6: COMPRESIÓN POR RANGO BAJO -->
-  <section class="slide" id="slide-6" data-title="Compresión por rango bajo: tirar los σ chicos">
+  <section class="slide" id="slide-6" data-title="Si un estiramiento es casi cero, ¡lo podés tirar!">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">05 · Problema: ¿guardar direcciones vacías?</div>
         <h2>Si $\sigma_k$ es casi cero, ¡lo podés tirar!</h2>
-        <p style="font-size:13.8px;margin-bottom:6px">Imaginá una matriz $8 \times 8$ cuyos valores singulares son $\sigma_1 = 9.8$, $\sigma_2 = 3.1$, y los otros 6 valen apenas $\approx 0.02$. <b>😱 ¡Oh no!</b> Guardar los 64 números desperdicia espacio en 6 direcciones casi vacías.</p>
-        <p style="font-size:13.5px;margin-bottom:6px"><b>💡 Existe ESTO (Eckart-Young):</b> quedarte con las primeras $k$ láminas da la mejor aproximación posible de rango $k$. Cada lámina $\mathbf{u}_i\mathbf{v}_i^\top$ es un <b>producto externo</b> — por ej. $[2,1]^\top [3,4] = \begin{pmatrix}6 &amp; 8\\ 3 &amp; 4\end{pmatrix}$ (matriz entera armada con solo 2+2 números):</p>
+        <p style="font-size:13.8px;margin-bottom:6px">Imaginá una matriz $8 \times 8$ cuyos valores singulares son $\sigma_1 = 9.2$, $\sigma_2 = 4.6$, y los otros 6 valen apenas $\approx 0.04$–$1.8$. <b>😱 ¡Oh no!</b> Guardar los 64 números desperdicia espacio en direcciones casi vacías.</p>
+        <p style="font-size:13.5px;margin-bottom:6px"><b>💡 La idea:</b> podés armar una matriz entera multiplicando una columna por una fila — por ej. $[2,1]^\top [3,4] = \begin{pmatrix}6 &amp; 8\\ 3 &amp; 4\end{pmatrix}$ (solo 2+2 números). A esa lámina $\mathbf{u}_i\mathbf{v}_i^\top$ se la llama <b>producto externo</b>, y el <b>teorema de Eckart-Young</b> prueba que quedarte con las primeras $k$ láminas da la mejor aproximación posible de rango $k$:</p>
 
         <div class="formula-stage" style="margin:6px 0;padding:8px">
           $$\mathbf{W} \;\approx\; \sum_{i=1}^{k} \sigma_i \, \mathbf{u}_i \mathbf{v}_i^\top$$
@@ -231,13 +231,13 @@ torch.linalg.matrix_rank(W)  # -> 2</code></pre>
   </section>
 
   <!-- SLIDE 7: EL TRUCO DE LORA -->
-  <section class="slide" id="slide-7" data-title="LoRA: fine-tuning con dos matrices flaquitas">
+  <section class="slide" id="slide-7" data-title="¿Cómo ajustar un LLM gigante sin explotar tu GPU?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">06 · Problema: fine-tuning no entra en tu GPU</div>
         <h2>En vez de cambiar $\mathbf{W}$, sumale $\mathbf{A} \cdot \mathbf{B}$</h2>
         <p style="font-size:13.8px;margin-bottom:6px"><b>😱 ¡Oh no!</b> Entrenar una sola matriz $\mathbf{W}$ de $4096 \times 4096$ exige actualizar <b>16.7M pesos</b> (y multiplicar eso por cientos de capas). Pero recién vimos que el cambio $\Delta\mathbf{W}$ es de rango bajo.</p>
-        <p style="font-size:13.6px;margin-bottom:6px"><b>💡 Existe ESTO: LoRA</b> congela ❄️ $\mathbf{W}$ y entrena dos matrices flaquitas: en un ejemplo mini de <code>4×4</code> (=16 pesos), <code>A(4×1) @ B(1×4)</code> son solo <code>4+4 = 8</code> pesos; en <code>4096×4096</code> con <code>r=8</code>, ¡bajás de 16.7M a 65K! ($\frac{\alpha}{r}$ estabiliza la escala al variar $r$):</p>
+        <p style="font-size:13.6px;margin-bottom:6px"><b>💡 La idea:</b> congelá ❄️ $\mathbf{W}$ y entrená solo dos matrices flaquitas: en un ejemplo mini de <code>4×4</code> (=16 pesos), <code>A(4×1) @ B(1×4)</code> son solo <code>4+4 = 8</code> pesos; en <code>4096×4096</code> con <code>r=8</code>, ¡bajás de 16.7M a 65K! En los papers, este truco se llama <b>LoRA</b> (<i>Low-Rank Adaptation</i>; $\frac{\alpha}{r}$ mantiene estable la escala al variar $r$):</p>
 
         <div class="formula-stage" style="margin:8px 0;padding:10px">
           $$\mathbf{W}' \;=\; \underbrace{\mathbf{W}}_{\text{congelada }\; d\times d} \;+\; \frac{\alpha}{r}\,\underbrace{{\color{#d97706}\mathbf{A}}}_{d\times r} \; \underbrace{{\color{#059669}\mathbf{B}}}_{r\times d}$$
@@ -308,46 +308,86 @@ torch.linalg.matrix_rank(W)  # -> 2</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 9A: ESTABILIDAD NUMÉRICA (κ) Y ORTOGONALIDAD (WELCH) -->
-  <section class="slide" id="slide-9" data-title="Estabilidad numérica (κ) y ortogonalidad (Welch)">
+  <!-- SLIDE 9: ESTABILIDAD NUMÉRICA (NORMA ESPECTRAL Y κ) -->
+  <section class="slide" id="slide-9" data-title="¿Cuándo una matriz hace explotar la señal?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">08 · Primero el problema: cañones y explosiones</div>
-        <h2>¿Cuándo es estable una matriz? ($\kappa$ y Welch)</h2>
-        <p style="font-size:13.8px">Imaginá una capa con $\sigma_{\max} = 20$ en un eje y $\sigma_{\min} = 1$ en otro. En solo 5 capas, un eje crece $20^5 = \mathbf{3.2\text{ millones}}$ mientras el otro queda en $1$ (el cañón del Cap. 04).</p>
+        <h2>¿Cuándo una matriz hace explotar la señal?</h2>
+        <p style="font-size:13.8px">Imaginá una capa con estiramiento máximo $\sigma_{\max} = 20$ en un eje y mínimo $\sigma_{\min} = 1$ en otro. En solo 5 capas, un eje crece $20^5 = \mathbf{3.2\text{ millones}}$ mientras el otro queda en $1$ (el cañón angosto del Cap. 04).</p>
 
         <div data-step="1" class="step-collapse card" style="padding:10px 14px;font-size:13.5px;margin:8px 0">
-          <b>😱 ¡Oh no!</b> Necesitamos un termómetro para medir cuánto puede explotar una matriz y qué tan desbalanceados están sus ejes.
+          <b>😱 ¡Oh no!</b> Necesitamos un termómetro para medir cuánto puede estirar una matriz y qué tan desbalanceados están sus ejes.
         </div>
 
         <div data-step="2" class="step-collapse aha-pill" style="padding:10px 14px;font-size:13.4px">
-          <div class="tag">💡 Existen ESTOS dos números</div>
-          La <b>norma espectral</b> $\|\mathbf{A}\|_2 = \sigma_{\max}$ acota el estiramiento máximo (distinta de Frobenius $\|\mathbf{A}\|_F = \sqrt{\sum A_{ij}^2}$). Y el <b>número de condición</b> $\kappa(\mathbf{A}) = \frac{\sigma_{\max}}{\sigma_{\min}}$ mide el desbalance: $\kappa=20$ es peligroso; $\kappa=1$ es <b>ortogonal perfecta</b> (ni explota ni muere).
+          <div class="tag">💡 En los papers: norma espectral y número de condición $\kappa$</div>
+          El estiramiento máximo $\sigma_{\max}$ se llama <b>norma espectral</b> $\|\mathbf{A}\|_2$ (distinta de <b>Frobenius</b> $\|\mathbf{A}\|_F = \sqrt{\sum A_{ij}^2}$). Y el cociente $\kappa(\mathbf{A}) = \frac{\sigma_{\max}}{\sigma_{\min}}$ se llama <b>número de condición</b>: $\kappa=20$ es peligroso; $\kappa=1$ es <b>ortogonal perfecta</b> (ni explota ni muere).
         </div>
       </div>
 
       <div>
-        <div class="formula-stage" style="padding:12px;margin:0 0 12px;font-size:0.95em">
-          $$\kappa(\mathbf{A}) = \frac{\sigma_{\max}}{\sigma_{\min}}, \qquad \mathcal{L}_{\text{ortho}} = \left\|\frac{1}{N}\hat{\mathbf{K}}^\top\hat{\mathbf{K}} - \frac{1}{d}\mathbf{I}_d\right\|_F^2$$
+        <div class="formula-stage" style="padding:12px;margin:0 0 12px;font-size:0.98em">
+          $$\|\mathbf{A}\|_2 = \sigma_{\max}, \qquad \kappa(\mathbf{A}) = \frac{\sigma_{\max}}{\sigma_{\min}}$$
         </div>
 
-        <div class="card" style="padding:13px 15px;font-size:13.6px">
-          <h3 style="margin-bottom:6px">🧭 En nuestra red (<code>red/</code>): la cota de Welch</h3>
-          <p style="margin:0;color:var(--muted)">En nuestra tabla de memoria factorizada (Caps. 21 y 28) queremos que las $N$ claves $\hat{\mathbf{K}}$ (normalizadas con <code>F.normalize</code>) apunten en direcciones lo más ortogonales posible para no pisarse entre sí. Por eso agregamos $\mathcal{L}_{\text{ortho}}$: penaliza cualquier solapamiento fuera de la diagonal y empuja $\kappa \to 1$.</p>
+        <div class="card" style="padding:13px 15px;font-size:13.5px">
+          <h3 style="margin-bottom:6px">🐍 Verificación en PyTorch</h3>
+          <pre style="margin-top:6px;font-size:12.2px"><code class="py">import torch
+
+A = torch.diag(torch.tensor([20.0, 1.0]))
+s_max = torch.linalg.matrix_norm(A, ord=2)  # -> 20.0 (espectral)
+frob  = torch.linalg.matrix_norm(A, ord="fro") # -> 20.025
+kappa = torch.linalg.cond(A)                # -> 20.0 (desbalance!)</code></pre>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 9: NEWTON-SCHULZ / FASTPOLAR-4 (CAP. 13) -->
-  <section class="slide" id="slide-10" data-title="FastPolar-4 (Newton-Schulz): ortogonalizar sin SVD">
+  <!-- SLIDE 10: ORTOGONALIDAD EN MEMORIA Y COTA DE WELCH -->
+  <section class="slide" id="slide-10" data-title="¿Cómo evitar que las memorias se pisen entre sí?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">09 · Problema en nuestra red: claves que se superponen</div>
+        <h2>¿Cómo evitar que las memorias se pisen entre sí?</h2>
+        <p style="font-size:13.8px;margin-bottom:8px">En la tabla de memoria de nuestra red (<code>red/</code>, Caps. 21 y 28) guardamos $N$ claves normalizadas $\hat{\mathbf{K}}$ (largo 1, Cap. 06). <b>😱 ¡Oh no!</b> Si dos claves apuntan casi para el mismo lado, al buscar una te devuelve ruido de la otra.</p>
+        <p style="font-size:13.6px;margin-bottom:8px"><b>💡 La idea:</b> si las $N$ claves se reparten parejas en las $d$ direcciones, la matriz de solapamientos $\frac{1}{N}\hat{\mathbf{K}}^\top\hat{\mathbf{K}}$ se parece a $\frac{1}{d}\mathbf{I}_d$ (ceros fuera de la diagonal, $\kappa \to 1$). En los papers, el límite mínimo de solapamiento entre $N$ vectores en $d$ dimensiones se llama <b>cota de Welch</b>, y la penalización que empuja hacia ahí es $\mathcal{L}_{\text{ortho}}$:</p>
+
+        <div class="formula-stage" style="padding:10px;margin:8px 0;font-size:0.95em">
+          $$\mathcal{L}_{\text{ortho}} = \left\|\frac{1}{N}\hat{\mathbf{K}}^\top\hat{\mathbf{K}} - \frac{1}{d}\mathbf{I}_d\right\|_F^2$$
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="padding:13px 15px;font-size:13.5px">
+          <h3 style="margin-bottom:6px">🧭 En PyTorch (<code>red/</code>)</h3>
+          <pre style="margin-top:6px;font-size:12.2px"><code class="py">import torch, torch.nn.functional as F
+
+# K: (N, d) claves de memoria
+K_hat = F.normalize(K, dim=-1)             # largo 1 por fila
+N, d = K_hat.shape
+gram = (K_hat.T @ K_hat) / N               # solapamiento entre ejes
+target = torch.eye(d, device=K.device) / d
+loss_ortho = ((gram - target) ** 2).sum()  # Frobenius al cuadrado</code></pre>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.4px">
+          <div class="tag">💡 ¡Ah, claro!</div>
+          Cada número fuera de la diagonal de <code>gram</code> mide cuánto se pisan dos ejes. Al penalizar <code>loss_ortho</code>, obligamos a las claves a abrirse como varillas de un paraguas ($\kappa \to 1$).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: NEWTON-SCHULZ / FASTPOLAR-4 (CAP. 13) -->
+  <section class="slide" id="slide-11" data-title="¿Cómo llevar todos los σ a 1 sin usar SVD?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">09 · Problema: SVD es demasiado lenta en GPU</div>
-        <h2>Newton-Schulz: llevar $\sigma_i \to 1$ sin SVD</h2>
+        <div class="eyebrow">10 · Problema: SVD es demasiado lenta en GPU</div>
+        <h2>¿Cómo llevar todos los $\sigma_i$ a $1$ sin usar SVD?</h2>
         <p style="font-size:13.8px">En el optimizador matricial del Cap. 13 queremos convertir cada gradiente $\mathbf{G} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ en su versión ortogonal $\mathbf{U}\mathbf{V}^\top$ ($\kappa = 1$). <b>😱 ¡Oh no!</b> Correr <code>torch.linalg.svd</code> en cada paso sobre matrices $4096 \times 4096$ es lentísimo en GPU.</p>
 
-        <p style="font-size:13.5px;margin:6px 0"><b>💡 Existe ESTO (FastPolar-4):</b> en 1D, repetir $x_{t+1} = 1.5x_t - 0.5x_t^3$ empuja cualquier número chico hacia $1$ (probá con $0.4 \to 0.57 \to 0.76 \to 0.92 \to 0.99$). En matrices, normalizamos $\mathbf{X}_0 = \mathbf{G}/\|\mathbf{G}\|_F$ y aplicamos un polinomio de <b>multiplicaciones puras</b> (que vuelan en GPU):</p>
+        <p style="font-size:13.5px;margin:6px 0"><b>💡 La idea:</b> en 1D, repetir $x_{t+1} = 1.5x_t - 0.5x_t^3$ empuja cualquier número chico hacia $1$ (probá con $0.4 \to 0.57 \to 0.76 \to 0.92 \to 0.99$). En matrices, normalizamos $\mathbf{X}_0 = \mathbf{G}/\|\mathbf{G}\|_F$ y aplicamos un polinomio de <b>multiplicaciones puras</b> (que vuelan en GPU). En los papers se llama iteración de <b>Newton-Schulz</b> (y su versión rápida de 4 pasos en <code>red/</code>, <b>FastPolar-4</b>):</p>
 
         <div class="formula-stage" style="padding:8px 10px;margin:8px 0;font-size:0.86em">
           $$\mathbf{X}_{t+1} = a_t\mathbf{X}_t + b_t(\mathbf{X}_t\mathbf{X}_t^\top)\mathbf{X}_t + c_t(\mathbf{X}_t\mathbf{X}_t^\top)^2\mathbf{X}_t \;\longrightarrow\; \mathbf{U}\mathbf{V}^\top$$
@@ -375,19 +415,19 @@ torch.linalg.matrix_rank(W)  # -> 2</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 10: ÁTOMOS DE RANGO 2 (HYPERCARTRIDGE) -->
-  <section class="slide" id="slide-11" data-title="Átomos de rango 2 (HyperCartridgeModel)">
+  <!-- SLIDE 12: ÁTOMOS DE RANGO 2 (HYPERCARTRIDGE) -->
+  <section class="slide" id="slide-12" data-title="¿Cómo guardar miles de recuerdos en poca RAM?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">10 · Rango bajo en memoria externa (red/)</div>
-        <h2>Átomos de rango 2 (<code>HyperCartridgeModel</code>)</h2>
-        <p style="font-size:14px"><b>😱 El problema:</b> guardar una matriz completa $256 \times 256$ por cada recuerdo cuesta <b>65.536 números por dato</b> — imposible guardar miles. <b>💡 La solución</b> en <code>p3_hypercartridge.py</code>: compilar cada recuerdo como suma de apenas <b>2 productos externos</b> (rango 2, conectado en Caps. 12 y 28):</p>
+        <div class="eyebrow">11 · Rango bajo en memoria externa (red/)</div>
+        <h2>¿Cómo guardar miles de recuerdos sin matrices gigantes?</h2>
+        <p style="font-size:14px"><b>😱 El problema:</b> guardar una matriz completa $256 \times 256$ por cada recuerdo cuesta <b>65.536 números por dato</b> — imposible guardar miles. <b>💡 La idea:</b> compilar cada recuerdo como suma de apenas <b>2 productos externos</b> (solo 4 vectores = $4 \times 256 = \mathbf{1.024}$ números, <b>64× menos</b>). En <code>red/</code> (<code>p3_hypercartridge.py</code>) llamamos a cada bloque un <b>átomo de rango 2</b> dentro de <code>HyperCartridgeModel</code> (Caps. 12 y 28):</p>
 
         <div class="formula-stage" style="padding:12px;margin:10px 0">
           $$\Delta\mathbf{W}_{\text{átomo}} \;=\; \mathbf{u}_1\mathbf{v}_1^\top + \mathbf{u}_2\mathbf{v}_2^\top \;=\; \sum_{j=1}^{2} \mathbf{u}_j\mathbf{v}_j^\top, \qquad \text{rank}(\Delta\mathbf{W}_{\text{átomo}}) \le 2$$
         </div>
 
-        <p style="font-size:13.6px;color:var(--muted)">Cada átomo guarda solo $2$ claves $(\mathbf{v}_1, \mathbf{v}_2)$ y $2$ valores $(\mathbf{u}_1, \mathbf{u}_2)$ en <code>int8</code> (<code>(max_atoms, 2, 256)</code>): $4 \times 256 = \mathbf{1.024}$ números por recuerdo (<b>64× menos</b> que $d^2$).</p>
+        <p style="font-size:13.6px;color:var(--muted)">Cada átomo guarda solo $2$ claves $(\mathbf{v}_1, \mathbf{v}_2)$ y $2$ valores $(\mathbf{u}_1, \mathbf{u}_2)$ en <code>int8</code> (<code>(max_atoms, 2, 256)</code>).</p>
       </div>
 
       <div>
@@ -413,11 +453,11 @@ print(torch.linalg.matrix_rank(W_atom))# -> tensor(2)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 11: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-12" data-title="Resumen y puente a Redes Neuronales (Parte 3)">
+  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-13" data-title="Resumen y puente a Redes Neuronales (Parte 3)">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">11 · Resumen del Capítulo 10 · Fin de Parte 2</div>
+        <div class="eyebrow">12 · Resumen del Capítulo 10 · Fin de Parte 2</div>
         <h2>¡Dominaste el álgebra lineal de la IA!</h2>
         <p style="color:#cbd5e1;font-size:15.5px">Ya tenés el cálculo (Parte 1) y el álgebra lineal (Parte 2). En el próximo capítulo los juntamos para construir nuestra <b>primera neurona y red neuronal desde cero</b>.</p>
 

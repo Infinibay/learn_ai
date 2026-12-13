@@ -51,12 +51,12 @@
   </section>
 
   <!-- SLIDE 2 (ANTES 3): PRIMERO EL PROBLEMA — XOR (POR QUÉ UNA RECTA NO ALCANZA) -->
-  <section class="slide" id="slide-2" data-title="El desafío de XOR: imposible para una recta">
+  <section class="slide" id="slide-2" data-title="El problema que una sola recta no puede resolver">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">01 · Primero el problema (1969)</div>
-        <h2>Intentá separar XOR con un solo Perceptrón</h2>
-        <p>En <b>XOR</b> la salida es <span class="c-y"><b>1 (verde)</b></span> cuando las dos entradas son distintas —<code>(0,1)</code> y <code>(1,0)</code>— y <span class="c-e"><b>0 (rojo)</b></span> cuando son iguales —<code>(0,0)</code> y <code>(1,1)</code>.</p>
+        <h2>Intentá separar estos 4 puntos con una sola recta</h2>
+        <p>Queremos salida <span class="c-y"><b>1 (verde)</b></span> cuando las dos entradas son distintas —<code>(0,1)</code> y <code>(1,0)</code>— y <span class="c-e"><b>0 (rojo)</b></span> cuando son iguales —<code>(0,0)</code> y <code>(1,1)</code> (en lógica, esto se llama <b>XOR</b>).</p>
         <p>Mové los sliders del Perceptrón del Cap. 11 ($w_1 x_1 + w_2 x_2 + b = 0$) e intentá dejar los dos verdes de un lado y los dos rojos del otro:</p>
 
         <div data-step="1" class="step-collapse aha-pill" style="margin-top:14px">
@@ -87,12 +87,12 @@
   </section>
 
   <!-- SLIDE 3 (ANTES 2): EXISTE ESTO — ARQUITECTURA DE UN MLP -->
-  <section class="slide" id="slide-3" data-title="Existe esto: arquitectura del MLP">
+  <section class="slide" id="slide-3" data-title="¿Cómo combinamos varias rectas en serie?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">02 · Existe ESTO: dos capas en serie</div>
-        <h2>El MLP: Entrada → Capa Oculta → Salida</h2>
-        <p style="font-size:14px;margin-bottom:8px">Para resolver XOR encadenamos dos capas lineales con una activación no-lineal en el medio (<b>MLP</b> = <i>Multi-Layer Perceptron</i>). La primera capa traza varias rectas; la segunda las combina:</p>
+        <h2>Juntar varias rectas en una capa intermedia</h2>
+        <p style="font-size:14px;margin-bottom:8px">Para resolver XOR encadenamos dos capas lineales con una activación no-lineal (ReLU) en el medio: la primera capa traza varias rectas y las dobla; la segunda las combina. En los papers, a esta red se la llama <b>MLP</b> (<i>Multi-Layer Perceptron</i>) y al paso intermedio <b>capa oculta</b> ($\mathbf{h}^{(1)}$):</p>
 
         <div class="formula-stage" style="margin:10px 0;padding:12px;font-size:1.0em">
           $$\mathbf{h}^{(1)} = \text{ReLU}(\mathbf{W}_1 \mathbf{\cx} + \mathbf{\cb}_1), \qquad \mathbf{\cyh} = \mathbf{W}_2 \mathbf{h}^{(1)} + \mathbf{\cb}_2$$
@@ -268,15 +268,16 @@ for epoch in range(2000):
   </section>
 
   <!-- SLIDE 8: TEOREMA DE APROXIMACIÓN UNIVERSAL (ANCHO VS PROFUNDIDAD) -->
-  <section class="slide" id="slide-8" data-title="Teorema de Aproximación Universal: ancho vs. profundidad">
+  <section class="slide" id="slide-8" data-title="¿Alcanza con 1 capa ancha o hacen falta muchas?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">07 · Problema: ¿1 capa alcanza o hacen falta 80?</div>
-        <h2 style="font-size:clamp(24px,2.7vw,34px);margin-bottom:8px">Aproximación Universal: ancho vs. profundidad</h2>
-        <p style="font-size:13.4px;margin-bottom:6px"><b>La pregunta:</b> ¿existe alguna curva tan rara que ningún MLP pueda imitar? Cybenko, Hornik y Leshno probaron que <b>1 sola capa oculta</b> con ReLU puede aproximar cualquier función continua armando "triangulitos" locales:</p>
+        <h2 style="font-size:clamp(24px,2.7vw,34px);margin-bottom:8px">¿Alcanza con 1 capa ancha o hacen falta muchas?</h2>
+        <p style="font-size:13.4px;margin-bottom:6px"><b>La pregunta:</b> ¿existe alguna curva tan rara que ningún MLP pueda imitar? Con solo 3 bisagras ReLU ya podés armar un "triangulito" local que sube a <code>1</code> en <code>x = 0.5</code> y vale <code>0</code> afuera. Sumando triangulitos imitás cualquier curva continua — en los papers, esto se llama el <b>Teorema de Aproximación Universal</b> (Cybenko, Hornik y Leshno):</p>
 
-        <div class="formula-stage" style="margin:7px 0;padding:8px 10px;font-size:0.86em">
-          $$f(x) \approx \sum_{k=1}^{n} c_k\,\phi(\mathbf{w}_k\cdot\mathbf{x}+b_k), \quad \text{pulso}(x) = 2\,\text{ReLU}(x) - 4\,\text{ReLU}(x - 0.5) + 2\,\text{ReLU}(x - 1)$$
+        <div class="formula-stage" style="margin:7px 0;padding:8px 10px;font-size:0.88em">
+          $$f(x) \approx \sum_{k=1}^{n} c_k\,\phi(\mathbf{w}_k\cdot\mathbf{x}+b_k)$$
+          $$\text{pulso}(x) = 2\,\text{ReLU}(x) - 4\,\text{ReLU}(x - 0.5) + 2\,\text{ReLU}(x - 1)$$
         </div>
 
         <p style="font-size:12.6px;color:var(--muted);margin-bottom:4px"><b>Paso a paso con números</b> (probá <code>x = 0, 0.5, 1.0</code>):</p>
@@ -300,12 +301,12 @@ for epoch in range(2000):
   </section>
 
   <!-- SLIDE 9: FFN COMO MEMORIA CLAVE-VALOR EN UN TRANSFORMER -->
-  <section class="slide" id="slide-9" data-title="FFN como Memoria Clave-Valor (2/3 del LLM)">
+  <section class="slide" id="slide-9" data-title="¿Dónde guarda los hechos un modelo de lenguaje?">
     <div class="slide-inner split even">
       <div>
         <div class="eyebrow">08 · Problema: ¿dónde guarda hechos un LLM?</div>
-        <h2>El MLP / FFN como memoria clave-valor</h2>
-        <p style="font-size:13.6px;margin-bottom:6px"><b>😱 El misterio:</b> un LLM sabe que <i>"la capital de Francia es París"</i>, pero adentro no hay ninguna base de datos SQL — solo matrices. <b>💡 Existe ESTO (Geva et al., 2021):</b> en un <b>Transformer</b> (Caps. 21-22), el MLP —llamado <b>FFN</b>— actúa literalmente como un diccionario <b>clave-valor</b>:</p>
+        <h2>¿Dónde guarda los hechos un modelo de lenguaje?</h2>
+        <p style="font-size:13.6px;margin-bottom:6px"><b>😱 El misterio:</b> un LLM sabe que <i>"la capital de Francia es París"</i>, pero adentro no hay ninguna base de datos SQL — solo matrices. <b>💡 La idea:</b> cada fila de $\mathbf{W}_1$ busca un patrón (ej. <i>Francia</i> → score <code>3.0</code>, <i>Pizza</i> → <code>-2.0</code>), la activación apaga los negativos (<code>[3.0, 0.0]</code>) y multiplica por la respuesta en $\mathbf{W}_2$ (<code>3.0 * v_París</code>). En los Transformers (Caps. 21–22), a este MLP se lo llama <b>FFN</b> (<i>Feed-Forward Network</i>) y actúa como una <b>memoria clave-valor</b> (Geva et al., 2021):</p>
 
         <div class="formula-stage" style="margin:8px 0;padding:9px;font-size:0.92em">
           $$\text{FFN}(\mathbf{\cx}) = \sum_{k=1}^{d_{\text{ff}}} \phi(\mathbf{k}_k \cdot \mathbf{\cx} + b_k)\,\mathbf{v}_k = \mathbf{W}_2\,\phi(\mathbf{W}_1 \mathbf{\cx} + \mathbf{\cb}_1)$$
@@ -325,7 +326,7 @@ for epoch in range(2000):
 
         <div data-step="1" class="llm-pill" style="margin-top:10px;font-size:13.3px">
           <div class="tag">🧠 Puente directo a Cap. 10 y Cap. 28 (<code>red/</code>)</div>
-          Pensar la FFN como lista de pares $(\mathbf{k}_k, \mathbf{v}_k)$ explica los <b>átomos de rango 2</b> de <code>HyperCartridgeModel</code> (Cap. 10 Slide 10) y anticipa cómo las memorias externas escalables de los Caps. 21 y 28 separan el razonamiento del almacenamiento de hechos.
+          Pensar la FFN como lista de pares $(\mathbf{k}_k, \mathbf{v}_k)$ explica los <b>átomos de rango 2</b> de <code>HyperCartridgeModel</code> (Cap. 10) y anticipa cómo las memorias externas escalables de los Caps. 21 y 28 separan el razonamiento del almacenamiento de hechos.
         </div>
       </div>
     </div>
