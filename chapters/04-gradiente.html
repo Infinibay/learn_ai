@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>04 · Muchas perillas: el gradiente — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .slide-inner, .split > *, .card, .studio-card { min-width: 0; }
+    pre, .card, .formula-stage { max-width: 100%; overflow-x: auto; }
+    #slide-12 h2 { font-size: clamp(24px, 2.7vw, 33px); margin-bottom: 10px; }
+    #slide-12 p { font-size: 14.2px; line-height: 1.48; margin-bottom: 10px; }
+    #slide-12 .card { padding: 8px 14px !important; margin-top: 8px !important; }
+    #slide-12 table.neat th, #slide-12 table.neat td { padding: 6px 9px; font-size: 12.5px; line-height: 1.38; }
+    #slide-12 .btn-row { margin-top: 10px !important; }
+    #slide-12 .btn { padding: 8px 13px; font-size: 13.5px; }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="04">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 04 · Muchas perillas: el gradiente</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 13</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 04</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: de una perilla a un tablero entero">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 04 · Parte 1 — Cálculo para aprender</div>
+        <h1>Muchas perillas: el gradiente</h1>
+        <p class="lead">En el Cap. 3 bajamos moviendo solo <span class="c-w">w</span>. Pero nuestro modelo del Uber también tiene <span class="c-b">b</span>... y un LLM tiene <b>miles de millones de perillas</b>.</p>
+        <p style="color:var(--muted);font-size:15px">Hoy vamos a extender nuestra brújula de 1D a 2D, 100D o cualquier dimensión, y descubrir el símbolo más famoso de los papers de IA: $\nabla L$.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 04 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch03-finale.jpg" alt="Explorador mirando un paisaje multidimensional de montañas iluminadas" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: DERIVADAS PARCIALES -->
+  <section class="slide" id="slide-2" data-title="Derivadas parciales: congelá una, mové la otra">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">01 · Derivadas parciales</div>
+        <h2>Congelás todas las perillas menos una</h2>
+        <p>Ahora el error $L(\cw, \cb)$ depende de <b>dos</b> perillas. ¿Cómo medimos la pendiente si podemos movernos en cualquier dirección?</p>
+        <p>Con un truco ridículamente simple: <b>congelás <span class="c-b">b</span></b> (la tratás como un número fijo) y medís la pendiente moviendo solo <span class="c-w">w</span>. Después <b>congelás <span class="c-w">w</span></b> y movés solo <span class="c-b">b</span>.</p>
+
+        <div class="formula-stage" style="margin:14px 0">
+          $$\frac{\partial L}{\partial \cw} \qquad \text{y} \qquad \frac{\partial L}{\partial \cb}$$
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 📖 ¿Qué es esa "d rizada" ($\partial$) en los papers?</div>
+          Se llama <b>derivada parcial</b> ("del"). Significa exactamente lo mismo que la $d$ del Cap. 2, solo que te avisa: <i>"ojo, esta función tiene varias perillas, pero dejé todas las demás congeladas mientras muevo esta"</i>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">🎛️ Mové cada perilla y mirá cómo cambia el corte del otro gráfico</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--c-w);margin-bottom:4px">CORTE CON b CONGELADO</div>
+            <canvas id="c4-s2-cw"></canvas>
+          </div>
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--c-b);margin-bottom:4px">CORTE CON w CONGELADO</div>
+            <canvas id="c4-s2-cb"></canvas>
+          </div>
+        </div>
+        <div class="knob-rack" style="margin-top:10px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Perilla $w$ (precio/km)</span><output id="c4-s2-wo">0.70</output></div>
+              <input type="range" class="r-w" id="c4-s2-w" min="0.1" max="2.3" step="0.02" value="0.70">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-b">Perilla $b$ (base)</span><output id="c4-s2-bo">4.20</output></div>
+              <input type="range" class="r-b" id="c4-s2-b" min="-0.5" max="5.5" step="0.05" value="4.20">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c4-s2-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: EL GRADIENTE (NABLA) -->
+  <section class="slide" id="slide-3" data-title="El gradiente: la brújula 2D (∇L)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · El símbolo más famoso de la IA</div>
+        <h2>Juntá todas las parciales en una lista: $\nabla L$</h2>
+        <p>En vez de hablar de cada derivada parcial por separado, las metemos todas juntas en una única <b>lista ordenada</b> llamada <b>gradiente</b> (en el Cap. 06 vamos a darle geometría a esta lista ordenada y llamarla <b>vector</b>):</p>
+
+        <div class="formula-stage" style="margin:14px 0">
+          $$\nabla L(\cw, \cb) \;=\; \begin{bmatrix} \dfrac{\partial L}{\partial \cw} \\[10pt] \dfrac{\partial L}{\partial \cb} \end{bmatrix}$$
+        </div>
+
+        <pre><code class="py"><span class="code-line" id="c4-l1">grad_w = dL_dw(w, b)           # pendiente moviendo w</span><span class="code-line" id="c4-l2">grad_b = dL_db(w, b)           # pendiente moviendo b</span><span class="code-line" id="c4-l3">grad   = [grad_w, grad_b]      # la lista ordenada ∇L</span><span class="code-line" id="c4-l4">w, b   = w - lr*grad_w, b - lr*grad_b</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Pasá el mouse para traducir cada símbolo</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c4-l3"><div class="sym">$\nabla$ ("nabla")</div><div class="desc">Triangulito invertido: "armá la lista ordenada con todas las derivadas parciales".</div></div>
+          <div class="sym-card" data-lines="c4-l1,c4-l2"><div class="sym">$\dfrac{\partial L}{\partial \cw}, \dfrac{\partial L}{\partial \cb}$</div><div class="desc">Cada elemento de la lista: cuánto sube $L$ al tocar esa perilla.</div></div>
+          <div class="sym-card" data-lines="c4-l3"><div class="sym">$+\nabla L$</div><div class="desc">Apunta en la dirección de <b>máxima subida</b> del error.</div></div>
+          <div class="sym-card" data-lines="c4-l4"><div class="sym">$-\nabla L$</div><div class="desc">Apunta <b>directo cuesta abajo</b>: la bajada más empinada posible.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 ¡Ah, claro! Escala a cualquier dimensión</div>
+          Si tenés 2 perillas, $\nabla L$ es una lista de 2 números. Si tenés un LLM con 1.000 millones de parámetros $\theta$, $\nabla L(\theta)$ es simplemente una lista ordenada de 1.000 millones de números — y el paso sigue siendo $\theta_{t+1} = \theta_t - \eta \nabla L(\theta_t)$.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: MAPA TOPOGRÁFICO 2D INTERACTIVO -->
+  <section class="slide" id="slide-4" data-title="Laboratorio 2D: el mapa de calor del Uber">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Descenso de gradiente en 2D</div>
+        <h2>Tocá el mapa y mirá bajar la brújula</h2>
+        <p>Este es el mapa topográfico del error $L(\cw, \cb)$ de nuestro Uber. Cada anillo es una <b>curva de nivel</b> (mismo error); la estrella <b>★</b> es el fondo del valle.</p>
+        <p><b>Hacé clic o arrastrá</b> en cualquier lugar del mapa para ver la flecha verde <b style="color:var(--c-y)">$-\nabla L$</b> apuntando directo cuesta abajo, y apretá <b>Bajar en 2D</b>:</p>
+
+        <div class="btn-row">
+          <button class="btn primary" id="c4-s4-run">▶ Bajar en 2D</button>
+          <button class="btn" id="c4-s4-step">👣 Dar 1 paso</button>
+          <button class="btn" id="c4-s4-rst">↺ Reiniciar</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 ¡Ah, claro! Siempre a 90° de los anillos</div>
+          Fijate en la flecha verde ($-\nabla L$): siempre cruza las curvas de nivel en <b>ángulo recto (90°)</b>. Nunca pierde tiempo caminando de costado a la misma altura; apunta derecho por la caída más pronunciada.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Hacé clic o arrastrá en el mapa · <span style="color:var(--c-y);font-weight:700">→ −∇L (bajada)</span> · <span style="color:var(--c-e);font-weight:700">⇢ +∇L (subida)</span></div>
+        <canvas id="c4-s4-canvas" style="cursor:crosshair"></canvas>
+        <div class="stat-row" id="c4-s4-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: EL VALLE ALARGADO Y EL ZIGZAG -->
+  <section class="slide" id="slide-5" data-title="¿Por qué a veces hace zigzag?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">04 · Geometría del entrenamiento</div>
+        <h2>¿Por qué el valle del Uber es un cañón alargado?</h2>
+        <p>Fijate que los anillos del slide anterior no eran círculos perfectos: eran <b>óvalos estirados</b>. ¿Por qué?</p>
+        <p>Porque en $\hat{y} = \cw \cdot \cx + \cb$, mover <span class="c-w">w</span> se multiplica por los kilómetros (hasta 12), mientras que <span class="c-b">b</span> solo se suma. Cambiar $w$ impacta mucho más el error que cambiar $b$.</p>
+
+        <div class="btn-row">
+          <button class="btn" id="c4-s5-calm">🐢 lr chico</button>
+          <button class="btn primary" id="c4-s5-zig">⚡ Zigzag (lr alto)</button>
+          <button class="btn" id="c4-s5-mom">🎳 Con Momentum</button>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:14px">
+          <div class="tag">🧠 Cómo se arregla un cañón desparejo</div>
+          Cuando unas perillas son 100× más empinadas que otras, el gradiente rebota de pared a pared. Tres ideas que vas a construir en el curso: (1) escalar las entradas a rangos parecidos (para redondear los anillos), (2) usar inercia (<i>momentum</i>), y (3) darle un <code>lr</code> distinto a cada dirección (Cap. 13).
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c4-s5-canvas"></canvas>
+        <div class="stat-row"><span class="stat-chip" id="c4-s5-out"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: PUNTO DE SILLA (SADDLE POINT) -->
+  <section class="slide" id="slide-6" data-title="La trampa en 2D+: el punto de silla">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">05 · Cuando ∇L = 0 no es un valle</div>
+        <h2>El punto de silla: como una papa Pringles</h2>
+        <p>En 1D, si la pendiente da 0, estás en un fondo (o en una cima). Pero en 2D o más dimensiones aparece una trampa nueva: el <b>punto de silla</b> (<i>saddle point</i>).</p>
+        <p>Mirá la función $L(\cw, \cb) = \cw^2 - \cb^2$ justo en $(0, 0)$: si caminás a lo largo de <span class="c-w">w</span> tiene <b>curvatura positiva</b> (un <b>valle</b> que sube a ambos lados), pero a lo largo de <span class="c-b">b</span> tiene <b>curvatura negativa</b> (una <b>cima</b> que baja a ambos lados).</p>
+
+        <div class="btn-row">
+          <button class="btn" id="c4-s6-exact">🎯 Soltar en (0, 0)</button>
+          <button class="btn primary" id="c4-s6-near">↘ Cerca del centro</button>
+          <button class="btn" id="c4-s6-side">↖ Desde la ladera</button>
+        </div>
+
+        <div data-step="1" class="step-collapse llm-pill">
+          <div class="tag">🧠 En redes gigantes casi todo son puntos de silla</div>
+          En millones de dimensiones es rarísimo quedar atrapado en un mínimo local malo (las millones de direcciones tendrían que subir TODAS a la vez). Lo que sí frena el entrenamiento son las <b>mesetas de puntos de silla</b>, donde $\nabla L \approx 0$ hasta que un empujoncito lo hace deslizarse. En el <b>Slide 10</b> vas a ver exactamente por qué casi el 100% son puntos de silla.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Hacé clic en $L(w, b) = w^2 - b^2$ para soltar la bolita</div>
+        <canvas id="c4-s6-canvas" style="cursor:pointer"></canvas>
+        <div class="stat-row" id="c4-s6-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: EL JACOBIANO (J) -->
+  <section class="slide" id="slide-7" data-title="El Jacobiano (J): ¿por qué m × n y no n × m?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Primero el problema: ¿y si hay varias salidas?</div>
+        <h2>¿Qué pasa cuando un bloque devuelve 3 números y no 1?</h2>
+        <p style="font-size:14px">Hasta ahora el gradiente $\nabla L$ era una sola lista porque $L$ devolvía <b>1 solo número</b> (el error). <b>😱 ¡Oh no!</b> Una capa interna de una red recibe <b>$2$ entradas</b> ($x_1, x_2$) y devuelve <b>$3$ salidas</b> ($f_1, f_2, f_3$). ¿Cómo anotamos todas las sensibilidades? ¡Una sola lista ya no alcanza!</p>
+
+        <div data-step="1" class="step-collapse" style="padding:0;border:0">
+          <p style="font-size:13.6px;color:var(--muted);margin:0 0 6px"><b>💡 Existe ESTO — el Jacobiano ($J$):</b> si 1 salida necesita 1 lista de 2 sensibilidades, entonces <b>3 salidas necesitan 3 listas apiladas</b> = una tabla de <b>3 filas (salidas) × 2 columnas (entradas)</b> ($m \times n$):</p>
+          <div class="formula-stage" style="margin:6px 0;padding:8px 12px;font-size:0.9em">
+            $$J \;=\; \begin{bmatrix} \frac{\partial f_1}{\partial x_1} & \frac{\partial f_1}{\partial x_2} \\[4pt] \frac{\partial f_2}{\partial x_1} & \frac{\partial f_2}{\partial x_2} \\[4pt] \frac{\partial f_3}{\partial x_1} & \frac{\partial f_3}{\partial x_2} \end{bmatrix}_{3 \times 2}$$
+          </div>
+          <p style="font-size:12.8px;color:var(--muted);margin:0">Cada <b>fila $i$</b> es una salida $f_i$; cada <b>columna $j$</b> es una entrada $x_j$.</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="studio-card" style="padding:12px 15px">
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">🎛️ Probá empujar las 2 entradas y mirá cambiar las 3 salidas ($f_1=2x_1+x_2,\; f_2=-x_1+3x_2,\; f_3=5x_1$):</div>
+          <div class="knob-rack" style="gap:10px;margin:6px 0">
+            <div class="knob-unit">
+              <div class="knob-slider-col">
+                <div class="knob-head"><span class="c-w">Empujoncito $\Delta x_1$</span><output id="c4-s7-dx1o">+0.20</output></div>
+                <input type="range" class="r-w" id="c4-s7-dx1" min="-1" max="1" step="0.1" value="0.2">
+              </div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-slider-col">
+                <div class="knob-head"><span class="c-b">Empujoncito $\Delta x_2$</span><output id="c4-s7-dx2o">-0.10</output></div>
+                <input type="range" class="r-b" id="c4-s7-dx2" min="-1" max="1" step="0.1" value="-0.1">
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;gap:5px;font-family:var(--mono);font-size:12.2px;margin-top:6px">
+            <div class="stat-chip" id="c4-s7-df1" style="justify-content:flex-start"></div>
+            <div class="stat-chip" id="c4-s7-df2" style="justify-content:flex-start"></div>
+            <div class="stat-chip" id="c4-s7-df3" style="justify-content:flex-start"></div>
+          </div>
+        </div>
+
+        <div data-step="2" class="aha-pill" style="margin-top:10px;padding:10px 14px;font-size:13.2px;line-height:1.45">
+          <div class="tag">💡 ¡Ah, claro! Por eso es $m \times n$ (salidas $\times$ entradas)</div>
+          Cada fila de $n$ números se empareja con los $n$ empujoncitos $(\Delta x_1, \dots, \Delta x_n)$ para dar <b>1 salida</b> $\Delta f_i$. Así, una tabla <code>(m, n)</code> con <code>(n,)</code> entradas devuelve directo <code>(m,)</code> salidas — exactamente la misma razón por la que en PyTorch (Cap. 08) una capa lineal de <code>n</code> entradas y <code>m</code> salidas guarda sus pesos con forma <code>(m, n)</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: EL HESSIANO (H) — CÓMO SE ARMA Y SE LEE -->
+  <section class="slide" id="slide-8" data-title="El Hessiano (H): cómo se arma y se lee">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Primero el problema: ¿por qué hizo zigzag?</div>
+        <h2>¿Cómo medimos la curvatura con muchas perillas?</h2>
+        <p style="font-size:14px">Recordá nuestro modelo del Uber: <code>precio = w * km + b</code> (<span class="c-w">w</span> = precio/km, <span class="c-b">b</span> = bajada de bandera). En el Slide 5 la bolita hizo <b>zigzag</b> porque el valle era muy cerrado en <span class="c-w">w</span> y muy abierto en <span class="c-b">b</span>.</p>
+        <p style="font-size:13.8px;color:var(--muted)"><b>😱 ¡Oh no!</b> En 1D un solo número ($L''$) alcanzaba, pero con $p$ perillas cada una tiene su propia curvatura — ¡y mover una puede doblar el piso de la otra!</p>
+
+        <div data-step="1" class="step-collapse aha-pill" style="padding:11px 14px;font-size:13.4px">
+          <div class="tag">💡 Existe ESTO — el Hessiano ($H$ o $\nabla^2 L$)</div>
+          Pensalo como una <b>tabla de distancias entre ciudades</b>, donde las filas y las columnas son tus perillas en el mismo orden. La celda <code>(fila i, col j)</code> responde: <i>"¿cuánto cambia la pendiente de la perilla <code>i</code> cuando empujo la perilla <code>j</code>?"</i>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="padding:12px 15px">
+          <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:6px">Con 2 perillas (<span class="c-w">w</span>, <span class="c-b">b</span>) → tabla $2 \times 2$</div>
+          <table class="neat" style="font-size:12.6px">
+            <tr><th>Fila \ Col</th><th class="c-w">w (precio/km)</th><th class="c-b">b (bajada de bandera)</th></tr>
+            <tr><td class="c-w"><b>w</b></td><td><b>Curvatura de w</b> ($\frac{\partial^2 L}{\partial w^2} = \mathbf{92.4}$)</td><td>cruce w con b ($\frac{\partial^2 L}{\partial w \partial b} = 11.9$)</td></tr>
+            <tr><td class="c-b"><b>b</b></td><td>cruce b con w ($\frac{\partial^2 L}{\partial b \partial w} = 11.9$)</td><td><b>Curvatura de b</b> ($\frac{\partial^2 L}{\partial b^2} = \mathbf{2.0}$)</td></tr>
+          </table>
+        </div>
+
+        <div data-step="1" class="step-collapse card" style="padding:10px 15px;margin-top:10px">
+          <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px">¿Y con 3 perillas ($w_1, w_2, b$)? Exactamente igual → tabla $3 \times 3$</div>
+          <table class="neat" style="font-size:12px">
+            <tr><th></th><th>$w_1$</th><th>$w_2$</th><th>$b$</th></tr>
+            <tr><td><b>$w_1$</b></td><td><b>Curv. $w_1$</b></td><td>cruce $w_1, w_2$</td><td>cruce $w_1, b$</td></tr>
+            <tr><td><b>$w_2$</b></td><td>cruce $w_2, w_1$</td><td><b>Curv. $w_2$</b></td><td>cruce $w_2, b$</td></tr>
+            <tr><td><b>$b$</b></td><td>cruce $b, w_1$</td><td>cruce $b, w_2$</td><td><b>Curv. $b$</b></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: POR QUÉ IMPORTA LA DIAGONAL Y POR QUÉ H EXPLOTA EN RAM -->
+  <section class="slide" id="slide-9" data-title="Por qué importa la diagonal (y por qué H no entra en RAM)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · El secreto de la diagonal</div>
+        <h2>¿Por qué importa tanto la diagonal de $H$?</h2>
+        <p style="font-size:14px">Fijate que cuando <code>fila == columna</code> (<b>la diagonal</b>), te queda la <b>curvatura propia</b> de cada perilla (el $L''$ del Cap. 03):</p>
+        <ul style="font-size:13.8px;padding-left:18px;margin:0 0 10px;line-height:1.5">
+          <li>En <span class="c-w">w</span>: curvatura $= \mathbf{92.4}$ → tope <code>lr &lt; 2 / 92.4 = 0.021</code>.</li>
+          <li>En <span class="c-b">b</span>: curvatura $= \mathbf{2.0}$ → tope <code>lr &lt; 2 / 2.0 = 1.000</code>.</li>
+        </ul>
+        <div data-step="1" class="step-collapse aha-pill" style="padding:11px 14px;font-size:13.5px">
+          <div class="tag">💡 ¡Ah, claro! El culpable del zigzag (y la idea de Adam)</div>
+          Con un solo <code>lr</code>, la perilla más curva (<span class="c-w">w</span>) te obliga a ir a <code>0.02</code> para no explotar — frenando <b>50×</b> a <span class="c-b">b</span>. Por eso optimizadores como <b>Adam</b> (Cap. 13) estiman <b>solo la diagonal</b> (apenas $p$ números) para darle un <code>lr</code> distinto a cada perilla.
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="padding:12px 16px">
+          <h3 style="margin-bottom:6px;font-size:16px">🧮 ¿Por qué nunca guardamos $H$ entero en un LLM?</h3>
+          <p style="font-size:13.3px;color:var(--muted);margin-bottom:8px">Guardar la tabla completa $p \times p$ crece al cuadrado con las perillas $p$:</p>
+          <table class="neat" style="font-size:12.8px">
+            <tr><th>Modelo</th><th>Perillas ($p$)</th><th>Solo diagonal ($p$)</th><th>Tabla $H$ entera ($p^2$)</th></tr>
+            <tr><td>Nuestro Uber</td><td>$2$</td><td>$2$ números</td><td>$4$ números</td></tr>
+            <tr><td>Red chiquita</td><td>$1.000$</td><td>$1.000$</td><td>$10^6$ (~4 MB)</td></tr>
+            <tr><td>LLM chico</td><td>$10^9$</td><td>$10^9$ (cabe!)</td><td>$10^{18}$ (imposible)</td></tr>
+          </table>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:10px;padding:10px 14px;font-size:13.2px">
+          <div class="tag">🧠 📖 ⚠️ Símbolo muy sobrecargado: $H$</div>
+          Acá $H$ es la tabla <b>Hessiana</b> (segundas derivadas). Más adelante los papers usan la misma letra $H$ para medir información (Cap. 18) o cabezas paralelas en modelos de lenguaje (Cap. 22). ¡Siempre mirá el contexto!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: POR QUÉ EN UN LLM CASI TODO SON PUNTOS DE SILLA -->
+  <section class="slide" id="slide-10" data-title="¿Por qué en un LLM casi todo son puntos de silla?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">08 · Altas dimensiones y puntos de silla</div>
+        <h2>El $(1/2)^N$: por qué casi todo son puntos de silla</h2>
+        <p style="font-size:13.8px">Pensá qué significa estar atrapado en el <b>fondo de un pozo</b> (un mínimo local): mirés para donde mirés (Norte, Sur, Este, Oeste…), el piso tiene que <b>subir</b> como una <b>U</b> (<code>+</code>) en <b>todas las $N$ direcciones a la vez</b>. Si aunque sea <b>una sola</b> dirección baja como una <b>∩</b> (<code>−</code>), ¡no estás atrapado! Tenés un tobogán de escape cuesta abajo: eso es un <b>punto de silla</b>.</p>
+
+        <div class="card" style="padding:10px 14px;margin:8px 0">
+          <table class="neat" style="font-size:12.6px">
+            <tr><th>Perillas ($N$)</th><th>¿Cómo tirando una moneda $N$ veces?</th><th>Prob. de mínimo $(1/2)^N$</th></tr>
+            <tr><td>$N = 1$</td><td>1 dirección (<code>+</code> o <code>−</code>)</td><td><b>50%</b> ($1/2$)</td></tr>
+            <tr><td>$N = 2$</td><td>Las 2 hacia arriba (<code>+, +</code>)</td><td><b>25%</b> ($1/4$)</td></tr>
+            <tr><td>$N = 10$</td><td>10 caras seguidas</td><td><b>0.10%</b> ($1/1.024$)</td></tr>
+            <tr><td>$N = 1.000$</td><td>1.000 caras seguidas</td><td><b>$\approx 0\%$</b> ($1/2^{1000}$)</td></tr>
+          </table>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:10px;padding:10px 14px;font-size:13.4px">
+          <div class="tag">💡 Por suerte es una buena noticia para entrenar</div>
+          Con millones de perillas siempre quedan miles de salidas cuesta abajo (<code>−</code>). El mínimo ruido al tomar un subconjunto de datos alcanza para empujar la bolita fuera de la silla.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">🎲 Probabilidad de que un punto plano ($\nabla L = 0$) sea mínimo local vs. silla</div>
+        <canvas id="c4-s9-canvas"></canvas>
+        <div class="knob-rack" style="margin-top:8px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Cantidad de perillas $N$</span><output id="c4-s9-no">4</output></div>
+              <input type="range" id="c4-s9-n" min="1" max="16" step="1" value="4" style="accent-color:var(--c-x)">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c4-s9-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: ACTUALIZACIÓN SIMULTÁNEA -->
+  <section class="slide" id="slide-11" data-title="El bug clásico: actualizá todas juntas">
+    <div class="slide-inner">
+      <div class="eyebrow">09 · Detalle clave al programar</div>
+      <h2>Calculá TODO el gradiente antes de mover las perillas</h2>
+      <p class="lead">Cuando pasás de 1 perilla a 2 (o más), hay un bug sutil que le pasa a casi todo el mundo la primera vez:</p>
+
+      <div class="split even" style="gap:20px;margin-top:16px">
+        <div class="card" style="border-color:rgba(225,29,72,0.35)">
+          <h3 style="color:var(--c-e)">❌ Bug sutil (secuencial)</h3>
+          <pre style="margin:10px 0"><code class="py"># ¡Ojo! Moviste w antes de medir b
+w = w - lr * dL_dw(w, b)
+b = b - lr * dL_db(w, b)  # usa el w NUEVO</code></pre>
+          <p style="font-size:14.5px;color:var(--muted)">Mediste la inclinación de $w$ en un punto del mapa y la de $b$ en <b>otro punto distinto</b>. La lista resultante ya no es $-\nabla L$.</p>
+        </div>
+
+        <div class="card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">✅ Correcto (simultáneo)</h3>
+          <pre style="margin:10px 0"><code class="py"># 1) Medís TODAS las pendientes en (w, b)
+gw = dL_dw(w, b)
+gb = dL_db(w, b)
+# 2) Recién después movés juntas
+w = w - lr * gw
+b = b - lr * gb</code></pre>
+          <p style="font-size:14.5px;color:var(--muted)">Primero congelás la foto de dónde estás parado, calculás la lista ordenada completa $\nabla L = [g_w, g_b]$, y das un único paso limpio.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:18px">
+        <div class="tag">💡 En PyTorch eso pasa separado en dos líneas</div>
+        Por eso en todo loop de entrenamiento primero corre <code>loss.backward()</code> (calcula y guarda todos los <code>.grad</code> sin tocar ningún peso) y recién después corre <code>optimizer.step()</code> (donde <code>optimizer</code> es el objeto que aplica la regla de actualización a todas las perillas juntas).
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: CÓDIGO COMPLETO EN PYTHON + PYTORCH -->
+  <section class="slide" id="slide-12" data-title="Descenso en 2D en Python y PyTorch">
+    <div class="slide-inner">
+      <div class="eyebrow">10 · Código real</div>
+      <h2>Entrenando $w$ y $b$ juntos desde cero</h2>
+      <p style="font-size:14.5px;margin-bottom:8px">Python puro encuentra la tarifa (<span class="c-w">w</span>) y la bajada de bandera (<span class="c-b">b</span>) en 18 líneas. Al lado, su versión exacta en PyTorch:</p>
+
+      <div class="split even" style="gap:18px">
+        <div class="card" style="padding:14px 16px">
+          <h3 style="margin-bottom:6px">🐍 Python puro (18 líneas)</h3>
+          <pre style="font-size:12.2px;margin:0"><code class="py">km    = [1.5, 2.0, 3.0, 4.2, 5.0, 6.5, 7.0, 8.3, 10.0, 12.0]
+price = [4.6, 4.5, 6.6, 7.2, 9.3, 9.7, 11.3, 13.5, 13.8, 17.4]
+
+def L(w, b):
+    return sum((w*x + b - y)**2 for x, y in zip(km, price)) / len(km)
+
+def grad(w, b, h=1e-5):                  # ∇L = [∂L/∂w, ∂L/∂b]
+    return (L(w+h, b) - L(w, b))/h, (L(w, b+h) - L(w, b))/h
+
+w, b, lr = 0.2, 0.0, 0.01
+for paso in range(600):
+    gw, gb = grad(w, b)                  # 1. todo ∇L primero
+    w -= lr * gw;  b -= lr * gb          # 2. juntas
+
+print(f"w={w:.3f}, b={b:.3f}, L={L(w,b):.3f}")</code></pre>
+        </div>
+
+        <div class="card" style="padding:14px 16px;border-color:rgba(224,90,71,0.35)">
+          <h3 style="color:var(--accent);margin-bottom:6px">🔥 PyTorch 2D (<code>w</code> y <code>b</code>)</h3>
+          <pre style="font-size:12.2px;margin:0"><code class="py">import torch
+w = torch.tensor(0.2, requires_grad=True)  # Cap. 9 explica tensor
+b = torch.tensor(0.0, requires_grad=True)
+lr = 0.01
+
+for paso in range(600):
+    loss = sum((w*x + b - y)**2 for x, y in zip(km, price)) / len(km)
+    loss.backward()                        # calcula w.grad y b.grad
+    with torch.no_grad():
+        w -= lr * w.grad;  b -= lr * b.grad
+        w.grad.zero_();    b.grad.zero_()  # limpia ambos!
+
+print(f"w={w.item():.3f}, b={b.item():.3f}")</code></pre>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:8px;padding:9px 13px;font-size:13.5px">
+        <div class="tag">💡 Fijate el patrón universal</div>
+        Ya sean 2 perillas o 7.000 millones, siempre es igual: <b>1) calcular loss</b>, <b>2) <code>backward()</code> para obtener todas las derivadas</b>, <b>3) actualizar juntas y limpiar con <code>zero_()</code></b>.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 5">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">11 · Resumen del Capítulo 04</div>
+        <h2>Ya sabés bajar en cualquier dimensión</h2>
+        <p style="color:#cbd5e1">Solo falta resolver un misterio enorme: en el código Python sacudimos 2 perillas con <code>+h</code>. ¿Cómo calcula <code>loss.backward()</code> todo $\nabla L$ cuando hay <b>1.000 millones de perillas</b>? Eso es el Cap. 5.</p>
+
+        <div class="card">
+          <table class="neat">
+            <tr><th>Término / Símbolo</th><th>Significado real</th></tr>
+            <tr><td>$\dfrac{\partial L}{\partial w}$ (derivada parcial)</td><td>Pendiente moviendo solo $w$ con todas las demás perillas congeladas.</td></tr>
+            <tr><td>$\nabla L$ (gradiente, "nabla")</td><td>Lista ordenada con todas las derivadas parciales (en Cap. 06: vector); $-\nabla L$ baja directo.</td></tr>
+            <tr><td>$J$ (Jacobiano)</td><td>Tabla $m\times n$ (1 fila por salida $\times$ $n$ entradas).</td></tr>
+            <tr><td>$H$ ($\nabla^2 L$, Hessiano)</td><td>Curvaturas $p\times p$; demasiado grande en RAM para LLMs.</td></tr>
+            <tr><td><b>Punto de silla</b></td><td>$\nabla L = 0$, valle en un eje y cima en otro; $(1/2)^N$ los hace mayoría.</td></tr>
+            <tr><td><b>Actualización simultánea</b></td><td>Calcular todo $\nabla L$ antes de modificar ningún peso.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row">
+          <a class="btn primary" href="05-cadena-autograd.html">Siguiente: Cap. 05 · Regla de la cadena →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part2-linalg.jpg" alt="Red luminosa de geometría multidimensional" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch04-deck.js"></script>
+</body>
+</html>

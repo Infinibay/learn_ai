@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03 · Descenso de gradiente en 1D — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="03">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 03 · Descenso de gradiente en 1D</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 12</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 03</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: bajar la montaña paso a paso">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 03 · Parte 1 — Cálculo para aprender</div>
+        <h1>Descenso de gradiente en 1D</h1>
+        <p class="lead">Ya tenemos la brújula (la derivada). Ahora vamos a ponerla adentro de un <code>for</code> para que el modelo <b>baje solo hasta el fondo del valle</b>.</p>
+        <p style="color:var(--muted);font-size:15px">Este es, sin exagerar, el motor que entrena prácticamente toda la inteligencia artificial moderna.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 03 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch03-hero.jpg" alt="Bolita dorada rodando por una rampa parabólica hacia el fondo" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EL ALGORITMO EN UNA LÍNEA -->
+  <section class="slide" id="slide-2" data-title="La fórmula que entrena toda la IA">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · El algoritmo completo</div>
+        <h2>Entrenar entra en una sola línea</h2>
+        <p>En el Cap. 2 descubrimos la regla de oro de la montaña en la niebla: <b>medís la inclinación del piso bajo tus pies y das un paso en sentido contrario</b>. Repetís.</p>
+
+        <div class="formula-stage" style="margin:14px 0">
+          $$\cw_{t+1} \;=\; \cw_t \;-\; \eta \cdot \frac{dL}{d\cw}$$
+        </div>
+
+        <pre><code class="py"><span class="code-line" id="c3-l1">for t in range(pasos):</span><span class="code-line" id="c3-l2">    pendiente = dL_dw(w)        # siento el piso</span><span class="code-line" id="c3-l3">    w = w - lr * pendiente      # doy un paso cuesta abajo</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Pasá el mouse para traducir cada símbolo de paper</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c3-l3"><div class="sym">$\cw_{t+1}$</div><div class="desc">El nuevo valor de $w$ en el paso siguiente.</div></div>
+          <div class="sym-card" data-lines="c3-l3"><div class="sym">$\cw_t$</div><div class="desc">Donde estás parado ahora (paso $t$).</div></div>
+          <div class="sym-card" data-lines="c3-l3"><div class="sym">$-$</div><div class="desc">Sentido contrario a la subida = cuesta abajo.</div></div>
+          <div class="sym-card" data-lines="c3-l3"><div class="sym">$\eta$ (o $\alpha$)</div><div class="desc"><b>"Eta" = learning rate</b> (<code>lr</code>): tamaño de zancada.</div></div>
+          <div class="sym-card" data-lines="c3-l2" style="grid-column:span 2"><div class="sym">$\dfrac{dL}{d\cw}$</div><div class="desc">La derivada: inclinación del piso donde estás parado.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 ¿Y cuando hay muchas perillas $\theta$?</div>
+          La lógica no cambia: $\theta_{t+1} = \theta_t - \eta \cdot (\text{inclinación de cada perilla})$. En el Cap. 4 vamos a ver el símbolo exacto que agrupa todas esas inclinaciones en una sola lista.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: CÁMARA LENTA PASO A PASO -->
+  <section class="slide" id="slide-3" data-title="Mirá cada paso en cámara lenta">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · Cómo frena solo</div>
+        <h2>Dá pasos de a uno y mirá el tamaño del salto</h2>
+        <p>Apretá <b>"Dar 1 paso"</b> varias veces sobre nuestra curva del Uber y prestá atención al número verde <b>"próximo salto"</b>:</p>
+
+        <div class="btn-row">
+          <button class="btn primary" id="c3-s3-step">👣 Dar 1 paso</button>
+          <button class="btn" id="c3-s3-run">▶ Automático</button>
+          <button class="btn" id="c3-s3-reset">↺ Reiniciar</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 ¡Ah, claro! Se frena automáticamente</div>
+          Fijate que aunque <code>lr</code> es siempre el mismo (<code>0.004</code>), al principio da saltos grandes (el piso está muy empinado, pendiente grande) y cerca del fondo da pasitos diminutos (el piso se vuelve plano, pendiente casi 0). <b>La propia pendiente hace de freno automático.</b>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c3-s3-canvas"></canvas>
+        <div class="stat-row" id="c3-s3-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: POR QUÉ HACE FALTA EL LEARNING RATE -->
+  <section class="slide" id="slide-4" data-title="¿Por qué hace falta el learning rate (η)?">
+    <div class="slide-inner">
+      <div class="eyebrow">03 · El hiperparámetro más famoso</div>
+      <h2>¿Por qué no hacemos simplemente <code>w = w - pendiente</code>?</h2>
+      <p class="lead">Probémoslo con un número real de nuestra curva del Uber en <span class="c-w">w = 0.40</span> (donde el fondo está en <b>1.22</b>):</p>
+
+      <div class="split even" style="gap:20px;margin-top:16px">
+        <div class="card" style="border-color:rgba(225,29,72,0.35)">
+          <h3 style="color:var(--c-e)">❌ Sin learning rate (lr = 1)</h3>
+          <pre style="margin:10px 0"><code class="py">w = 0.40
+pendiente = -76.0
+w_nuevo = 0.40 - (-76.0)   # = 76.40  (!!)</code></pre>
+          <p style="font-size:14.5px;color:var(--muted)">El fondo estaba a <code>0.82</code> de distancia... ¡y saltaste hasta <b>76.40</b>! En el paso siguiente saltás a <code>−7.000</code>, después a <code>+600.000</code> → <b>explotó</b>.</p>
+        </div>
+
+        <div class="card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">✅ Con learning rate (lr = 0.005)</h3>
+          <pre style="margin:10px 0"><code class="py">w = 0.40
+pendiente = -76.0
+w_nuevo = 0.40 - 0.005 * (-76.0)  # = 0.78</code></pre>
+          <p style="font-size:14.5px;color:var(--muted)">Ahora diste una zancada prudente de <code>+0.38</code>, directo hacia el valle (1.22). Acordate: la derivada solo vale <b>cerca</b> de donde estás parado.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:18px">
+        <div class="tag">💡 ¡Ah, claro!</div>
+        La derivada te dice <b>la inclinación del piso hoy</b>, no cuán ancho es el valle. Multiplicar por $\eta$ (<code>lr</code>) es decirle al explorador: <i>"seguí la bajada, pero con zancadas cortas antes de volver a tantear el piso"</i>.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: LABORATORIO DE LEARNING RATE -->
+  <section class="slide" id="slide-5" data-title="Laboratorio: muy chico, justo, o explosión">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">04 · Convergencia vs. Divergencia</div>
+        <h2>El laboratorio del <i>learning rate</i></h2>
+        <p>Probá los 4 presets (o mové el slider) y mirá los 25 pasos de la bolita en la parábola:</p>
+
+        <div class="btn-row">
+          <button class="btn" data-lr="0.0004">🐢 Muy chico</button>
+          <button class="btn primary" data-lr="0.006">✅ Justo</button>
+          <button class="btn" data-lr="0.019">⚡ Oscila</button>
+          <button class="btn" data-lr="0.023">💥 Explota</button>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:16px">
+          <div class="tag">🧠 Cuando ves <code>loss: NaN</code> entrenando nuestra red</div>
+          Casi siempre es exactamente el botón <b>💥 Explota</b>: el <i>learning rate</i> dio una zancada demasiado grande, rebotó más alto del otro lado del valle, la pendiente se volvió aún más gigante, y en 5 pasos el número se fue a infinito (<b>divergencia</b>).
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c3-s5-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Learning rate $\eta$ (<code>lr</code>)</span><output id="c3-s5-lr-out">0.0060</output></div>
+              <input type="range" class="r-w" id="c3-s5-lr" min="0.0004" max="0.024" step="0.0002" value="0.006">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row"><span class="stat-chip" id="c3-s5-status"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: EL PROBLEMA — MISMO LR, DOS VALLES DISTINTOS -->
+  <section class="slide" id="slide-6" data-title="El misterio: mismo lr, dos valles distintos">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">05 · Primero el problema</div>
+        <h2>¿Por qué el mismo <code>lr</code> funciona acá y explota allá?</h2>
+        <p style="font-size:15px">Recién viste que el <code>lr</code> puede hacer explotar la bolita. Pero probá el <b>mismo</b> <code>lr = 0.08</code> en dos valles distintos (mirá a la derecha):</p>
+        <p style="font-size:14.5px;color:var(--muted)">En el <b>valle ancho</b> baja tranquilo hasta el fondo. En el <b>valle cerrado</b>, con el mismo <code>lr</code>, rebota y <b>explota</b>.</p>
+
+        <div data-step="1" class="step-collapse card" style="padding:12px 15px;font-size:14.5px">
+          <b>😱 ¡Oh no!</b> Entonces no existe un <code>lr</code> universal. Si queremos saber qué <code>lr</code> máximo aguanta una red antes de explotar, <b>necesitamos un número que mida qué tan cerrado es el valle</b>.
+        </div>
+
+        <div data-step="2" class="step-collapse aha-pill" style="padding:12px 15px;font-size:14px">
+          <div class="tag">💡 Existe ESTO: la segunda derivada ($L''$)</div>
+          En un valle cerrado, das un pasito y <b>la inclinación $L'$ cambia de golpe</b>. Y como "qué tan rápido cambia algo" ya sabemos que es la derivada, qué tan rápido cambia $L'$ es simplemente <b>la derivada de la derivada</b>: $L''(w) = \frac{d^2 L}{dw^2}$ (la <b>curvatura</b>).
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--c-y);margin-bottom:4px">VALLE ANCHO (curvatura = 2)</div>
+            <canvas id="c3-s6a-wide"></canvas>
+            <div class="stat-row"><span class="stat-chip" id="c3-s6a-o1"></span></div>
+          </div>
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--c-e);margin-bottom:4px">VALLE CERRADO (curvatura = 30)</div>
+            <canvas id="c3-s6a-narrow"></canvas>
+            <div class="stat-row"><span class="stat-chip" id="c3-s6a-o2"></span></div>
+          </div>
+        </div>
+        <div class="knob-rack" style="margin-top:10px">
+          <div class="knob-unit" style="padding:8px 12px">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Probá cambiar el mismo <code>lr</code> en ambos valles</span><output id="c3-s6a-lr-out">0.080</output></div>
+              <input type="range" class="r-w" id="c3-s6a-lr" min="0.01" max="0.14" step="0.005" value="0.08">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: PASO A PASO — DE DÓNDE SALE EL LÍMITE 2/c -->
+  <section class="slide" id="slide-7" data-title="Paso a paso: ¿cuál es el lr máximo exacto?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · La cuenta paso a paso (con números)</div>
+        <h2>¿Cuál es el <code>lr</code> máximo antes de explotar?</h2>
+        <p style="font-size:14.5px">Probemos en el valle más fácil posible: $L(w) = 10\,w^2$. Usando la regla de la potencia del Cap. 2:</p>
+        <ul style="font-size:14px;padding-left:18px;margin:0 0 12px">
+          <li>Su inclinación es $L'(w) = 20\,w$.</li>
+          <li>Su curvatura (derivada de $20\,w$) es $L''(w) = \mathbf{20}$.</li>
+        </ul>
+        <p style="font-size:14.5px">Ahora parate en <b><code>w = 1.0</code></b> (donde la pendiente vale <b><code>20</code></b>) y probá dar pasos con distintos <code>lr</code> a la derecha 👉</p>
+
+        <div data-step="1" class="step-collapse aha-pill" style="padding:12px 15px;font-size:14px">
+          <div class="tag">💡 ¡Ah, claro! De ahí sale $\eta < \frac{2}{c}$</div>
+          Con curvatura <b>20</b>, el límite exacto fue <code>lr = 0.10</code> (porque <code>0.10 × 20 = 2</code>, te manda de <code>+1</code> a <code>−1</code>). Para cualquier curvatura $c$, el límite es siempre <b>$\eta < \frac{2}{c}$</b> (llamado <b>Borde de Estabilidad</b>): un valle 2× más cerrado te parte el <code>lr</code> máximo a la mitad.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px">Elegí un <code>lr</code> para $L(w) = 10w^2$ (curvatura $c = 20$) arrancando en $w = 1$:</div>
+        <div class="btn-row" style="margin-top:0;margin-bottom:10px">
+          <button class="btn primary" data-c20="0.05">lr = 0.05 (perfecto)</button>
+          <button class="btn" data-c20="0.09">lr = 0.09 (rebota y frena)</button>
+          <button class="btn" data-c20="0.10">lr = 0.10 (límite 2/20)</button>
+          <button class="btn" data-c20="0.11">lr = 0.11 (explota)</button>
+        </div>
+        <pre style="font-size:13px"><code class="py" id="c3-s6b-code"></code></pre>
+        <div class="stat-row"><span class="stat-chip" id="c3-s6b-msg"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: CARRERA AZAR VS GRADIENTE -->
+  <section class="slide" id="slide-8" data-title="Carrera: pasos al azar vs. gradiente">
+    <div class="slide-inner">
+      <div class="eyebrow">06 · Cap. 1 vs. Cap. 3</div>
+      <h2>La carrera: a ciegas vs. con brújula</h2>
+      <p class="lead" style="margin-bottom:12px">Los dos arrancan en el mismo punto (<span class="c-w">w = 0.15</span>). Apretá <b>Largada</b> y mirá la diferencia:</p>
+
+      <div class="studio-card" style="padding:14px 16px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--c-e);margin-bottom:6px">CAP. 1 · PASOS AL AZAR</div>
+            <canvas id="c3-s6-rand"></canvas>
+            <div class="stat-row"><span class="stat-chip" id="c3-s6-o1"></span></div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--c-y);margin-bottom:6px">CAP. 3 · DESCENSO DE GRADIENTE</div>
+            <canvas id="c3-s6-gd"></canvas>
+            <div class="stat-row"><span class="stat-chip good" id="c3-s6-o2"></span></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="c3-s6-go">🏁 Largada</button>
+          <button class="btn" id="c3-s6-rst">↺ Reiniciar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: LA TRAMPA DE LOS MÍNIMOS LOCALES -->
+  <section class="slide" id="slide-9" data-title="La trampa: mínimos locales">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · Cuando el terreno tiene baches</div>
+        <h2>No todos los valles son iguales</h2>
+        <p>Nuestra parábola del Uber era fácil: tenía <b>un solo valle</b> (en los papers eso se llama una función <b>convexa</b>).</p>
+        <p>Pero en redes neuronales reales el terreno tiene <b>muchos valles y montañas</b>. Hacé clic en distintos lugares de la curva (izquierda vs. derecha) para soltar la bolita:</p>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 📖 Notación de papers: mínimo local vs. global</div>
+          Si soltás la bolita a la izquierda, cae en un pozo chiquito: el piso se vuelve plano ($\frac{dL}{dw} = 0$) y se frena. Eso es un <b>mínimo local</b>. El valle más hondo de todo el mapa es el <b>mínimo global</b>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:8px">👆 Hacé clic en cualquier punto de la curva para soltar la bolita</div>
+        <canvas id="c3-s7-canvas" style="cursor:pointer"></canvas>
+        <div class="stat-row"><span class="stat-chip" id="c3-s7-out"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: CÓMO LO MEJORAN LOS OPTIMIZADORES REALES -->
+  <section class="slide" id="slide-10" data-title="Preview: cómo lo mejora un LLM real">
+    <div class="slide-inner">
+      <div class="eyebrow">08 · Puente a los entrenamientos reales</div>
+      <h2>Tres ideas que vas a reconocer en nuestra red</h2>
+      <p class="lead">El descenso de gradiente básico usa siempre la misma zancada. Para entrenar redes grandes sin rebotar ni frenarse, en los Capítulos 13 y 27 le sumamos 3 mejoras intuitivas:</p>
+
+      <div class="pill-grid" style="margin:22px 0 0">
+        <div class="pill-card">
+          <div class="ico">🎳</div>
+          <h4>Inercia (Momentum)</h4>
+          <p>En vez de frenarse en cada pozo chiquito, la bolita acumula <b>velocidad</b> de los pasos anteriores, suaviza rebotes y pasa por arriba de baches chicos.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">📉</div>
+          <h4>Arranque suave y frenado al final</h4>
+          <p>Arrancás con $\eta$ chico mientras tanteás la curvatura, acelerás en el medio, y al final achicás el paso para acomodarte fino en el fondo (Cap. 13 y Cap. 27).</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">🎛️</div>
+          <h4>Paso adaptativo por perilla</h4>
+          <p>Si una perilla vive en un cañón muy curvo y otra en una llanura chata, en vez de un único $\eta$ le das un paso adaptado a <b>cada perilla</b> (Cap. 13).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: EL CÓDIGO COMPLETO EN PYTHON + PYTORCH -->
+  <section class="slide" id="slide-11" data-title="Todo el capítulo en Python y PyTorch">
+    <div class="slide-inner">
+      <div class="eyebrow">09 · Código real</div>
+      <h2 style="font-size:clamp(23px,2.7vw,33px);margin-bottom:6px">Tu primer entrenamiento con gradiente (Python puro y PyTorch)</h2>
+      <p style="font-size:14.2px;margin-bottom:8px">Los Caps. 1, 2 y 3 caben en 14 líneas de Python puro. Al lado, exactamente el mismo loop en PyTorch:</p>
+
+      <div class="split even" style="gap:16px">
+        <div class="card" style="padding:11px 14px">
+          <h3 style="margin-bottom:5px;font-size:16.5px">🐍 Python puro (14 líneas)</h3>
+          <pre style="font-size:12px;line-height:1.5;padding:11px 14px;margin:0"><code class="py">km    = [1.5, 2.0, 3.0, 4.2, 5.0, 6.5, 7.0, 8.3, 10.0, 12.0]
+price = [4.6, 4.5, 6.6, 7.2, 9.3, 9.7, 11.3, 13.5, 13.8, 17.4]
+
+def L(w):
+    return sum((w*x + 2.5 - y)**2 for x, y in zip(km, price)) / len(km)
+
+def dL_dw(w, h=1e-5):
+    return (L(w + h) - L(w)) / h
+
+w, lr = 0.2, 0.006
+for paso in range(20):
+    w = w - lr * dL_dw(w)
+
+print(f"w={w:.3f}, error={L(w):.3f}")  # w=1.222, error=0.337</code></pre>
+        </div>
+
+        <div class="card" style="padding:11px 14px;border-color:rgba(224,90,71,0.35)">
+          <h3 style="color:var(--accent);margin-bottom:5px;font-size:16.5px">🔥 El mismo loop en PyTorch</h3>
+          <pre style="font-size:12px;line-height:1.5;padding:11px 14px;margin:0"><code class="py">import torch
+w = torch.tensor(0.2, requires_grad=True)  # 0.2 rastreado (Cap. 9)
+lr = 0.006
+
+for paso in range(20):
+    loss = sum((w * x + 2.5 - y) ** 2 for x, y in zip(km, price)) / len(km)
+    loss.backward()                        # calcula w.grad = dL/dw
+    with torch.no_grad():                  # actualiza sin grabar grafo
+        w -= lr * w.grad
+        w.grad.zero_()                     # limpia para el próximo paso
+
+print(f"w={w.item():.3f}, error={loss.item():.3f}")</code></pre>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:10px;padding:9px 13px;font-size:13.4px">
+        <div class="tag">💡 Fijate qué idénticos son</div>
+        La única diferencia es que <code>loss.backward()</code> calcula <code>w.grad</code> usando las reglas exactas del Cap. 2 en vez del empujoncito <code>+h</code>, y <code>w.grad.zero_()</code> resetea la derivada antes de la vuelta siguiente (en el Cap. 5 vas a ver exactamente por qué).
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-12" data-title="Resumen y puente al Capítulo 4">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">10 · Resumen del Capítulo 03</div>
+        <h2>Ya sabés bajar en 1D. Ahora: muchas perillas</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Hoy bajamos moviendo solo <span class="c-w">w</span>. En el próximo capítulo soltamos <span class="c-b">b</span> y bajamos por un terreno de 2, 100 o mil millones de dimensiones:</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13.5px">
+            <tr><th>Término / Símbolo</th><th>Significado real</th></tr>
+            <tr><td>$w_{t+1} = w_t - \eta \frac{dL}{dw}$</td><td>Regla de descenso de gradiente.</td></tr>
+            <tr><td>$\eta$ o $\alpha$ (<i>learning rate</i>)</td><td>Largo de la zancada en cada paso.</td></tr>
+            <tr><td>$L''(w)$ y límite $\eta &lt; 2/c$</td><td>Curvatura del valle y paso máximo antes del Borde de Estabilidad.</td></tr>
+            <tr><td><b>Convergencia / Divergencia</b></td><td>Baja limpio al valle vs. explota a <code>NaN</code>.</td></tr>
+            <tr><td><b>Convexa / Mín. local</b></td><td>Un solo valle garantizado vs. valles falsos.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="04-gradiente.html">Siguiente: Cap. 04 — Muchas perillas →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch03-finale.jpg" alt="Explorador mirando un paisaje multidimensional de montañas iluminadas" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/ch03-deck.js"></script>
+</body>
+</html>

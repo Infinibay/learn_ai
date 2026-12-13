@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06 · Vectores: listas de números con geometría — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="06">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 06 · Vectores: listas de números con geometría</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 10</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 06</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: listas de números con geometría">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 06 · Parte 2 — Álgebra lineal visual</div>
+        <h1>Vectores: listas de números con geometría</h1>
+        <p class="lead">Si programás en Python ya usaste vectores mil veces: un vector es simplemente una <b>lista de números</b> <code>[x, y]</code>… que además se puede dibujar como una <b>flecha en el espacio</b>.</p>
+        <p style="color:var(--muted);font-size:15px">En IA, todo —una foto, un audio, una palabra, un usuario— se convierte primero en un vector.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 06 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/part2-linalg.jpg" alt="Flechas geométricas luminosas sobre una grilla de coordenadas" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EL PROBLEMA — DE 1 NÚMERO A MUCHOS RASGOS -->
+  <section class="slide" id="slide-2" data-title="El problema: datos reales con muchos rasgos">
+    <div class="slide-inner">
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Un solo número ya no alcanza</h2>
+      <p class="lead" style="font-size:16.5px">En los Caps. 1–5 la entrada era un solo dato (<code>km = 3.0</code>). Pero un departamento tiene <code>[65 m², 2 amb., 4° piso]</code>, un píxel tiene <code>[255, 128, 0]</code> y una palabra en un LLM tiene <b>768 rasgos</b>. Manejar 768 variables sueltas (<code>x1, x2, …, x768</code>) es imposible.</p>
+
+      <div data-step="1" class="pill-grid" style="margin:18px 0 0">
+        <div class="pill-card">
+          <div class="ico">💻</div>
+          <h4>💡 Solución en código: un array</h4>
+          <p>Empaquetás todos los rasgos en una sola lista ordenada: <code>depto = [65, 2, 4]</code>, <code>pixel = [255, 128, 0]</code>. Cada índice tiene un significado.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">📐</div>
+          <h4>Y en geometría: una flecha</h4>
+          <p><code>[3, 2]</code> dice: "desde <code>(0, 0)</code>, caminá 3 pasos a la derecha y 2 hacia arriba". Tiene <b>dirección</b> y <b>largo</b>.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">✨</div>
+          <h4>El puente mágico</h4>
+          <p>Al ver cada dato como una flecha en el espacio, podemos medir <b>distancias</b>, <b>ángulos</b> y <b>similitud</b> entre dos frases o dos fotos.</p>
+        </div>
+      </div>
+
+      <div data-step="2" class="aha-pill" style="margin-top:16px">
+        <div class="tag">💡 En 2D lo dibujamos; en 768D las cuentas son idénticas</div>
+        No podés imaginar un espacio de 768 dimensiones, pero tu computadora sí: las fórmulas de suma, largo y ángulo funcionan exactamente igual para $d=2$ que para $d=4096$.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: NOTACIÓN DE PAPERS -->
+  <section class="slide" id="slide-3" data-title="Notación de papers: qué significa x ∈ ℝᵈ">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · Traduciendo papers (Escalera de pasos)</div>
+        <h2>¿Cómo se escribe esa lista en un paper? $\mathbf{x} \in \mathbb{R}^d$</h2>
+        <p style="font-size:14.5px;margin-bottom:10px">Ahora que viste que <code>[3.0, 2.0]</code> es un vector, mirá cómo los papers declaran su tipo y largo: pasamos de escalares sueltos en cursiva ($x, d$) a vectores en <b>negrita minúscula</b> ($\mathbf{x}$, pensados como columna por defecto).</p>
+
+        <div class="formula-stage" style="margin:10px 0;padding:14px">
+          $$\mathbf{x} \;\in\; \mathbb{R}^d$$
+        </div>
+
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:6px"><b>Leer la fórmula símbolo a símbolo</b> (pasá el mouse):</p>
+        <pre style="font-size:12.6px"><code class="py"><span class="code-line" id="c6-l1">import numpy as np, torch</span><span class="code-line" id="c6-l2">x_np = np.array([3.0, 2.0])     # x ∈ ℝ² (NumPy)</span><span class="code-line" id="c6-l3">x    = torch.tensor([3.0, 2.0]) # x ∈ ℝ² (PyTorch)</span><span class="code-line" id="c6-l4">d    = len(x)                   # dimensión d = 2</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Traductor símbolo → código</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c6-l2,c6-l3"><div class="sym">$\mathbf{x}$</div><div class="desc">En <b>negrita minúscula</b>: un vector completo (no un escalar suelto $x$). Por convención, es un vector columna.</div></div>
+          <div class="sym-card" data-lines="c6-l2,c6-l3"><div class="sym">$\in$</div><div class="desc">Significa <b>"pertenece a"</b> (como el <code>:</code> de tipo en Python).</div></div>
+          <div class="sym-card" data-lines="c6-l2,c6-l3"><div class="sym">$\mathbb{R}$</div><div class="desc">Números reales: cualquier decimal (<code>float</code>).</div></div>
+          <div class="sym-card" data-lines="c6-l4"><div class="sym">$d$</div><div class="desc"><b>Dimensión</b> = <code>len(x)</code> (<code>x.shape == (d,)</code>), cuántos números trae la lista.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 ¡Ah, claro!</div>
+          Si un paper dice <i>"sea $\mathbf{e} \in \mathbb{R}^{768}$"</i>, simplemente está diciendo: <code>e</code> es una lista numérica 1D (<code>torch.tensor</code>) de 768 floats (la palabra <em>tensor</em> la formalizamos en el Cap. 09). Nada más que eso.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: SANDBOX INTERACTIVO SUMA, RESTA Y ESCALAR -->
+  <section class="slide" id="slide-4" data-title="Laboratorio: suma, resta y escalar">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Las operaciones base</div>
+        <h2>Sumar, restar y estirar flechas</h2>
+        <p>Un <b>escalar</b> ($k \in \mathbb{R}$) es simplemente un número real suelto (en oposición a un vector). Arrastrá <span class="c-x">$\mathbf{u}$</span> y <span class="c-b">$\mathbf{v}$</span> y probá las 3 operaciones:</p>
+
+        <div class="btn-row" style="margin-bottom:10px;gap:6px">
+          <button class="btn primary" id="c6-s4-mode-add">➕ $\mathbf{u} + \mathbf{v}$</button>
+          <button class="btn" id="c6-s4-mode-sub">➖ $\mathbf{u} - \mathbf{v}$</button>
+          <button class="btn" id="c6-s4-mode-scale">✖️ $k \cdot \mathbf{u}$</button>
+        </div>
+
+        <div class="card" style="padding:12px 16px;margin-top:8px">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:6px"><b>Traducción en código (elemento a elemento en PyTorch / NumPy):</b></div>
+          <pre style="font-size:12.3px;padding:10px 14px"><code class="py" id="c6-s4-code">uv = [u[0] + v[0], u[1] + v[1]]  # u + v</code></pre>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 ¡Ah, claro! Combinación lineal: $\alpha\mathbf{u} + \beta\mathbf{v}$</div>
+          <b>Sumar</b> ($\mathbf{u}+\mathbf{v}$) encadena flechas; <b>restar</b> ($\mathbf{u}-\mathbf{v}$) traza la flecha que va <b>desde $\mathbf{v}$ hasta $\mathbf{u}$</b> (clave para medir distancias); y <b>escalar</b> ($k\mathbf{u}$) estira, encoge o da vuelta $\mathbf{u}$. Mezclar ambos ($\alpha\mathbf{u} + \beta\mathbf{v}$) se llama <b>combinación lineal</b>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Arrastrá las puntas de <span class="c-x">u</span> y <span class="c-b">v</span> en el plano</div>
+        <canvas id="c6-s4-canvas" style="cursor:grab"></canvas>
+        <div class="knob-rack" id="c6-s4-k-wrap" style="display:none;margin-top:10px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Escalar $k$</span><output id="c6-s4-k-out">1.50</output></div>
+              <input type="range" class="r-w" id="c6-s4-k" min="-2.0" max="2.5" step="0.1" value="1.5">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c6-s4-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: LONGITUD / NORMA L2 -->
+  <section class="slide" id="slide-5" data-title="Longitud: la norma L2 (Pitágoras) y vector unitario">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow" style="margin-bottom:5px">04 · Primero con números: cuánto mide una flecha</div>
+        <h2 style="font-size:clamp(22px,2.5vw,31px);margin-bottom:8px">La norma $\|\mathbf{x}\|_2$ y el vector unitario $\hat{\mathbf{x}}$</h2>
+        <p style="font-size:13.6px;line-height:1.45;margin-bottom:6px">Si caminás <code>3</code> cuadras al Este y <code>4</code> al Norte (<code>x = [3, 4]</code>), ¿a qué distancia estás en línea recta? Por Pitágoras: $\sqrt{3^2 + 4^2} = \mathbf{5}$. Y si solo querés la <b>dirección</b> (sin importar si mide 5 o 500), dividís por su largo: <code>[3/5, 4/5] = [0.6, 0.8]</code> (largo exacto <b>1</b>).</p>
+
+        <div class="formula-stage" style="margin:6px 0;padding:6px 12px;font-size:0.88em">
+          $$\|\mathbf{x}\|_2 \;=\; \sqrt{\sum_{i=1}^d x_i^2}, \qquad \hat{\mathbf{x}} \;=\; \frac{\mathbf{x}}{\|\mathbf{x}\|_2}$$
+        </div>
+
+        <p style="font-size:12.8px;color:var(--muted);margin-bottom:4px"><b>En PyTorch</b> (requiere arreglos <code>float</code>):</p>
+        <pre style="font-size:11.6px;line-height:1.48;padding:8px 12px"><code class="py">import torch, torch.nn.functional as F
+x = torch.tensor([3.0, 4.0])
+largo = torch.linalg.vector_norm(x, ord=2)  # -> 5.0
+x_hat = F.normalize(x, dim=0)  # -> [0.6, 0.8] (eps=1e-12)</code></pre>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:8px !important;padding:9px 13px !important;font-size:12.8px;line-height:1.42">
+          <div class="tag">💡 ⚠️ Símbolo sobrecargado ($\hat{\mathbf{x}}$) y uso en LLMs</div>
+          En los Caps. 01–05 el sombrero ($\hat{y}_i$) marcaba una <b>predicción</b>; en álgebra lineal $\hat{\mathbf{x}}$ marca un <b>vector unitario</b> ($\|\hat{\mathbf{x}}\|_2=1$). En los LLMs vamos a usar bloques de normalización (Cap. 22) que reescalan vectores para que las señales no exploten ni desaparezcan.
+        </div>
+      </div>
+
+      <div class="studio-card" style="padding:14px 16px">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:5px">👆 Arrastrá la punta de <span class="c-x">x</span> y activá el vector unitario</div>
+        <canvas id="c6-s5-canvas" style="cursor:grab"></canvas>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn" id="c6-s5-unit">🎯 Mostrar vector unitario $\hat{\mathbf{x}}$</button>
+        </div>
+        <div class="stat-row" id="c6-s5-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: FAMILIA DE NORMAS L_p, EQUIVALENCIA Y RMS -->
+  <section class="slide" id="slide-6" data-title="Normas de Minkowski (ℓp), equivalencia y RMS">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">05 · Distintas formas de medir tamaño</div>
+        <h2>Más allá de Pitágoras: $\ell_1$, $\ell_\infty$ y RMS</h2>
+        <p style="font-size:13.8px;margin-bottom:6px">Mirá el mismo vector <b><code>x = [3, 4]</code></b> según qué quieras medir:</p>
+        <div class="card" style="padding:9px 13px;font-size:13.2px;line-height:1.45;margin-bottom:8px">
+          <div>💠 <b>$\ell_1$ (por calles, sin cruzar manzanas):</b> $|3| + |4| = \mathbf{7}$. Sus esquinas filosas empujan coordenadas a <b>cero exacto</b> (<i>sparsity</i>).</div>
+          <div style="margin-top:3px">⭕ <b>$\ell_2$ (en línea recta):</b> $\sqrt{3^2+4^2} = \mathbf{5}$.</div>
+          <div style="margin-top:3px">⬜ <b>$\ell_\infty$ (peor coordenada):</b> $\max(|3|, |4|) = \mathbf{4}$.</div>
+          <div style="margin-top:3px">📏 <b>¿Y si <code>x = [1, 1, …, 1]</code> tiene 1000 unos?</b> Su $\ell_2 = \sqrt{1000} \approx 31.6$ crece solo por tener más dimensiones → dividí por $\sqrt{d}$ y obtenés <b>$\text{RMS} = 1.0$</b> siempre.</div>
+        </div>
+
+        <div class="btn-row" style="margin:6px 0;gap:6px">
+          <button class="btn primary" data-norm="2">⭕ $\ell_2$ (Círculo)</button>
+          <button class="btn" data-norm="1">💠 $\ell_1$ (Diamante)</button>
+          <button class="btn" data-norm="inf">⬜ $\ell_\infty$ (Cuadrado)</button>
+        </div>
+
+        <div data-step="1" class="step-collapse">
+          <div class="formula-stage" style="padding:8px 12px;margin:6px 0;font-size:0.9em">
+            $$\|\mathbf{x}\|_p := \left(\sum_{i=1}^d |x_i|^p\right)^{\!1/p}, \quad \|\mathbf{x}\|_\infty := \max_i |x_i|, \quad \text{RMS}(\mathbf{x}) := \frac{\|\mathbf{x}\|_2}{\sqrt{d}}$$
+          </div>
+          <div class="llm-pill" style="margin-top:6px;padding:9px 13px;font-size:13.2px">
+            <div class="tag">🧠 En papers (equivalencia $\|\mathbf{x}\|_2 \le \|\mathbf{x}\|_1 \le \sqrt{d}\|\mathbf{x}\|_2$) y ⚠️ ojo con $\ell$</div>
+            En entrenamiento, sumamos a la Loss un castigo por $\|\theta\|_2^2$ para evitar perillas gigantes (Caps. 13–14). <i>Nota:</i> $\ell_p$ con subíndice es norma; más adelante $\ell(\hat{y}, y)$ es el error de un ejemplo.
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Todos los puntos con norma = 1 (bola unitaria de Minkowski)</div>
+        <canvas id="c6-s6-canvas"></canvas>
+        <div class="knob-rack" style="margin-top:10px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-b">Exponente $p$ en $\|\mathbf{x}\|_p$</span><output id="c6-s6-p-out">p = 2.0 (L2)</output></div>
+              <input type="range" class="r-b" id="c6-s6-p" min="1" max="8" step="0.1" value="2">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c6-s6-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: ALTA DIMENSIÓN, SUPERPOSICIÓN Y JOHNSON-LINDENSTRAUSS -->
+  <section class="slide" id="slide-7" data-title="Alta dimensión: Superposición y Johnson-Lindenstrauss">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · La paradoja de la alta dimensión</div>
+        <h2>¿Cómo entran 50.000 conceptos en 4.096 ejes?</h2>
+        <p style="font-size:14.2px">En 2D solo caben <b>2</b> flechas perpendiculares sin pisarse (<code>[1,0]</code> y <code>[0,1]</code>): si agregás una tercera, se mezcla con las otras. <b>😱 ¡Oh no!</b> Un LLM sabe más de 50.000 conceptos, pero su vector solo tiene 4.096 ejes. ¿Cómo no se pisan todos?</p>
+
+        <div data-step="1" class="step-collapse aha-pill" style="padding:11px 14px;font-size:13.8px">
+          <div class="tag">💡 Subí la dimensión $d$ a la derecha (<code>2 → 32 → 512</code>)</div>
+          ¡En alta dimensión pasa algo contraintuitivo! Dos flechas elegidas al azar caen <b>casi siempre cerca de $90^\circ$</b> (solapamiento típico $\approx 1/\sqrt{d}$: en $d=512$ es apenas <code>0.044</code>).
+        </div>
+
+        <div data-step="2" class="step-collapse card" style="padding:10px 14px;font-size:13.3px;line-height:1.45;margin-top:8px">
+          <div><b>1. Superposición ($N \gg d$):</b> Podés empaquetar <b>muchos más conceptos ($N$) que ejes ($d$)</b> con mínima interferencia (ej. 256 claves en $d=32$, Cap. 28; miles de ideas en 4096 dims, Cap. 25).</div>
+          <div style="margin-top:5px"><b>2. Lema de Johnson-Lindenstrauss (JL):</b> Por esta misma concentración, comprimir $N$ vectores al azar a solo $k = O(\varepsilon^{-2}\log N)$ dims preserva casi todas las distancias dentro de un margen $(1 \pm \varepsilon)$.</div>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Distribución del solapamiento entre 240 pares de vectores unitarios al azar en $\mathbb{R}^d$</div>
+        <canvas id="c6-s7-jl-canvas"></canvas>
+        <div class="btn-row" id="c6-s7-jl-btns" style="margin-top:8px;gap:6px">
+          <button class="btn" data-dim="2">d = 2 (plano)</button>
+          <button class="btn primary" data-dim="32">d = 32 (sub-clave de memoria)</button>
+          <button class="btn" data-dim="512">d = 512 (LLM chico)</button>
+        </div>
+        <div class="knob-rack" style="margin-top:8px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Dimensión $d$</span><output id="c6-s7-d-out">32</output></div>
+              <input type="range" id="c6-s7-d" min="2" max="512" step="1" value="32" style="accent-color:var(--c-x)">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c6-s7-jl-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: EMBEDDINGS -->
+  <section class="slide" id="slide-8" data-title="Embeddings: palabras como puntos en ℝ⁷⁶⁸">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · El puente hacia los LLMs</div>
+        <h2>Embeddings: palabras convertidas en vectores</h2>
+        <p>Una red neuronal no sabe qué es un <code>"gato"</code>. Antes de hacer cualquier cuenta, busca cada palabra en una tabla gigante y la reemplaza por un vector en $\mathbb{R}^{768}$ (o $\mathbb{R}^{4096}$ en modelos grandes).</p>
+        <p>Durante el entrenamiento, el modelo aprende a acomodar esos puntos para que <b>palabras con significado parecido queden cerca en el espacio</b>.</p>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Probá hacer clic en el mapa</div>
+          Elegí cualquier palabra a la derecha para ver su vector (proyectado a 2D) y las distancias $\|\mathbf{a} - \mathbf{b}\|_2$ a sus vecinas. Fijate cómo se agrupan solas por categoría.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Hacé clic en una palabra para medir distancias en el mapa</div>
+        <canvas id="c6-s8-canvas" style="cursor:pointer"></canvas>
+        <div class="stat-row" id="c6-s8-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: PYTHON PURO VS NUMPY Y PYTORCH -->
+  <section class="slide" id="slide-9" data-title="Código real: Python puro vs. NumPy y PyTorch">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Código real</div>
+        <h2>Cuidado con las listas comunes de Python</h2>
+        <p>En Python puro, el operador <code>+</code> entre dos listas <b>no suma vectores</b>: ¡las pega una atrás de la otra! Por eso en IA siempre usamos <code>NumPy</code> o <code>PyTorch</code>.</p>
+
+        <div class="card" style="border-color:rgba(225,29,72,0.35);margin-top:14px">
+          <h3 style="color:var(--c-e)">⚠️ Lista común de Python (y ojo con enteros)</h3>
+          <pre style="margin-top:8px;font-size:12.8px"><code class="py">u = [3, 1]
+v = [1, 2]
+u + v      # -> [3, 1, 1, 2]  (¡concatenó!)
+2 * u      # -> [3, 1, 3, 1]  (¡repitió!)
+
+# Trampa en PyTorch: usar floats (.0), no ints!
+# torch.linalg.vector_norm(torch.tensor([3, 4])) -> NotImplementedError (subclase de RuntimeError)</code></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">✅ Vectores reales en PyTorch (y NumPy)</h3>
+          <pre style="margin-top:8px;font-size:12.8px"><code class="py">import torch, torch.nn.functional as F
+
+u = torch.tensor([3.0, 1.0])
+v = torch.tensor([1.0, 2.0])
+
+u + v                                    # -> tensor([4., 3.])
+2 * u                                    # -> tensor([6., 2.])
+torch.linalg.vector_norm(u, ord=2)       # -> 3.1623 (norma L2)
+torch.linalg.vector_norm(u, ord=1)       # -> 4.0    (norma L1)
+torch.linalg.vector_norm(u, ord=float("inf")) # -> 3.0 (norma L∞)
+u_hat = F.normalize(u, dim=0)            # vector unitario (seguro)
+dist  = torch.linalg.vector_norm(u - v)  # distancia u <-> v</code></pre>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:12px">
+          <div class="tag">💡 Bonus de velocidad</div>
+          Además de hablar el idioma del álgebra lineal, PyTorch y NumPy ejecutan estas cuentas en C/CUDA vectorizado: 100× a 10.000× más rápido que un <code>for</code> de Python.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-10" data-title="Resumen y puente al Capítulo 7">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Resumen del Capítulo 06</div>
+        <h2>Ya tenés puntos y flechas. Ahora: medir similitud</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vamos a descubrir la operación estrella de toda la IA: el <b>producto punto</b>, que nos dice al instante si dos vectores apuntan al mismo lugar.</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13.2px">
+            <tr><th>Símbolo / Término</th><th>Significado real</th></tr>
+            <tr><td>$\mathbf{x} \in \mathbb{R}^d$</td><td>Vector columna de $d$ floats (<code>x.shape == (d,)</code>).</td></tr>
+            <tr><td>$\mathbf{u}+\mathbf{v}$, $\mathbf{u}-\mathbf{v}$, $k\mathbf{u}$</td><td>Suma, diferencia (flecha $\mathbf{v}\to\mathbf{u}$) y escala.</td></tr>
+            <tr><td>$\|\mathbf{x}\|_2$, $\hat{\mathbf{x}}$</td><td>Norma euclidiana y vector unitario (<code>F.normalize</code>).</td></tr>
+            <tr><td>$\|\mathbf{x}\|_1$, $\|\mathbf{x}\|_\infty$, $\text{RMS}$</td><td>Norma Manhattan (<i>sparsity</i>), máximo absoluto y $\frac{1}{\sqrt{d}}\|\mathbf{x}\|_2$.</td></tr>
+            <tr><td><b>Superposición / JL</b></td><td>En alta dimensión $N \gg d$ caben direcciones casi ortogonales ($\approx 1/\sqrt{d}$).</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="07-producto-punto.html">Siguiente: Cap. 07 · Producto punto →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch01-scale.jpg" alt="Constelación de vectores en un espacio multidimensional" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch06-deck.js"></script>
+</body>
+</html>

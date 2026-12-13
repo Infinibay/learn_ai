@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>20 · Predecir el siguiente token — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .ar-tape {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface-tint);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      min-height: 54px;
+      align-items: center;
+    }
+    .ar-tok {
+      padding: 5px 11px;
+      border-radius: 9px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+    }
+    .ar-tok.new {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.2);
+    }
+    .ar-tok.cursor {
+      background: transparent;
+      border: 1.5px dashed var(--accent);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="20">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 20 · Predecir el siguiente token</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 12</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 20</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: predecir el siguiente token">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 20 · Parte 5 — Modelos de lenguaje</div>
+        <h1>Predecir el siguiente token</h1>
+        <p class="lead">Escribir código, traducir un libro o razonar un problema: por debajo, todo LLM resuelve <b>una sola tarea matemática</b> — adivinar qué token viene ahora.</p>
+        <p style="color:var(--muted);font-size:15px">Hoy recorremos desde los clásicos <b>modelos $n$-grama</b> y el teorema del <i>Vanishing Gradient</i> en RNNs/LSTM/GRU hasta ideas modernas como <b>Multi-Token Prediction (<code>MTP</code>)</b> y la degradación intra-bloque.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 20 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/part5-attn.jpg" alt="Secuencia de palabras proyectando probabilidades hacia el siguiente token" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: REGLA DE LA CADENA DE PROBABILIDAD -->
+  <section class="slide" id="slide-2" data-title="La regla de la cadena de probabilidad">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · El problema: hay demasiadas frases posibles</div>
+        <h2>Una frase entera es un producto de predicciones</h2>
+        <p style="font-size:14.2px">Con 50.000 palabras existen $50.000^{10} \approx 10^{47}$ frases de 10 palabras: ¡imposible guardar una probabilidad por frase! Necesitamos partir <code>"El gato duerme"</code> en pasitos manejables.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.5px;margin-top:4px"><b>✅ Existe la Regla de la Cadena</b> (Cap. 16): <code>0.05 × 0.02 × 0.10 = 0.0001</code> — factorizás cualquier frase palabra por palabra:</p>
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px">
+            $$P(w_1, \dots, w_T) \;=\; \prod_{t=1}^{T} P(w_t \mid w_{&lt;t})$$
+          </div>
+
+          <pre style="font-size:12.2px"><code class="py"><span class="code-line" id="c20-l1">p1 = P("El")                       # ej. 0.05  = P(w_1)</span><span class="code-line" id="c20-l2">p2 = P("gato" | "El")              # ej. 0.02  = P(w_2 | w_1)</span><span class="code-line" id="c20-l3">p3 = P("duerme" | "El", "gato")    # ej. 0.10  = P(w_3 | w_&lt;3)</span><span class="code-line" id="c20-l4">log_p = math.log(p1) + math.log(p2) + math.log(p3)  # suma!</span></code></pre>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c20-l4"><div class="sym">$P(w_1, \dots, w_T)$</div><div class="desc">Probabilidad conjunta de toda la secuencia de largo $T$.</div></div>
+          <div class="sym-card" data-lines="c20-l1"><div class="sym">$w_t$</div><div class="desc">Token (del inglés <i>word</i>) en la posición $t$, ej. $w_2 =$ <code>"gato"</code>.</div></div>
+          <div class="sym-card" data-lines="c20-l2,c20-l3" style="grid-column:span 2"><div class="sym">$P(w_t \mid w_{&lt;t})$</div><div class="desc"><b>Probabilidad condicional</b>: qué tan probable es $w_t$ dado todo el historial anterior $w_1,\dots,w_{t-1}$. En log-space, el producto $\prod$ pasa a suma de <i>cross-entropy</i> (Cap. 15 y 18).</div></div>
+        </div>
+
+        <div data-step="2" class="llm-pill" style="margin-top:10px;font-size:13.2px">
+          <div class="tag">⚠️ Símbolo sobrecargado $w_t$</div>
+          En los Caps. 01–04, $w$ era un <b>peso</b> (<i>weight</i>); en papers de modelos de lenguaje, $w_t$ suele nombrar el <b>token o palabra</b> en el paso $t$ (otros textos escriben $x_t$ para evitar el choque). ¡Mirá siempre si está adentro de $P(\cdot)$!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: MODELOS N-GRAMA (MARKOV) Y EXPLOSIÓN |V|^n -->
+  <section class="slide" id="slide-3" data-title="Modelos n-grama (Markov) y explosión |V|ⁿ">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · Primer intento clásico (antes de las redes)</div>
+        <h2>Modelos $n$-grama: contar las últimas $n - 1$ palabras</h2>
+        <p style="font-size:14.2px">¿Cómo estimás $P(w_t \mid w_{&lt;t})$ sin redes neuronales? Un <b>$n$-grama (Markov de orden $n-1$)</b> trunca la historia a las últimas $n-1$ palabras y divide conteos del corpus:</p>
+
+        <div class="formula-stage" style="margin:10px 0;padding:8px 12px;font-size:0.95em">
+          $$P(w_t \mid w_{&lt;t}) \;\approx\; P(w_t \mid w_{t-n+1:t-1}) \;=\; \frac{\text{conteo}(w_{t-n+1:t})}{\text{conteo}(w_{t-n+1:t-1})}$$
+        </div>
+
+        <pre style="font-size:12.5px"><code class="py"># Trigrama (n=3): si "El gato" salió 30 veces y "El gato duerme" 3:
+p = counts[("El", "gato", "duerme")] / counts[("El", "gato")]  # 3/30 = 0.10
+# Brown et al. (1992): trigrama a nivel de caracteres ~ 1.75 bits/char!</code></pre>
+      </div>
+
+      <div data-step="1">
+        <div class="card" style="border-color:rgba(225,29,72,0.35)">
+          <h3 style="color:var(--c-e)">💥 ¡Oh no! Por qué explotan los $n$-gramas: $|V|^n$</h3>
+          <p style="font-size:14px;color:var(--ink-2)">Si tu vocabulario tiene $|V| = 50.000$ tokens, la tabla de probabilidades crece exponencialmente con $n$:</p>
+          <table class="neat" style="font-size:13px;margin:8px 0">
+            <tr><th>Modelo</th><th>Contexto</th><th>Celdas posibles ($|V|^n$)</th></tr>
+            <tr><td>Bigrama ($n=2$)</td><td>1 token</td><td>$2.5 \times 10^{9}$</td></tr>
+            <tr><td>Trigrama ($n=3$)</td><td>2 tokens</td><td>$1.25 \times 10^{14}$</td></tr>
+            <tr><td>5-grama ($n=5$)</td><td>4 tokens</td><td>$3.1 \times 10^{23}$ (¡imposible!)</td></tr>
+          </table>
+          <p style="font-size:13.5px;color:var(--muted)"><b>Problema de escasez (<i>sparsity</i>):</b> casi cualquier frase nueva de 5 palabras nunca apareció exacta en el corpus $\implies$ conteo $0$ $\implies -\ln(0) = +\infty$ en cross-entropy! Necesitamos generalizar entre palabras parecidas con redes neuronales.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: TEACHER FORCING VS AUTORREGRESIVO -->
+  <section class="slide" id="slide-4" data-title="Entrenamiento vs. Generación">
+    <div class="slide-inner">
+      <div class="eyebrow">03 · Dos modos muy distintos</div>
+      <h2>Entrenamiento en paralelo vs. Generación paso a paso</h2>
+      <p class="lead">Misma red, mismos pesos — pero el flujo de datos cambia radicalmente entre entrenar y chatear:</p>
+
+      <div class="split even" style="gap:20px;margin-top:14px">
+        <div class="card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">⚡ Entrenamiento (Teacher Forcing)</h3>
+          <p style="font-size:14.5px;color:var(--muted)">Ya tenés la frase real completa en el dataset! Así que le pasás todos los prefijos <b>a la vez</b> y medís el error en todas las posiciones en un solo forward pass:</p>
+          <pre style="margin:10px 0"><code class="py">seq = ["El", "gato", "negro", "duerme"]
+x   = seq[:-1]   # ["El", "gato", "negro"]
+y   = seq[1:]    # ["gato", "negro", "duerme"]
+logits = model(x)        # ¡T predicciones en paralelo!
+loss = cross_entropy(logits, y)</code></pre>
+        </div>
+
+        <div class="card" style="border-color:rgba(217,119,6,0.35)">
+          <h3 style="color:var(--c-w)">🐢 Generación (Autorregresivo)</h3>
+          <p style="font-size:14.5px;color:var(--muted)">Cuando le preguntás algo a un LLM, el futuro <b>todavía no existe</b>. Tiene que generar un token, pegarlo al final del prompt, y volver a llamarse a sí mismo:</p>
+          <pre style="margin:10px 0"><code class="py">tokens = encode("El")
+for _ in range(5):
+    probs = softmax(model(tokens)[-1])
+    next_tok = sample(probs)      # elige 1 token
+    tokens.append(next_tok)       # lo pega atrás!</code></pre>
+        </div>
+      </div>
+
+      <div data-step="1" class="llm-pill" style="margin-top:14px">
+        <div class="tag">🧠 Por eso los LLMs escriben "palabra por palabra"</div>
+        No es una animación de marketing: literalmente no pueden calcular el token 50 hasta haber sampleado el token 49. El término <b>autorregresivo</b> significa exactamente eso: <i>alimentarse de sus propias salidas anteriores</i>.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: INTERACTIVO GENERACIÓN AUTORREGRESIVA -->
+  <section class="slide" id="slide-5" data-title="Interactivo: generación token por token">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">04 · Bucle autorregresivo en acción</div>
+        <h2>Mirá cómo crece la frase paso a paso</h2>
+        <p>En cada paso, el modelo mira todo lo que ya escribió y escupe una distribución de probabilidad sobre el vocabulario. Apretá <b>Generar 1 token</b>:</p>
+
+        <div class="ar-tape" id="c20-s4-tape" style="margin:12px 0"></div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="c20-s4-step">✨ Generar 1 token</button>
+          <button class="btn" id="c20-s4-reset">↺ Reiniciar</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 ¡Ah, claro!</div>
+          Cada predicción depende del contexto acumulado: después de <code>"El gato negro se"</code>, el verbo <code>"durmió"</code> sube al primer lugar porque la red combina género, sujeto y gramática.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px" id="c20-s4-title">TOP-4 PROBABILIDADES PARA EL PRÓXIMO TOKEN</div>
+        <canvas id="c20-s4-canvas"></canvas>
+        <div class="stat-row"><span class="stat-chip good" id="c20-s4-out"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: RNNS — EL PRIMER INTENTO DE MEMORIA -->
+  <section class="slide" id="slide-6" data-title="RNNs: comprimir el pasado en un vector">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · El problema: ¿cómo leer secuencias de cualquier largo?</div>
+        <h2>RNNs: llevar una "libretita" $\mathbf{h}_t$ paso a paso</h2>
+        <p style="font-size:14px">Los $n$-gramas explotan con $n$, y un MLP común (Cap. 12) tiene tamaño de entrada <b>fijo</b> — no puede leer 5 palabras hoy y 500 mañana! Necesitamos una red que acepte cualquier largo recordando el pasado.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.5px;margin-top:4px"><b>✅ Existe la RNN</b>: mantiene un vector de memoria $\mathbf{h}_t \in \mathbb{R}^m$ que se actualiza con cada token (<code>"El"</code> $\to \mathbf{h}_1$; <code>"gato"</code>+$\mathbf{h}_1 \to \mathbf{h}_2$; <code>"duerme"</code>+$\mathbf{h}_2 \to \mathbf{h}_3$):</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px">
+            $$\mathbf{h}_t \;=\; \tanh\!\left(\mathbf{W}_h\,\mathbf{h}_{t-1} \;+\; \mathbf{W}_x\,\mathbf{x}_t \;+\; \mathbf{b}\right)$$
+          </div>
+
+          <pre style="font-size:12.2px"><code class="py"><span class="code-line" id="c20-r1">h = torch.zeros(m)                 # estado oculto inicial</span><span class="code-line" id="c20-r2">for x_t in secuencia:              # ¡bucle secuencial!</span><span class="code-line" id="c20-r3">    h = torch.tanh(W_h @ h + W_x @ x_t + b)</span><span class="code-line" id="c20-r4">    logits.append(W_out @ h)       # predice el siguiente</span></code></pre>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c20-r1,c20-r3"><div class="sym">$\mathbf{h}_{t-1}$</div><div class="desc">Memoria fija acumulada hasta el paso anterior.</div></div>
+          <div class="sym-card" data-lines="c20-r2,c20-r3"><div class="sym">$\mathbf{x}_t$</div><div class="desc">Vector embedding del token que entra en el paso $t$.</div></div>
+          <div class="sym-card" data-lines="c20-r3"><div class="sym">$\mathbf{W}_h, \mathbf{W}_x$</div><div class="desc">Matrices de pesos compartidas en todos los pasos de tiempo.</div></div>
+          <div class="sym-card" data-lines="c20-r3"><div class="sym">$\tanh$</div><div class="desc">Activación acotada en $(-1, +1)$ (Cap. 11).</div></div>
+        </div>
+
+        <div data-step="2" class="llm-pill" style="margin-top:10px;font-size:13.2px">
+          <div class="tag">⚠️ Símbolo sobrecargado $\mathbf{h}_t$ vs. $\mathbf{h}^{(\ell)}$</div>
+          En el Cap. 12 usamos $\mathbf{h}^{(\ell)}$ con superíndice entre paréntesis para el índice de <b>capa</b>; acá el subíndice $\mathbf{h}_t$ indica el índice de <b>tiempo</b> (token $t$).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: TEOREMA DEL VANISHING / EXPLODING GRADIENT -->
+  <section class="slide" id="slide-7" data-title="Teorema del Vanishing / Exploding Gradient">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · ¡Oh no! El problema de multiplicar $T$ veces</div>
+        <h2>Por qué el gradiente muere o explota en $T - t_0$ pasos</h2>
+        <p style="font-size:14px">Imaginá una RNN chiquita de 1 solo número: $h_t = w \cdot h_{t-1}$ durante <b>50 palabras</b>. Al hacer <code>backward()</code> (regla de la cadena, Cap. 05), el gradiente multiplica por $w$ 50 veces seguidas ($w^{50}$): si $w=0.85 \implies \mathbf{0.0003}$ (¡muere!); si $w=1.20 \implies \mathbf{9100}$ (¡explota a <code>NaN</code>!).</p>
+
+        <div data-step="1">
+          <p style="font-size:13.5px;margin-top:4px">En matrices (<b>Teorema de Hochreiter 1991 / Bengio 1994</b>), el rol de $|w|$ lo cumple $\sigma_{\max}(\mathbf{W}_h)\,\gamma$:</p>
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.91em">
+            $$\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_{t_0}} = \prod_{t=t_0+1}^{T} \mathbf{D}_t \mathbf{W}_h \;\implies\; \left\|\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_{t_0}}\right\|_2 \le \big(\sigma_{\max}(\mathbf{W}_h)\,\gamma\big)^{T - t_0}$$
+          </div>
+
+          <div class="aha-pill" style="font-size:13.2px">
+            <div class="tag">💡 Enlace exacto con la Norma Espectral (Cap. 10)</div>
+            $\mathbf{D}_t = \operatorname{diag}(\phi'(\mathbf{z}_t))$ tiene pendiente $|\phi'(z)| \le \gamma$ ($\gamma=1$ en $\tanh$, $\gamma=0.25$ en sigmoide), y $\sigma_{\max}(\mathbf{W}_h)$ es la norma espectral (Cap. 10, junto al radio espectral $\rho(\mathbf{W}_h) = \max_i |\lambda_i|$).
+          </div>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div class="pill-grid" style="grid-template-columns:1fr;gap:10px">
+          <div class="pill-card" style="padding:12px 14px;border-left:4px solid var(--c-e)">
+            <h4>📉 Si $\sigma_{\max}(\mathbf{W}_h)\,\gamma &lt; 1$: Vanishing Gradient</h4>
+            <p style="font-size:13.5px">La señal decae exponencialmente: con factor $0.85$ a 50 palabras, $0.85^{50} \approx 2.96 \times 10^{-4}$ (¡el principio de la frase deja de recibir señal de aprendizaje!).</p>
+          </div>
+          <div class="pill-card" style="padding:12px 14px;border-left:4px solid var(--c-w)">
+            <h4>💥 Si $\rho(\mathbf{W}_h)\,\gamma &gt; 1$: Exploding Gradient</h4>
+            <p style="font-size:13.5px">Los gradientes crecen exponencialmente hasta <code>NaN</code>; por eso usamos <code>clip_grad_norm_</code> (Cap. 13) como freno de emergencia.</p>
+          </div>
+        </div>
+
+        <div data-step="2" class="llm-pill" style="margin-top:10px;font-size:13px">
+          <div class="tag">⚠️ Símbolo sobrecargado $\gamma$</div>
+          En este teorema $\gamma$ acota la derivada máxima de la activación; en el Cap. 22 $\boldsymbol{\gamma}$ será el vector aprendible de escala en normalización.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: RNNS CON COMPUERTAS: LSTM Y GRU -->
+  <section class="slide" id="slide-8" data-title="RNNs con compuertas: LSTM y GRU">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Solución clásica: salvar el gradiente con compuertas</div>
+        <h2><code>LSTM</code> y <code>GRU</code>: una autopista aditiva con compuertas $\odot$</h2>
+        <p style="font-size:13.8px">¡Oh no! En la RNN el gradiente muere porque en cada paso se <b>multiplica</b> por $\mathbf{W}_h$ y pasa por $\tanh$. Necesitamos un <b>carril directo donde el recuerdo se sume en vez de multiplicarse por $\mathbf{W}_h$</b>, con una válvula para elegir qué olvidar y qué guardar.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.3px;margin-top:4px"><b>✅ Existen <code>LSTM</code> (1997) y <code>GRU</code> (2014)</b>: si la compuerta de olvido vale $f_t = 0.99$, el recuerdo viejo pasa casi intacto (<code>0.99 × c_{t-1} + nuevo</code>) con producto de Hadamard $\odot$ (Cap. 11):</p>
+
+          <div class="formula-stage" style="margin:6px 0;padding:8px 12px;font-size:0.92em">
+            $$\mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t, \qquad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t)$$
+          </div>
+
+          <p style="font-size:13px;color:var(--ink-2)">Como $\frac{\partial \mathbf{c}_T}{\partial \mathbf{c}_{t_0}} = \prod_t \operatorname{diag}(\mathbf{f}_t)$, con $\mathbf{f}_t \approx 1$ el gradiente viaja intacto sin $\mathbf{W}_h$! La <b>GRU</b> fusiona $\mathbf{c}_t$ y $\mathbf{h}_t$ usando solo 2 compuertas ($\mathbf{z}_t, \mathbf{r}_t$) y 25% menos pesos ($3m(m+d+1)$ vs. $4m(m+d+1)$).</p>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <pre style="font-size:12.2px"><code class="py">lstm = nn.LSTM(d, m, batch_first=True)  # 4 compuertas * 2 biases
+gru  = nn.GRU(d, m, batch_first=True)   # 25% menos pesos!
+# y_seq, (h_last, c_last) = lstm(x)     # sigue ejecutando for t in range(T)</code></pre>
+
+        <div class="llm-pill" style="margin-top:8px;font-size:12.8px">
+          <div class="tag">📖 Convención de papers vs. PyTorch (¡ojo al signo!)</div>
+          1. PyTorch guarda dos sesgos (<code>bias_ih + bias_hh</code>), dando $4m(m+d+2)$ pesos en vez del $+1$ de los papers.<br>
+          2. En <code>nn.GRU</code>, $\mathbf{h}_t = (1-\mathbf{z}_t)\odot \mathbf{n}_t + \mathbf{z}_t\odot \mathbf{h}_{t-1}$ ($\mathbf{z}_t=1$ conserva pasado) — ¡la polaridad opuesta a varios libros que escriben $(1-\mathbf{z}_t)\odot\mathbf{h}_{t-1}$!
+        </div>
+
+        <div data-step="2" class="aha-pill" style="margin-top:8px;font-size:13.2px">
+          <div class="tag">🐌 El cuello de botella sigue intacto</div>
+          Aunque mejoraron mucho la memoria, <code>LSTM</code> y <code>GRU</code> siguen necesitando $\mathbf{h}_{t-1}$ antes de calcular $\mathbf{h}_t$: ese <code>for t</code> secuencial deja ociosa a la GPU (en el Cap. 24 veremos cómo linealizar la recurrencia para paralelizarla).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: LABORATORIO DECAIMIENTO EXPONENCIAL VS ATENCIÓN -->
+  <section class="slide" id="slide-9" data-title="Laboratorio: decaimiento de memoria RNN vs. Atención">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">08 · Simulalo vos mismo</div>
+        <h2>$r^t$ se apaga rápido. Atención salta directo.</h2>
+        <p>Mové la <b>distancia entre palabras</b> ($\Delta t$) y el <b>factor de retención</b> ($r$) de la RNN. Compará cuánta señal sobrevive al llegar del paso 1 al paso $t$:</p>
+
+        <div class="knob-rack" style="flex-direction:column;gap:12px;margin-top:14px">
+          <div class="knob-unit" style="width:100%">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-e">Retención RNN por paso ($r$)</span><output id="c20-s7-r-out">0.85</output></div>
+              <input type="range" class="r-w" id="c20-s7-r" min="0.70" max="0.98" step="0.01" value="0.85">
+            </div>
+          </div>
+          <div class="knob-unit" style="width:100%">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Distancia entre tokens ($\Delta t$)</span><output id="c20-s7-t-out">25</output></div>
+              <input type="range" class="r-b" id="c20-s7-t" min="1" max="60" step="1" value="25">
+            </div>
+          </div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 ¡Ah, claro! Camino de largo 1</div>
+          En una RNN, conectar la palabra 1 con la palabra 50 cuesta <b>50 multiplicaciones seguidas</b>. En <b>Atención</b> (Cap. 21), cualquier palabra puede mirar directamente a cualquier otra en <b>1 solo salto</b>, sin importar la distancia!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">SEÑAL QUE SOBREVIVE SEGÚN LA DISTANCIA ENTRE PALABRAS</div>
+        <canvas id="c20-s7-canvas"></canvas>
+        <div class="stat-row" id="c20-s7-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: MULTI-TOKEN PREDICTION (MTP) Y DEGRADACIÓN INTRA-BLOQUE -->
+  <section class="slide" id="slide-10" data-title="Frontera: Multi-Token Prediction (MTP) y degradación intra-bloque">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">09 · El problema: predecir solo 1 paso es miope</div>
+        <h2>Multi-Token Prediction (<code>MTP</code>)</h2>
+        <p style="font-size:13.8px">Si el modelo solo predice el próximo token ($w_{t+1}$), puede acertar <code>"el"</code> sin planificar qué sustantivo viene después y desperdicia señal de entrenamiento. Necesitamos obligarlo a mirar varios pasos hacia adelante.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.5px;margin-top:4px"><b>✅ Existe <code>MTP</code></b>: dado <code>"El gato"</code>, agregás $K$ cabezas auxiliares en paralelo (cabeza 1 predice <code>"negro"</code>, cabeza 2 <code>"se"</code>, cabeza 3 <code>"durmió"</code>):</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.92em">
+            $$\mathcal{L}_{\text{MTP}} \;=\; -\sum_{t} \sum_{k=2}^{K+1} \lambda_k \ln P_{\theta,k}(w_{t+k} \mid w_{\le t})$$
+          </div>
+
+          <p style="font-size:13.2px;color:var(--ink-2)">Esto obliga al tronco de la red a <b>planificar varios pasos</b> y da una señal de gradiente más densa (enmascarando objetivos más allá del fin de documento; en inferencia podés descartar las cabezas auxiliares o usarlas como borradores).</p>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div class="card" style="border-color:rgba(225,29,72,0.35)">
+          <h3 style="color:var(--c-e)">⚠️ Lección real de <code>red/</code>: Degradación Intra-Bloque (<code>b0..b15</code>)</h3>
+          <p style="font-size:13.5px;color:var(--ink-2)">Cuidado si predecís todo un bloque de bytes sin refrescar el contexto! En nuestra arquitectura anterior (<code>v3</code>), un único latente predecía <b>16 bytes seguidos</b> (<code>b0..b15</code>) a ciegas:</p>
+          <ul style="font-size:13.5px;color:var(--ink-2);padding-left:18px;margin:8px 0">
+            <li>El error crecía adentro del bloque: <b><code>b0 = 1.64 BPB → b15 = 2.25 BPB</code></b> (una caída de <b><code>+0.61 BPB</code></b>!).</li>
+            <li>Además dejaba solo <code>1.56%</code> de posiciones supervisadas densamente (32 B / 2048 B).</li>
+            <li><b>Solución en <code>v4</code>:</b> bloques densos de <code>4 B</code> (<code>b0..b3</code>, señal <code>64×</code> más densa) y segmentación por frontera de palabra (Cap. 19) — o decodificación byte a byte (<code>b0</code>-only, alcanzando <b><code>0.99 BPB</code></b>!).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: EL SALTO CONCEPTUAL HACIA ATENCIÓN -->
+  <section class="slide" id="slide-11" data-title="La gran pregunta que dio origen al Transformer">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">10 · Puente al Capítulo 21</div>
+        <h2>¿Y si no tiramos los vectores viejos?</h2>
+        <p>En vez de aplastar toda la historia en un solo vector $\mathbf{h}_t$, guardemos <b>todos los vectores anteriores</b> $[\mathbf{x}_1, \mathbf{x}_2, \dots, \mathbf{x}_t]$ en la mesa, y dejemos que el token actual <b>consulte directamente</b> a los que le interesan.</p>
+        <div class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Dos pájaros de un tiro</div>
+          1. <b>Memoria directa</b>: la palabra 1.000 puede leer la palabra 1 en 1 salto sin que la señal decaiga.<br>
+          2. <b>100% paralelizable</b>: durante el entrenamiento, todas las palabras consultan al pasado a la vez con una única multiplicación matricial en GPU.
+        </div>
+      </div>
+
+      <div>
+        <pre style="font-size:13px"><code class="py"># RNN (secuencial: lento + cuello de botella h_t)
+h = torch.zeros(m)
+for t in range(T):                  # depende del paso t-1!
+    h = torch.tanh(W_h @ h + W_x @ x[t])
+
+# Búsqueda paralela (idea detrás de Atención en Cap. 21):
+# Cada token arma una "consulta", la compara contra todas las
+# "etiquetas" pasadas en paralelo y promedia sus contenidos!
+sim    = consultas @ etiquetas.T    # tabla (T, T) de una sola vez
+pesos  = F.softmax(sim, dim=-1)     # cuánto mirar a cada pasado
+salida = pesos @ contenidos         # mezcla directa (Cap. 21!)</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-12" data-title="Resumen y puente al Capítulo 21">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">11 · Resumen del Capítulo 20</div>
+        <h2>Listos para inventar Atención desde cero</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Ya entendés qué objetivo optimiza un modelo de lenguaje, por qué fallan tanto las tablas $n$-grama como el estado fijo de una RNN, y cómo evitar la deriva intra-bloque. En el Cap. 21 construimos <b>Atención</b>.</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Concepto</th><th>Idea clave</th></tr>
+            <tr><td><b>Regla de la cadena</b></td><td>$P(w_1\dots w_T) = \prod P(w_t \mid w_{&lt;t})$ + <i>Teacher Forcing</i> vs. bucle autorregresivo.</td></tr>
+            <tr><td><b>Modelos $n$-grama</b></td><td>Truncado de Markov a $n-1$ pasos: explosión $|V|^n$ y ceros por escasez.</td></tr>
+            <tr><td><b>RNN / Vanishing / LSTM-GRU</b></td><td>Cota $(\sigma_{\max}\gamma)^{T-t_0}$: compuertas $\odot$ salvan el gradiente, pero sigue siendo $O(T)$ secuencial.</td></tr>
+            <tr><td><b><code>MTP</code> e intra-bloque</b></td><td>Predecir $k$ pasos futuros; cuidado con deriva abierta (<code>b0..b15</code> vs. <code>4 B</code> / <code>b0</code>).</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="21-atencion.html">Siguiente: Cap. 21 (Atención desde cero) →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part5-attn.jpg" alt="Conexiones luminosas directas entre tokens de una secuencia" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch20-deck.js"></script>
+</body>
+</html>

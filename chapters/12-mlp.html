@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>12 · Una red completa: forward y backprop — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="12">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 12 · Una red completa: forward y backprop</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 10</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 12</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: una red completa">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 12 · Parte 3 — Redes Neuronales</div>
+        <h1>Una red completa: forward y backprop</h1>
+        <p class="lead">Juntamos nuestras neuronas en capas para armar un <b>MLP (Multi-Layer Perceptron)</b>, lo vemos doblar el espacio para resolver <b>XOR</b> y lo programamos de cero en <b>22 líneas de NumPy</b> y su equivalente en PyTorch <code>nn.Module</code>.</p>
+        <p style="color:var(--muted);font-size:15px">Además descubrimos el <b>Teorema de Aproximación Universal</b> (ancho vs. profundidad) y por qué los MLPs funcionan como la <b>memoria clave-valor</b> donde viven los hechos de un LLM.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 12 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/part3-nn.jpg" alt="Red neuronal multicapa conectando entradas, capa oculta y salida" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 (ANTES 3): PRIMERO EL PROBLEMA — XOR (POR QUÉ UNA RECTA NO ALCANZA) -->
+  <section class="slide" id="slide-2" data-title="El desafío de XOR: imposible para una recta">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">01 · Primero el problema (1969)</div>
+        <h2>Intentá separar XOR con un solo Perceptrón</h2>
+        <p>En <b>XOR</b> la salida es <span class="c-y"><b>1 (verde)</b></span> cuando las dos entradas son distintas —<code>(0,1)</code> y <code>(1,0)</code>— y <span class="c-e"><b>0 (rojo)</b></span> cuando son iguales —<code>(0,0)</code> y <code>(1,1)</code>.</p>
+        <p>Mové los sliders del Perceptrón del Cap. 11 ($w_1 x_1 + w_2 x_2 + b = 0$) e intentá dejar los dos verdes de un lado y los dos rojos del otro:</p>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:14px">
+          <div class="tag">😱 ¡Oh no! Máximo 3 de 4</div>
+          No importa cómo gires o corras la recta: <b>ninguna línea recta puede separar XOR</b>. En 1969 Minsky y Papert probaron esto y congelaron la IA por una década. <b>Necesitamos combinar varias rectas</b> con una capa intermedia.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c12-s3-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Ángulo de la recta ($\theta$)</span><output id="c12-s3-ang-out">45°</output></div>
+              <input type="range" class="r-w" id="c12-s3-ang" min="0" max="360" step="2" value="45">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-b">Desplazamiento ($b$)</span><output id="c12-s3-b-out">-0.50</output></div>
+              <input type="range" class="r-b" id="c12-s3-b" min="-1.5" max="1.5" step="0.05" value="-0.5">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row"><span class="stat-chip warn" id="c12-s3-status"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 (ANTES 2): EXISTE ESTO — ARQUITECTURA DE UN MLP -->
+  <section class="slide" id="slide-3" data-title="Existe esto: arquitectura del MLP">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · Existe ESTO: dos capas en serie</div>
+        <h2>El MLP: Entrada → Capa Oculta → Salida</h2>
+        <p style="font-size:14px;margin-bottom:8px">Para resolver XOR encadenamos dos capas lineales con una activación no-lineal en el medio (<b>MLP</b> = <i>Multi-Layer Perceptron</i>). La primera capa traza varias rectas; la segunda las combina:</p>
+
+        <div class="formula-stage" style="margin:10px 0;padding:12px;font-size:1.0em">
+          $$\mathbf{h}^{(1)} = \text{ReLU}(\mathbf{W}_1 \mathbf{\cx} + \mathbf{\cb}_1), \qquad \mathbf{\cyh} = \mathbf{W}_2 \mathbf{h}^{(1)} + \mathbf{\cb}_2$$
+        </div>
+
+        <p style="font-size:13px;color:var(--muted);margin-bottom:5px"><b>Leer símbolo a símbolo</b> (nota de shapes: los papers usan vector columna $\mathbf{W}_1\mathbf{x}$; en código con batch de filas <code>(N, d_in)</code>, el peso va traspuesto <code>x @ W1 + b1</code>, igual que <code>nn.Linear</code> del Cap. 08):</p>
+        <pre><code class="py"><span class="code-line" id="c12-l1">z1 = x @ W1 + b1        # (N, d_in)  -> (N, d_hid)</span><span class="code-line" id="c12-l2">h  = np.maximum(0, z1)  # capa oculta activada</span><span class="code-line" id="c12-l3">y_hat = h @ W2 + b2     # (N, d_hid) -> (N, d_out)</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 Traductor símbolo → código</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c12-l1"><div class="sym">$\mathbf{\cx}$</div><div class="desc">Entrada de tamaño $(N, d_{\text{in}})$: $N$ ejemplos apilados en filas.</div></div>
+          <div class="sym-card" data-lines="c12-l1"><div class="sym">$\mathbf{W}_1, \mathbf{\cb}_1$</div><div class="desc">Pesos de la capa 1: matriz $(d_{\text{in}}, d_{\text{hid}})$ y sesgo $(d_{\text{hid}},)$.</div></div>
+          <div class="sym-card" data-lines="c12-l2"><div class="sym">$\mathbf{h}^{(1)}$</div><div class="desc"><b>Capa oculta</b> (<i>hidden state</i>): la red inventa sola estas features intermedias.</div></div>
+          <div class="sym-card" data-lines="c12-l3"><div class="sym">$\mathbf{W}_2, \mathbf{\cb}_2$</div><div class="desc">Proyecta la capa oculta a la predicción final $\mathbf{\cyh}$.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.3px">
+          <div class="tag">⚠️ Símbolo sobrecargado: la letra $\ell$ en papers</div>
+          Cuando leas $\mathbf{h}^{(\ell)}$ o $\mathbf{W}^{(\ell)}$, el superíndice entre paréntesis $(\ell)$ es el <b>índice de capa</b> (¡no es potencia $\mathbf{h}^\ell$!). No lo confundas con $\ell(\hat{y}_i, y_i)$ (pérdida de un solo ejemplo, frente a $\mathcal{L}$ total o profundidad $L$), ni con las normas $\ell_1, \ell_2$ del Cap. 06.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: UN MLP DE 2 CAPAS RESUELVE XOR EN VIVO -->
+  <section class="slide" id="slide-4" data-title="En vivo: un MLP dobla el espacio y resuelve XOR">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · La magia de la capa oculta</div>
+        <h2>Entrená un MLP en XOR en tiempo real</h2>
+        <p>Ahora agregamos una <b>capa oculta de 6 neuronas</b> con activación no-lineal. Apretá <b>Entrenar</b> y mirá cómo la red pinta y dobla la frontera de decisión en 2D:</p>
+
+        <div class="btn-row">
+          <button class="btn primary" id="c12-s4-run">▶ Entrenar MLP en XOR</button>
+          <button class="btn" id="c12-s4-step">👣 +20 épocas</button>
+          <button class="btn" id="c12-s4-rst">↺ Reiniciar pesos</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:14px">
+          <div class="tag">💡 ¡Ah, claro! Dobló el plano</div>
+          Cada neurona de la capa oculta traza su propia recta. La segunda capa <b>combina esas rectas</b> para crear una franja diagonal verde que envuelve <code>(0,1)</code> y <code>(1,0)</code> y deja afuera a <code>(0,0)</code> y <code>(1,1)</code>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c12-s4-canvas"></canvas>
+        <div class="stat-row" id="c12-s4-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: FORWARD PASS (QUÉ SE GUARDA EN MEMORIA) -->
+  <section class="slide" id="slide-5" data-title="Forward pass: la película hacia adelante">
+    <div class="slide-inner">
+      <div class="eyebrow">04 · Paso 1 del entrenamiento</div>
+      <h2>Forward pass: calcular y guardar el rastro</h2>
+      <p class="lead">Cuando pasás un batch $\mathbf{x}$ hacia adelante, la red no solo calcula la predicción: <b>guarda en memoria cada activación intermedia</b> porque backprop la va a necesitar en el viaje de vuelta.</p>
+
+      <div class="pill-grid" style="margin:18px 0">
+        <div class="pill-card">
+          <div class="ico">1️⃣</div>
+          <h4>Pre-activación $\mathbf{z}_1$</h4>
+          <p><code>z1 = x @ W1 + b1</code><br>Mezcla lineal de entradas. Se guarda para saber qué neuronas de ReLU quedaron activas ($z_1 &gt; 0$).</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">2️⃣</div>
+          <h4>Capa oculta $\mathbf{h}$</h4>
+          <p><code>h = relu(z1)</code><br>Se guarda en caché porque el gradiente de $\mathbf{W}_2$ depende directamente de $\mathbf{h}$.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">3️⃣</div>
+          <h4>Salida $\hat{\mathbf{y}}$ y Loss $L$</h4>
+          <p><code>y_hat = h @ W2 + b2</code><br><code>loss = mean((y_hat - y)**2)</code><br>Un solo número que mide qué tan mal le fue a la red.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="llm-pill">
+        <div class="tag">🧠 Por qué entrenar consume 4× más VRAM que inferir</div>
+        En inferencia podés descartar $\mathbf{z}_1$ y $\mathbf{h}$ apenas pasás a la capa siguiente. En entrenamiento, PyTorch guarda esas activaciones en GPU para <code>loss.backward()</code> — salvo que apliques <i>activation checkpointing</i>, el truco de guardar solo $S = \sqrt{L}$ puntos de control y recalcular tramos que vimos en el <b>Cap. 05 Slide 9</b>.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: BACKPROP PASO A PASO -->
+  <section class="slide" id="slide-6" data-title="Backprop: la cinta transportadora al revés">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">05 · Paso 2 del entrenamiento</div>
+        <h2>Backprop es la regla de la cadena en orden inverso</h2>
+        <p>Empezás en el error $L$ y vas pasando la "culpa" (el gradiente) de atrás para adelante, capa por capa. Hacé clic en cada etapa para ver qué calcula:</p>
+
+        <div class="btn-row" id="c12-s6-btns">
+          <button class="btn primary" data-bp="0">1. Error → $\hat{y}$</button>
+          <button class="btn" data-bp="1">2. Capa 2 ($\mathbf{W}_2, \mathbf{b}_2$)</button>
+          <button class="btn" data-bp="2">3. Compuerta ReLU ($\odot$)</button>
+          <button class="btn" data-bp="3">4. Capa 1 ($\mathbf{W}_1, \mathbf{b}_1$)</button>
+        </div>
+
+        <div class="card" style="margin-top:12px;padding:12px 16px" id="c12-s6-desc"></div>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:10px;padding:10px 14px;font-size:13.3px">
+          <div class="tag">💡 ¿Por qué van traspuestas <code>h.T</code> y <code>W2.T</code>? ¡Mirá los shapes!</div>
+          En un batch de <code>4</code> ejemplos con <code>8</code> neuronas ocultas: <code>W2</code> mide <code>(8, 1)</code>, <code>h</code> mide <code>(4, 8)</code> y <code>d_yh</code> mide <code>(4, 1)</code>. La <b>única</b> multiplicación que devuelve el shape de <code>W2</code> (<code>(8, 1)</code>) es <code>(8, 4) @ (4, 1) = h.T @ d_yh</code>. ¡Los shapes te dictan la fórmula sin memorizar nada!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c12-s6-canvas"></canvas>
+        <div class="stat-row"><span class="stat-chip good" id="c12-s6-formula"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: NUMPY (22 LÍNEAS) VS PYTORCH NN.MODULE -->
+  <section class="slide" id="slide-7" data-title="NumPy a mano (22 líneas) vs. PyTorch nn.Module">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Sin magia</div>
+        <h2>MLP completo en NumPy (22 líneas)</h2>
+        <pre style="font-size:11.8px;line-height:1.42"><code class="py">import numpy as np
+# Forward + Backprop de un MLP 2 -&gt; 8 -&gt; 1
+W1 = np.random.randn(2, 8) * 0.7; b1 = np.zeros(8)
+W2 = np.random.randn(8, 1) * 0.7; b2 = np.zeros(1)
+
+for epoch in range(2000):
+    # --- Forward ---
+    z1 = X @ W1 + b1
+    h  = np.maximum(0, z1)         # ReLU
+    yh = h @ W2 + b2
+    loss = np.mean((yh - y) ** 2)
+
+    # --- Backprop (regla de la cadena) ---
+    d_yh = 2 * (yh - y) / len(X)
+    dW2  = h.T @ d_yh; db2 = d_yh.sum(0)
+    d_h  = d_yh @ W2.T
+    d_z1 = d_h * (z1 &gt; 0)          # Hadamard * derivada ReLU
+    dW1  = X.T @ d_z1; db1 = d_z1.sum(0)
+
+    # --- Descenso de gradiente ---
+    W1 -= 0.1 * dW1; b1 -= 0.1 * db1
+    W2 -= 0.1 * dW2; b2 -= 0.1 * db2</code></pre>
+      </div>
+
+      <div>
+        <div class="eyebrow">06 · El equivalente profesional</div>
+        <h2>Lo mismo en PyTorch (<code>nn.Module</code>)</h2>
+        <pre style="font-size:12px;line-height:1.45"><code class="py">import torch, torch.nn as nn
+
+class MLP(nn.Module):
+    def __init__(self, d_in=2, d_hid=8, d_out=1):
+        super().__init__()
+        self.fc1 = nn.Linear(d_in, d_hid)
+        self.act = nn.ReLU()
+        self.fc2 = nn.Linear(d_hid, d_out)
+
+    def forward(self, x):
+        return self.fc2(self.act(self.fc1(x)))
+
+net = MLP()  # atajo rápido: nn.Sequential(nn.Linear(2,8), nn.ReLU(), nn.Linear(8,1))
+opt = torch.optim.SGD(net.parameters(), lr=0.1)
+for epoch in range(2000):
+    loss = ((net(X) - y) ** 2).mean()
+    opt.zero_grad(); loss.backward(); opt.step()</code></pre>
+
+        <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.5px">
+          <div class="tag">💡 ¡Ah, claro! Se acabó la magia</div>
+          <code>loss.backward()</code> hace <b>exactamente</b> esas 5 líneas (<code>h.T @ d_yh</code>, <code>d_h * (z1 &gt; 0)</code>) de la izquierda. Usar <code>class MLP(nn.Module)</code> te deja meter cualquier compuerta o flujo personalizado adentro de <code>forward()</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: TEOREMA DE APROXIMACIÓN UNIVERSAL (ANCHO VS PROFUNDIDAD) -->
+  <section class="slide" id="slide-8" data-title="Teorema de Aproximación Universal: ancho vs. profundidad">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Problema: ¿1 capa alcanza o hacen falta 80?</div>
+        <h2 style="font-size:clamp(24px,2.7vw,34px);margin-bottom:8px">Aproximación Universal: ancho vs. profundidad</h2>
+        <p style="font-size:13.4px;margin-bottom:6px"><b>La pregunta:</b> ¿existe alguna curva tan rara que ningún MLP pueda imitar? Cybenko, Hornik y Leshno probaron que <b>1 sola capa oculta</b> con ReLU puede aproximar cualquier función continua armando "triangulitos" locales:</p>
+
+        <div class="formula-stage" style="margin:7px 0;padding:8px 10px;font-size:0.86em">
+          $$f(x) \approx \sum_{k=1}^{n} c_k\,\phi(\mathbf{w}_k\cdot\mathbf{x}+b_k), \quad \text{pulso}(x) = 2\,\text{ReLU}(x) - 4\,\text{ReLU}(x - 0.5) + 2\,\text{ReLU}(x - 1)$$
+        </div>
+
+        <p style="font-size:12.6px;color:var(--muted);margin-bottom:4px"><b>Paso a paso con números</b> (probá <code>x = 0, 0.5, 1.0</code>):</p>
+        <pre style="font-size:11.6px;padding:9px 12px"><code class="py"><span class="code-line" id="c12-u1">def relu(x): return np.maximum(0.0, x)</span><span class="code-line" id="c12-u2">pulso = 2*relu(x) - 4*relu(x - 0.5) + 2*relu(x - 1.0)</span><span class="code-line" id="c12-u3"># x=0 -> 0 | x=0.5 -> 2(0.5)=1 | x=1 -> 2(1)-4(0.5)=0 (pico local!)</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:11.8px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:6px">📖 Traductor símbolo → geometría</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr;gap:7px;margin-top:0">
+          <div class="sym-card" style="padding:7px 10px" data-lines="c12-u2"><div class="sym">$\text{pulso}(x)$</div><div class="desc">Vale $0$ fuera de $[0,1]$ y sube a $1$ en $x=0.5$: ladrillo local para armar curvas.</div></div>
+          <div class="sym-card" style="padding:7px 10px" data-lines="c12-u1,c12-u3"><div class="sym">$n$ (ancho)</div><div class="desc"><b>😱 ¡Oh no!</b> Existe algún $n$ finito, ¡pero puede requerir millones de neuronas en 1 capa!</div></div>
+          <div class="sym-card" style="padding:7px 10px;grid-column:span 2" data-lines="c12-u3"><div class="sym">💡 Profundidad $L$ vs. Ancho $m$</div><div class="desc"><b>Separación exponencial (Montúfar / Telgarsky):</b> apilar $L$ capas de ancho $m$ pliega el espacio sobre sí mismo ($2 \to 4 \to 8 \to O(2^L)$ regiones); 1 sola capa necesitaría neuronas exponenciales.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:8px;padding:10px 13px;font-size:13px;line-height:1.42">
+          <div class="tag">⚠️ La letra chica que olvidan muchos resúmenes</div>
+          El teorema <b>solo garantiza existencia</b>: NO garantiza que $n$ quepa en tu GPU, ni que el gradiente encuentre los pesos, ni que la red generalice (Cap. 14). Por eso usamos redes <b>profundas</b>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: FFN COMO MEMORIA CLAVE-VALOR EN UN TRANSFORMER -->
+  <section class="slide" id="slide-9" data-title="FFN como Memoria Clave-Valor (2/3 del LLM)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Problema: ¿dónde guarda hechos un LLM?</div>
+        <h2>El MLP / FFN como memoria clave-valor</h2>
+        <p style="font-size:13.6px;margin-bottom:6px"><b>😱 El misterio:</b> un LLM sabe que <i>"la capital de Francia es París"</i>, pero adentro no hay ninguna base de datos SQL — solo matrices. <b>💡 Existe ESTO (Geva et al., 2021):</b> en un <b>Transformer</b> (Caps. 21-22), el MLP —llamado <b>FFN</b>— actúa literalmente como un diccionario <b>clave-valor</b>:</p>
+
+        <div class="formula-stage" style="margin:8px 0;padding:9px;font-size:0.92em">
+          $$\text{FFN}(\mathbf{\cx}) = \sum_{k=1}^{d_{\text{ff}}} \phi(\mathbf{k}_k \cdot \mathbf{\cx} + b_k)\,\mathbf{v}_k = \mathbf{W}_2\,\phi(\mathbf{W}_1 \mathbf{\cx} + \mathbf{\cb}_1)$$
+        </div>
+
+        <p style="font-size:12.6px;color:var(--muted);margin-bottom:4px"><b>Ejemplo con 2 claves</b> (<code>[Francia→score 3.0, Pizza→score -2.0]</code>):</p>
+        <pre style="font-size:11.8px"><code class="py"><span class="code-line" id="c12-k1">scores = x @ W1.T + b1      # filas de W1 = CLAVES -> [3.0, -2.0]</span><span class="code-line" id="c12-k2">gates  = F.gelu(scores)     # cuánto dispara c/clave -> [3.0, 0.0]</span><span class="code-line" id="c12-k3">out    = gates @ W2.T       # 3.0 * v_París + 0.0 * v_harina</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 Traductor símbolo → arquitectura real</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c12-k1"><div class="sym">$\mathbf{k}_k$ (filas de $\mathbf{W}_1$)</div><div class="desc"><b>Claves</b>: detectores de patrones/hechos (<i>"capital de Francia"</i>) vía $\mathbf{k}_k \cdot \mathbf{x}$.</div></div>
+          <div class="sym-card" data-lines="c12-k3"><div class="sym">$\mathbf{v}_k$ (cols de $\mathbf{W}_2$)</div><div class="desc"><b>Valores</b>: vectores de respuesta (<i>"París"</i>) que se suman al token.</div></div>
+          <div class="sym-card" data-lines="c12-k1,c12-k3" style="grid-column:span 2"><div class="sym">¿Por qué ~2/3 de los parámetros? ($8D^2$ vs. $4D^2$)</div><div class="desc">La Atención usa $\approx 4D^2$ pesos. Un FFN clásico expande $d_{\text{ff}} = 4D \implies 2\cdot D\cdot 4D = 8D^2$. Con <b>SwiGLU</b> (3 matrices: $\mathbf{W}_g,\mathbf{W}_u,\mathbf{W}_{\text{down}}$) se usa $d_{\text{ff}} = \frac{8}{3}D \implies 3\cdot D\cdot\frac{8}{3}D = 8D^2$: ¡el mismo presupuesto (~67% del bloque)!</div></div>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:10px;font-size:13.3px">
+          <div class="tag">🧠 Puente directo a Cap. 10 y Cap. 28 (<code>red/</code>)</div>
+          Pensar la FFN como lista de pares $(\mathbf{k}_k, \mathbf{v}_k)$ explica los <b>átomos de rango 2</b> de <code>HyperCartridgeModel</code> (Cap. 10 Slide 10) y anticipa cómo las memorias externas escalables de los Caps. 21 y 28 separan el razonamiento del almacenamiento de hechos.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-10" data-title="Resumen y puente al Capítulo 13">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Resumen del Capítulo 12</div>
+        <h2>Ya sabés armar y entrenar una red entera</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En juguetes chicos como XOR cualquier inicialización y un SGD simple alcanzan. En redes profundas reales, <b>cómo arrancás y cómo bajás</b> lo es todo. Eso vemos en el Cap. 13.</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13.2px">
+            <tr><th>Término / Concepto</th><th>Significado real</th></tr>
+            <tr><td><b>MLP / FFN</b></td><td>Capas lineales alternadas con activaciones ($\mathbf{h}^{(\ell)}$).</td></tr>
+            <tr><td><b>Forward + Caché</b></td><td>Guarda $\mathbf{z}_1, \mathbf{h}$ (o $S=\sqrt{L}$ checkpoints) para <code>backward()</code>.</td></tr>
+            <tr><td><b>Backprop</b></td><td>Regla de la cadena hacia atrás: computa todos los $\frac{\partial L}{\partial \mathbf{W}}$ de una pasada.</td></tr>
+            <tr><td><b>Aproximación Universal</b></td><td>1 capa ancha es densa ($n$ finito), pero $L$ capas pliegan el espacio en $O(2^L)$ regiones.</td></tr>
+            <tr><td><b>FFN Clave-Valor</b></td><td>$\sum_k \phi(\mathbf{k}_k\cdot\mathbf{x}+b_k)\mathbf{v}_k$: $4D$ o SwiGLU $\frac{8}{3}D \implies$ ~2/3 del LLM.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="13-entrenar-bien.html">Siguiente: Cap. 13 — Entrenar bien →</a>
+          <a class="btn ghost-dark" href="11-neurona.html">← Repasar Cap. 11</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch01-scale.jpg" alt="Red escalando hacia millones de parámetros" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch12-deck.js"></script>
+</body>
+</html>

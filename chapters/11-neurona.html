@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11 · La neurona y por qué hace falta la no-linealidad — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="11">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 11 · La neurona y por qué hace falta la no-linealidad</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 10</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 11</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: la neurona y la no-linealidad">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 11 · Parte 3 — Redes Neuronales</div>
+        <h1>La neurona y por qué hace falta la no-linealidad</h1>
+        <p class="lead">Ya sabés multiplicar matrices y bajar por gradientes. Ahora agregamos <b>un solo ingrediente mínimo</b> —doblar una recta— y nace el bloque que construye toda la IA moderna.</p>
+        <p style="color:var(--muted);font-size:15px">Arrancamos con el <b>Perceptrón clásico de 1958</b>, pasamos por <code>ReLU</code>, <code>LeakyReLU</code>, <code>Sigmoid</code> y <code>GELU</code>, y llegamos hasta compuertas modernas con producto de Hadamard $\odot$ (<code>SwiGLU</code> y <code>ReLU²</code>).</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 11 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/part3-nn.jpg" alt="Red neuronal luminosa con nodos y conexiones brillantes" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EL PERCEPTRÓN DE ROSENBLATT (1958) -->
+  <section class="slide" id="slide-2" data-title="El Perceptrón de Rosenblatt (1958)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Escalera de pasos: el antepasado de 1958</div>
+        <h2>El Perceptrón clásico: una frontera con escalón</h2>
+        <p style="font-size:14px;margin-bottom:8px"><b>1. ¿Qué hace?</b> En 1958 Frank Rosenblatt construyó la primera neurona entrenable: suma entradas pesadas y dispara <code>1</code> si cruza un umbral, o <code>0</code> si no. Si se equivoca, empuja los pesos hacia el ejemplo mal clasificado:</p>
+
+        <div class="formula-stage" style="margin:10px 0;padding:12px;font-size:0.96em">
+          $$\hat{y} = \mathbf{1}\!\left[\mathbf{\cw} \cdot \mathbf{\cx} + \cb \ge 0\right], \qquad \mathbf{\cw} \leftarrow \mathbf{\cw} + \eta\,(y - \hat{y})\,\mathbf{\cx}$$
+        </div>
+
+        <p style="font-size:13px;color:var(--muted);margin-bottom:5px"><b>2. Con números chiquitos</b> (ej. <code>x=[2, 1], w=[1, -1], b=-0.5 → z=0.5 ≥ 0 → 1</code>):</p>
+        <pre style="font-size:12.4px"><code class="py"><span class="code-line" id="c11-p1">z = np.dot(w, x) + b          # puntaje lineal (ej. 2*1 + 1*(-1) - 0.5 = 0.5)</span><span class="code-line" id="c11-p2">y_hat = 1 if z &gt;= 0 else 0    # función escalón {0, 1}</span><span class="code-line" id="c11-p3">w = w + lr * (y - y_hat) * x  # regla del Perceptrón</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 Traductor símbolo → código</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c11-p2"><div class="sym">$\mathbf{1}[\cdot \ge 0]$</div><div class="desc"><b>Función escalón</b>: vale <code>1</code> si la condición adentro es verdadera, y <code>0</code> si es falsa.</div></div>
+          <div class="sym-card" data-lines="c11-p1"><div class="sym">$\mathbf{\cw}\cdot\mathbf{\cx} + \cb = 0$</div><div class="desc">La recta (o hiperplano) que corta el espacio en dos mitades.</div></div>
+          <div class="sym-card" data-lines="c11-p3"><div class="sym">$y - \hat{y}$</div><div class="desc">Error discreto (<code>0</code> si acertó, <code>+1</code> o <code>-1</code> si falló) que corrige $\mathbf{w}$.</div></div>
+          <div class="sym-card" data-lines="c11-p3"><div class="sym">$\eta$</div><div class="desc">Tasa de aprendizaje (<code>lr</code>): cuánto mueve la frontera en cada corrección.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:12px;font-size:13.8px">
+          <div class="tag">💡 Por qué el escalón bloquea el descenso de gradiente</div>
+          Como vimos en el Cap. 02, la derivada mide cuánto cambia la salida ante un empujoncito. El escalón $\mathbf{1}[z \ge 0]$ es <b>completamente plano</b> (pendiente $0$) en todos lados salvo un salto vertical en $z=0$. Con derivada $0$, <code>loss.backward()</code> no puede entrenar múltiples capas. ¡Necesitamos curvas con pendiente viva!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: ANATOMÍA DE UNA NEURONA MODERNA -->
+  <section class="slide" id="slide-3" data-title="Anatomía de una neurona moderna">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · Escalera de pasos: el ladrillo moderno</div>
+        <h2>Una neurona = producto punto + sesgo + activación</h2>
+        <p style="font-size:14px;margin-bottom:8px"><b>1. ¿Qué hace?</b> Cambiamos el escalón rígido del Perceptrón por una función continua <span class="c-x">$\phi$</span> con pendiente útil, como la bisagra <b>ReLU</b> ($\max(0, z)$):</p>
+
+        <div class="formula-stage" style="margin:10px 0;padding:12px">
+          $$a \;=\; \phi\!\left(\mathbf{\cw} \cdot \mathbf{\cx} + \cb\right)$$
+        </div>
+
+        <p style="font-size:13px;color:var(--muted);margin-bottom:5px"><b>2. Leer la fórmula símbolo a símbolo</b> (pasá el mouse):</p>
+        <pre><code class="py"><span class="code-line" id="c11-l1">z = np.dot(w, x) + b      # pre-activación (recta)</span><span class="code-line" id="c11-l2">a = np.maximum(0, z)      # activación ReLU (doblez)</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Traductor símbolo → código</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c11-l1"><div class="sym">$\mathbf{\cx}$</div><div class="desc">Vector de entrada (píxeles, features o embeddings).</div></div>
+          <div class="sym-card" data-lines="c11-l1"><div class="sym">$\mathbf{\cw}$</div><div class="desc">Pesos: cuánta importancia le da la neurona a cada entrada.</div></div>
+          <div class="sym-card" data-lines="c11-l1"><div class="sym">$\cb$</div><div class="desc">Sesgo (<i>bias</i>): umbral que decide cuán fácil se enciende.</div></div>
+          <div class="sym-card" data-lines="c11-l2"><div class="sym">$\phi(\cdot)$</div><div class="desc"><b>Función de activación</b>: la chispa no-lineal (por ej. <b>ReLU</b> $= \max(0, z)$).</div></div>
+          <div class="sym-card" data-lines="c11-l2" style="grid-column:span 2"><div class="sym">$a$ (y $z$)</div><div class="desc">$z = \mathbf{w}\cdot\mathbf{x}+b$ se llama <b>pre-activación</b>; $a = \phi(z)$ es la salida final de la neurona.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:12px;font-size:13.5px">
+          <div class="tag">⚠️ Símbolo sobrecargado: $\sigma$ en tres capítulos distintos</div>
+          Cuando un paper escribe $\sigma(\mathbf{W}\mathbf{x} + \mathbf{b})$, suele usar $\sigma$ como "activación genérica" o específicamente como <b>Sigmoid</b> (Slide 6). No lo confundas con el <b>valor singular $\sigma_i \ge 0$</b> de SVD (Cap. 10) ni con el parámetro de <b>dispersión estadística $\sigma$</b> que vamos a ver en el Cap. 16.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: EL COLAPSO LINEAL -->
+  <section class="slide" id="slide-4" data-title="¿Por qué no alcanza con apilar matrices?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · El colapso lineal</div>
+        <h2>Sin activación, 100 capas = 1 sola capa</h2>
+        <p>Probá con dos números concretos: primera capa multiplica por $w_1 = 2$, segunda por $w_2 = 3$. En total da $3\cdot(2x) = 6x$ — <b>¡sigue siendo una sola recta!</b> Lo mismo pasa con matrices:</p>
+
+        <div class="formula-stage" style="margin:10px 0;font-size:1.05em">
+          $$\mathbf{W}_2(\mathbf{W}_1 \mathbf{\cx}) \;=\; (\mathbf{W}_2 \mathbf{W}_1)\mathbf{\cx} \;=\; \mathbf{W}_{\text{única}}\,\mathbf{\cx}$$
+        </div>
+
+        <p style="font-size:14.2px"><b>😱 ¡Oh no!</b> Por asociatividad (Cap. 08), podés apilar 1.000 capas lineales y seguís teniendo una triste recta. <b>💡 La solución:</b> meter una no-linealidad (como ReLU) en el medio:</p>
+
+        <div class="btn-row">
+          <button class="btn primary" id="c11-s3-lin">📏 Sin activación (lineal)</button>
+          <button class="btn" id="c11-s3-relu">⚡ Con ReLU en el medio</button>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 ¡Ah, claro!</div>
+          Apretá <b>Con ReLU en el medio</b> y mové los sliders: en cuanto metés una sola no-linealidad entre las dos capas, la recta se <b>quiebra</b> y puede formar curvas y codos imposibles para una matriz sola.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c11-s3-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Capa 1: peso $w_1$</span><output id="c11-s3-w1-out">1.4</output></div>
+              <input type="range" class="r-w" id="c11-s3-w1" min="-2.5" max="2.5" step="0.1" value="1.4">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-b">Capa 1: sesgo $b_1$</span><output id="c11-s3-b1-out">-0.6</output></div>
+              <input type="range" class="r-b" id="c11-s3-b1" min="-2.5" max="2.5" step="0.1" value="-0.6">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Capa 2: peso $w_2$</span><output id="c11-s3-w2-out">1.2</output></div>
+              <input type="range" class="r-x" id="c11-s3-w2" min="-2.5" max="2.5" step="0.1" value="1.2">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row"><span class="stat-chip" id="c11-s3-status"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5 (ANTES 6): PRIMERO EL PROBLEMA — POR QUÉ RELU Y SUS VARIANTES SALVARON EL DEEP LEARNING -->
+  <section class="slide" id="slide-5" data-title="¿Por qué ReLU destronó a Sigmoid?">
+    <div class="slide-inner">
+      <div class="eyebrow">04 · Primero el problema: el gradiente que muere</div>
+      <h2>¿Por qué antes no se podían entrenar redes profundas?</h2>
+      <p class="lead">Durante décadas se usó <b>Sigmoid</b> ($\sigma(z) = \frac{1}{1+e^{-z}}$) porque es una curva S suave. Pero en backprop multiplicás las derivadas $\phi'(z)$ capa por capa — mirá qué pasa tras <b>10 capas</b>:</p>
+
+      <div class="pill-grid" style="margin:16px 0">
+        <div class="pill-card" style="border-color:rgba(225,29,72,0.35)">
+          <div class="ico">😱</div>
+          <h4 style="color:var(--c-e)">1. ¡Oh no! Sigmoid se evapora</h4>
+          <p>Su derivada máxima es apenas <b>0.25</b> (en $z=0$). En 10 capas: $0.25^{10} \approx \mathbf{0.00000095}$. Las primeras capas reciben gradiente casi <b>cero</b> (<i>vanishing gradient</i>) y no aprenden nada.</p>
+        </div>
+        <div class="pill-card" style="border-color:rgba(5,150,105,0.35)" data-step="1">
+          <div class="ico">⚡</div>
+          <h4 style="color:var(--c-y)">2. Existe ReLU (y LeakyReLU)</h4>
+          <p>Para $z &gt; 0$, $\text{ReLU}'(z) = 1 \implies 1^{10} = \mathbf{1}$ (¡autopista!). ¿Y si una neurona queda siempre en $z &lt; 0$ ("neurona muerta")? <b>LeakyReLU</b> ($\max(0.01z, z)$) deja un hilito de pendiente para revivirla.</p>
+        </div>
+        <div class="pill-card" style="border-color:rgba(37,99,235,0.35)" data-step="2">
+          <div class="ico">🌊</div>
+          <h4 style="color:var(--c-x)">3. Suavizar el codo: GELU, SiLU y ReLU²</h4>
+          <p><b>GELU</b> y <b>SiLU</b> redondean el quiebre brusco en $0$. Y <b>ReLU²</b> ($\max(0, z)^2$) tiene derivada $2\max(0,z)$: apaga ruido negativo a exactamente $0$ y amplifica con suavidad los aciertos fuertes.</p>
+        </div>
+      </div>
+
+      <div data-step="2" class="aha-pill">
+        <div class="tag">💡 ¡Ah, claro! Ahora mirá las curvas en la siguiente diapositiva</div>
+        El truco de la revolución del Deep Learning en 2012 (AlexNet) no fue una fórmula rebuscada: fue cambiar $\sigma(z)$ por <code>max(0, z)</code>. Ahora probá las 7 activaciones en vivo y mirá su derivada ámbar $\phi'(z)$.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6 (ANTES 5): EXPLORADOR DE 7 FUNCIONES DE ACTIVACIÓN -->
+  <section class="slide" id="slide-6" data-title="Explorador de funciones de activación">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">05 · El zoológico de activaciones en vivo</div>
+        <h2>Probá las 7 activaciones y sus derivadas</h2>
+        <p>Elegí una función y mové <span class="c-x">$z$</span> para comparar la curva <span class="c-x">$\phi(z)$</span> (azul) y su derivada <span class="c-w">$\phi'(z)$</span> (ámbar, la señal de backprop):</p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:8px">Nota previa: $e \approx 2.718$ es la constante natural de crecimiento (en el Cap. 15 la estudiamos a fondo; acá basta saber que $e^z &gt; 0$ crece rápido para $z &gt; 0$ y tiende a $0$ para $z \ll 0$). Y en <code>GELU</code>, $\Phi(z)$ es una curva S suave de $0$ a $1$ basada en una campana simétrica (Cap. 16).</p>
+
+        <div class="btn-row" id="c11-s4-btns" style="gap:6px">
+          <button class="btn primary" data-act="relu">ReLU</button>
+          <button class="btn" data-act="leaky">LeakyReLU</button>
+          <button class="btn" data-act="sigmoid">Sigmoid</button>
+          <button class="btn" data-act="tanh">Tanh</button>
+          <button class="btn" data-act="gelu">GELU</button>
+          <button class="btn" data-act="silu">SiLU</button>
+          <button class="btn" data-act="relu2">ReLU²</button>
+        </div>
+
+        <div class="card" style="margin-top:12px;padding:14px 18px" id="c11-s4-info"></div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c11-s4-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Probar entrada $z$</span><output id="c11-s4-z-out">1.00</output></div>
+              <input type="range" class="r-x" id="c11-s4-z" min="-4.5" max="4.5" step="0.05" value="1.0">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c11-s4-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: DOBLAR EL PAPEL (3 RELUS HACEN UNA CURVA) -->
+  <section class="slide" id="slide-7" data-title="Doblar el papel: 3 ReLUs hacen una curva">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · Intuición geométrica de las bisagras</div>
+        <h2>Sumar bisagras = dibujar cualquier curva</h2>
+        <p>Cada neurona ReLU es una <b>bisagra</b> que está plana y en cierto punto se dobla. Si sumás apenas <b>3 ReLUs</b> con distintos pesos, podés aproximar una curva suave:</p>
+
+        <div class="btn-row">
+          <button class="btn primary" id="c11-s6-parab">∪ Objetivo: Parábola</button>
+          <button class="btn" id="c11-s6-wave">∿ Objetivo: Onda</button>
+          <button class="btn" id="c11-s6-fit">🎯 Auto-ajustar</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Adelanto del Cap. 12: Aproximación Universal</div>
+          Con 3 bisagras ya imitás una parábola. Con 50 imitás cualquier onda. En el próximo capítulo formalizamos cómo sumar muchas bisagras permite aproximar casi <b>cualquier función continua</b>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c11-s6-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">ReLU 1 (izquierda, $x=-0.5$)</span><output id="c11-s6-c1-out">1.0</output></div>
+              <input type="range" class="r-w" id="c11-s6-c1" min="-3" max="3" step="0.1" value="1.0">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-b">ReLU 2 (derecha, $x=-0.5$)</span><output id="c11-s6-c2-out">1.5</output></div>
+              <input type="range" class="r-b" id="c11-s6-c2" min="-3" max="3" step="0.1" value="1.5">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-y">ReLU 3 (derecha, $x=+1.5$)</span><output id="c11-s6-c3-out">-0.5</output></div>
+              <input type="range" class="r-y" id="c11-s6-c3" min="-3" max="3" step="0.1" value="-0.5">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span>Altura base $c_0$</span><output id="c11-s6-c0-out">0.5</output></div>
+              <input type="range" id="c11-s6-c0" min="-2.5" max="3" step="0.1" value="0.5">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row"><span class="stat-chip" id="c11-s6-err"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: PRODUCTO DE HADAMARD, SWIGLU Y RELU² EN LLMS Y RED/ -->
+  <section class="slide" id="slide-8" data-title="Producto de Hadamard ⊙, SwiGLU y ReLU² en LLMs">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Primero el problema: ¿un regulador de volumen?</div>
+        <h2>Hadamard $\odot$, <code>SwiGLU</code> y <code>ReLU²</code> en LLMs y <code>red/</code></h2>
+        <p style="font-size:13.6px;margin-bottom:6px"><b>😱 El problema:</b> en <code>ReLU(x @ W)</code>, una neurona solo decide si se apaga mirando su propio valor; <b>no puede usar una señal para regular el volumen de otra</b>. <b>💡 Existe ESTO:</b> multiplicar dos vectores coordenada a coordenada — el <b>producto de Hadamard $\odot$</b> (ej. <code>[0.9, 0.0, 0.5] ⊙ [4, 10, -2] = [3.6, 0, -1]</code>):</p>
+
+        <div class="formula-stage" style="margin:8px 0;padding:10px;font-size:0.92em">
+          $$(\mathbf{a} \odot \mathbf{b})_i = a_i b_i, \qquad \text{SwiGLU}(\mathbf{\cx}) = \Big(\text{SiLU}(\mathbf{\cx}\mathbf{W}_g) \odot (\mathbf{\cx}\mathbf{W}_u)\Big)\mathbf{W}_{\text{down}}$$
+        </div>
+
+        <p style="font-size:12.8px;color:var(--muted);margin-bottom:4px"><b>Leer la fórmula símbolo a símbolo</b> (pasá el mouse):</p>
+        <pre style="font-size:11.8px"><code class="py"><span class="code-line" id="c11-g1">gate = F.silu(x @ W_g)           # rama compuerta (regulador)</span><span class="code-line" id="c11-g2">up   = x @ W_u                   # rama lineal de contenido</span><span class="code-line" id="c11-g3">out  = (gate * up) @ W_down      # * es Hadamard (⊙) en PyTorch</span><span class="code-line" id="c11-g4">fire = F.relu(sc - theta).pow(2) # ReLU² con umbral en red/</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 Traductor símbolo → código</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c11-g3"><div class="sym">$\odot$ (Hadamard)</div><div class="desc">Multiplica <b>elemento a elemento</b> (<code>a * b</code>): devuelve el mismo shape. ¡Distinto de $\mathbf{a}\cdot\mathbf{b}$ (Cap. 07, escalar) y $\mathbf{A}\mathbf{B}$ (Cap. 08, <code>@</code>)!</div></div>
+          <div class="sym-card" data-lines="c11-g1,c11-g2"><div class="sym">$\text{SiLU}(z) = z\cdot\sigma(z)$</div><div class="desc">La compuerta: decide entre $0$ y $1$ cuánto de cada coordenada de <code>up</code> pasa.</div></div>
+          <div class="sym-card" data-lines="c11-g3"><div class="sym">$\mathbf{W}_{\text{down}}$</div><div class="desc">Proyecta el resultado filtrado de vuelta al ancho del modelo.</div></div>
+          <div class="sym-card" data-lines="c11-g4"><div class="sym">$\text{ReLU}^2$ en <code>red/</code></div><div class="desc"><code>HyperCartridgeModel</code> usa <code>F.relu(score - theta).pow(2)</code>: silencio total bajo el umbral $\theta$ y disparo nítido arriba.</div></div>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:10px;font-size:13.5px">
+          <div class="tag">🧠 Mapa rápido en producción</div>
+          <b>GPT / BERT:</b> <code>GELU</code>. <b>Llama / Gemma / <code>red/</code>:</b> <code>SwiGLU</code> en capas ocultas y <code>ReLU²</code> en compuertas de memoria. <b>Sigmoid:</b> guardala para puntajes finales $[0,1]$ o adentro de compuertas como <code>SiLU</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: CÓDIGO EN PYTHON Y PYTORCH -->
+  <section class="slide" id="slide-9" data-title="Código real: NumPy vs. PyTorch">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Código real</div>
+        <h2>Activaciones en NumPy puro</h2>
+        <p>Las cinco activaciones clave de este capítulo en funciones mínimas:</p>
+        <pre style="font-size:12.4px"><code class="py">import numpy as np
+
+def relu(z):          return np.maximum(0, z)
+def leaky_relu(z, a=0.01): return np.where(z &gt; 0, z, a * z)
+def relu_sq(z):       return np.maximum(0, z) ** 2
+def sigmoid(z):       return 1 / (1 + np.exp(-z))
+def silu(z):          return z * sigmoid(z)
+
+x = np.array([1.2, -0.5, 0.8])
+w = np.array([0.7,  1.1, 0.3])
+z = np.dot(w, x) + 0.1
+print(silu(z), relu_sq(z))</code></pre>
+      </div>
+
+      <div>
+        <div class="eyebrow">08 · En producción</div>
+        <h2>En PyTorch (capas + SwiGLU + ReLU²)</h2>
+        <p>Una capa de 64 neuronas, compuerta Hadamard <code>*</code> y disparo <code>ReLU²</code>:</p>
+        <pre style="font-size:12.4px"><code class="py">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+capa = nn.Linear(in_features=3, out_features=64)
+x = torch.tensor([[1.2, -0.5, 0.8]])
+a_silu  = nn.SiLU()(capa(x))       # shape: (1, 64)
+a_relu2 = F.relu(capa(x)).pow(2)   # ReLU² estilo red/
+
+# Bloque SwiGLU (compuerta Hadamard *):
+wg, wu = nn.Linear(3, 8), nn.Linear(3, 8)
+wd     = nn.Linear(8, 3)
+y_swiglu = wd(F.silu(wg(x)) * wu(x))
+print(a_silu.shape, a_relu2.shape, y_swiglu.shape)</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-10" data-title="Resumen y puente al Capítulo 12">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Resumen del Capítulo 11</div>
+        <h2>Ya tenés el ladrillo. Ahora armemos la red entera</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo conectamos estas neuronas en múltiples capas para armar una red completa y resolver un problema lógico que una recta jamás podría.</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13.2px">
+            <tr><th>Término / Símbolo</th><th>Significado real</th></tr>
+            <tr><td><b>Perceptrón (1958)</b></td><td>$\hat{y}=\mathbf{1}[\mathbf{w}\cdot\mathbf{x}+b\ge 0]$; pendiente $0$ bloquea backprop.</td></tr>
+            <tr><td>$a = \phi(\mathbf{w}\cdot\mathbf{x} + b)$</td><td>Neurona moderna: producto punto + sesgo + activación $\phi$.</td></tr>
+            <tr><td><b>Colapso lineal</b></td><td>Sin $\phi$, $\mathbf{W}_2(\mathbf{W}_1\mathbf{x}) = (\mathbf{W}_2\mathbf{W}_1)\mathbf{x}$: apilar capas no suma poder.</td></tr>
+            <tr><td><b>ReLU / Leaky / GELU / ReLU²</b></td><td>Evitan que el gradiente muera ($1^{10}=1$ vs. $0.25^{10}$ en Sigmoid).</td></tr>
+            <tr><td>$\odot$ y <b>SwiGLU</b></td><td>Producto de Hadamard elemento a elemento: compuerta multiplicativa de LLMs y <code>red/</code>.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="12-mlp.html">Siguiente: Cap. 12 — Una red completa →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part3-nn.jpg" alt="Red neuronal lista para conectarse en múltiples capas" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch11-deck.js"></script>
+</body>
+</html>

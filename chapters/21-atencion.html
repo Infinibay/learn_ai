@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>21 · Atención desde cero — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .word-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .word-pill {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .word-pill:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .word-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(224, 90, 71, 0.35);
+    }
+    .mask-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    .mask-cell {
+      padding: 8px 4px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .mask-hdr { background: transparent; color: var(--muted); font-size: 11px; }
+    .mask-ok  { background: #d1fae5; color: #065f46; border: 1px solid rgba(5,150,105,0.25); }
+    .mask-no  { background: #ffe4e6; color: #9f1239; border: 1px solid rgba(225,29,72,0.25); }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="21">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 21 · Atención desde cero</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 14</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 21</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Atención desde cero">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 21 · Parte 5 — Modelos de lenguaje</div>
+        <h1>Atención desde cero</h1>
+        <p class="lead">En vez de aplastar todo el pasado en una sola caja, dejemos que cada palabra <b>mire directamente a las palabras anteriores que necesita</b>.</p>
+        <p style="color:var(--muted);font-size:15px">Hoy vemos <b>Self-Attention</b> ($\mathbf{Q}, \mathbf{K}, \mathbf{V}$, $\sqrt{d_k}$, máscara causal), su visión como <i>kernel</i> / memoria de Hopfield, <b>FlashAttention</b> en SRAM, ventanas locales $O(T\cdot W)$ y <b>Product-Key Memory (<code>PKM</code>)</b> con la hipérbola de Dirichlet.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 21 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/part5-attn.jpg" alt="Arcos luminosos de atención conectando palabras clave en una frase" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EL DICCIONARIO DIFUSO (Q, K, V) -->
+  <section class="slide" id="slide-2" data-title="El problema de mezclar contexto y la idea de Q, K, V">
+    <div class="slide-inner">
+      <div class="eyebrow">01 · Primero el problema → después Q, K, V</div>
+      <h2>¿Cómo sabe <code>"él"</code> a quién mirar en la frase?</h2>
+      <p style="font-size:14.5px;margin-bottom:8px">Mirá esta frase: <code>"El gato cansado se durmió porque él tenía sueño"</code>. Si mezclás todas las palabras anteriores con un promedio fijo, <code>"él"</code> recibe el mismo peso de <code>"El"</code>, <code>"se"</code> y <code>"gato"</code>. Y un diccionario de Python <code>d["gato"]</code> solo matchea claves idénticas. <b>😱 ¡Oh no!</b> Necesitamos una búsqueda flexible donde cada palabra pregunte qué necesita y tome un promedio ponderado de las respuestas.</p>
+
+      <div data-step="1" class="step-collapse">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin:6px 0 8px">💡 Existe ESTO: Atención como diccionario difuso (cada token fabrica 3 vectores vía $\mathbf{W}_Q, \mathbf{W}_K, \mathbf{W}_V$)</div>
+        <div class="pill-grid" style="margin-top:0">
+          <div class="pill-card" style="border-top:4px solid var(--c-x)">
+            <div class="ico">🔍</div>
+            <h4 class="c-x">Query ($\mathbf{Q}$) — "¿Qué estoy buscando?"</h4>
+            <p>El pronombre <code>"él"</code> lanza una Query que dice: <i>"busco un sustantivo masculino singular que apareció antes"</i>.</p>
+          </div>
+          <div class="pill-card" style="border-top:4px solid var(--c-w)">
+            <div class="ico">🏷️</div>
+            <h4 class="c-w">Key ($\mathbf{K}$) — "¿Qué etiqueta tengo?"</h4>
+            <p>Cada palabra ofrece una Key como tarjeta de presentación: <code>"gato"</code> dice <i>"soy sustantivo, animal, masculino, singular"</i>.</p>
+          </div>
+          <div class="pill-card" style="border-top:4px solid var(--c-y)">
+            <div class="ico">📦</div>
+            <h4 class="c-y">Value ($\mathbf{V}$) — "¿Qué info te paso?"</h4>
+            <p>Si tu Query matchea con mi Key (producto punto alto), te llevás mi Value: el significado real de <code>"gato"</code> mezclado según el peso.</p>
+          </div>
+        </div>
+      </div>
+
+      <div data-step="2" class="step-collapse llm-pill" style="margin-top:12px;font-size:13.5px">
+        <div class="tag">⚠️ Símbolos sobrecargados $\mathbf{Q}$ y $\mathbf{V}$</div>
+        En el Cap. 08 $\mathbf{Q}$ nombraba una <b>matriz ortogonal</b> ($\mathbf{Q}^\top\mathbf{Q}=\mathbf{I}$); acá $\mathbf{Q}$ es la matriz de <b>Queries</b> (sin restricción ortogonal!). Y $\mathbf{V}$ acá son los <b>Values</b> (no el tamaño del vocabulario $V$ del Cap. 19 ni $\mathbf{V}^\top$ de SVD en Cap. 10).
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LA FÓRMULA FAMOSA -->
+  <section class="slide" id="slide-3" data-title="La fórmula de Attention Is All You Need">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · La cuenta paso a paso → la fórmula de 2017</div>
+        <h2>4 líneas de PyTorch = el paper de 2017</h2>
+
+        <div class="card" style="padding:9px 13px;margin:0 0 8px;background:var(--surface-tint)">
+          <div style="font-size:11.2px;font-weight:800;color:var(--c-x);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Cuenta chiquita (1 Query contra 2 Keys)</div>
+          <p style="font-size:12.8px;margin:0">Si $\mathbf{q}\cdot\mathbf{k}_{\text{gato}} = 2.0$ y $\mathbf{q}\cdot\mathbf{k}_{\text{porque}} = 0.0$, entonces $\operatorname{softmax}([2.0, 0.0]) = [\mathbf{0.88}, \mathbf{0.12}]$. Salida: $\mathbf{0.88}\,\mathbf{v}_{\text{gato}} + \mathbf{0.12}\,\mathbf{v}_{\text{porque}}$!</p>
+        </div>
+
+        <p style="font-size:13.5px;margin-bottom:6px">Apilando los $T$ tokens en $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ (y sumando dos ajustes clave que justificamos en las próximas 2 slides: $\div\sqrt{d_k}$ y $+\mathbf{M}$):</p>
+
+        <div class="formula-stage" style="margin:8px 0">
+          $$\operatorname{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) \;=\; \operatorname{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}} + \mathbf{M}\right) \mathbf{V}$$
+        </div>
+
+        <pre style="font-size:12.5px"><code class="py"><span class="code-line" id="c21-l1">scores  = Q @ K.transpose(-2, -1)     # (T, T) afinidad</span><span class="code-line" id="c21-l2">scores  = scores / math.sqrt(d_k) + M # escala + máscara</span><span class="code-line" id="c21-l3">weights = F.softmax(scores, dim=-1)   # suman 1 por fila</span><span class="code-line" id="c21-l4">out     = weights @ V                 # mezcla de Values</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c21-l1"><div class="sym">$\mathbf{Q}\mathbf{K}^\top$</div><div class="desc">Producto punto de <b>cada</b> Query contra <b>todas</b> las Keys → matriz $T \times T$.</div></div>
+          <div class="sym-card" data-lines="c21-l2"><div class="sym">$\div \sqrt{d_k} + \mathbf{M}$</div><div class="desc">Normaliza por $\sqrt{d_k}$ y suma la máscara causal $\mathbf{M}$ ($0$ o $-\infty$).</div></div>
+          <div class="sym-card" data-lines="c21-l3"><div class="sym">$\operatorname{softmax}$</div><div class="desc">Convierte cada fila de puntajes en pesos $\ge 0$ que suman $1$.</div></div>
+          <div class="sym-card" data-lines="c21-l4"><div class="sym">$\cdot\,\mathbf{V}$</div><div class="desc">Promedio ponderado de los Values: arma el nuevo vector contextual.</div></div>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px">
+          <div class="tag">🧠 Revisá los shapes (Cap. 09)</div>
+          $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ tienen shape <code>(T, d_k)</code>. Entonces $\mathbf{Q}\mathbf{K}^\top$ da <code>(T, T)</code>, y multiplicarlo por $\mathbf{V}$ <code>(T, d_k)</code> devuelve otra vez <code>(T, d_k)</code>!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: POR QUÉ DIVIDIMOS POR SQRT(d_k) -->
+  <section class="slide" id="slide-4" data-title="¿Por qué dividimos por √d_k?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Primero el problema → después $\div\sqrt{d_k}$</div>
+        <h2>¿Qué pasa si te olvidás de dividir por $\sqrt{d_k}$?</h2>
+        <p style="font-size:14px">Probá subir $d_k$ de <code>4</code> a <code>128</code> a la derecha. Aunque cada número $q_i, k_i$ ronde $\pm 1$, al sumar 128 productos el puntaje salta de <code>1.1</code> a <b><code>13.0</code></b> — ¡y <code>softmax([13, 4, -4, -11])</code> da <b><code>[99.99%, 0.01%, 0%, 0%]</code></b>!</p>
+
+        <div class="knob-rack" style="margin-top:8px">
+          <div class="knob-unit" style="width:100%">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Dimensión de proyección $d_k$</span><output id="c21-s4-dk-out">64</output></div>
+              <input type="range" class="r-w" id="c21-s4-dk" min="1" max="256" step="1" value="64">
+            </div>
+          </div>
+        </div>
+
+        <div data-step="1" class="step-collapse card" style="padding:10px 13px;margin-top:8px;font-size:13.5px">
+          <b>😱 ¡Oh no!</b> Cuando <code>softmax</code> se clava en <code>99.99%</code>, su derivada cae a casi <code>0</code> (gradientes muertos) y la atención deja de aprender. Necesitamos mantener los puntajes en escala $\sim 1$ sin importar cuánto crezca $d_k$.
+        </div>
+
+        <div data-step="2" class="step-collapse aha-pill" style="margin-top:8px;padding:10px 13px;font-size:13.5px">
+          <div class="tag">💡 Existe ESTO: dividir por $\sqrt{d_k}$ (Cap. 16)</div>
+          Si $q_i, k_i$ tienen media $0$ y varianza $1$, sumar $d_k$ productos da $\operatorname{Var}(\mathbf{q}\cdot\mathbf{k}) = d_k$ (desvío $\sigma = \sqrt{d_k}$). Por $\operatorname{Var}(c X) = c^2 \operatorname{Var}(X)$, dividir por $\sqrt{d_k}$ devuelve la varianza exactamente a $\frac{d_k}{(\sqrt{d_k})^2} = \mathbf{1}$!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:var(--c-e);margin-bottom:4px">❌ SIN DIVIDIR: softmax(q·k)</div>
+            <canvas id="c21-s4-raw"></canvas>
+          </div>
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:var(--c-y);margin-bottom:4px">✅ ESCALADO: softmax(q·k / √d_k)</div>
+            <canvas id="c21-s4-scaled"></canvas>
+          </div>
+        </div>
+        <div class="stat-row"><span class="stat-chip" id="c21-s4-out"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: LA MÁSCARA CAUSAL -->
+  <section class="slide" id="slide-5" data-title="Máscara causal: prohibido mirar el futuro">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Primero el problema → después la máscara $-\infty$</div>
+        <h2>Prohibido hacer trampa mirando el futuro</h2>
+        <p style="font-size:14.2px">Al entrenar en paralelo calculamos toda la matriz $\mathbf{Q}\mathbf{K}^\top$ de golpe. Si <code>"gato"</code> pudiera mirar a <code>"duerme"</code>, predecir el próximo token sería copiar la respuesta! <b>😱 ¡Oh no!</b> Y si tapás el futuro poniendo <code>0</code> antes del <code>softmax</code>, fijate qué pasa con puntajes <code>[2, 2, 0, 0]</code>: da <code>[44%, 44%, 6%, 6%]</code> — ¡el futuro igual se roba un <b>12%</b>!</p>
+
+        <div data-step="1" class="step-collapse">
+          <div class="aha-pill" style="margin:8px 0;padding:10px 14px;font-size:13.5px">
+            <div class="tag">💡 Existe ESTO: la máscara causal con $-\infty$</div>
+            Como $e^{-\infty} = 0$, tapar el triángulo superior con $-\infty$ transforma <code>[2, 2, −∞, −∞]</code> en <code>[50%, 50%, 0%, 0%]</code> exacto!
+          </div>
+          <pre style="margin-top:8px"><code class="py">mask = torch.triu(torch.ones(T, T), diagonal=1).bool()
+scores = scores.masked_fill(mask, float("-inf"))
+weights = F.softmax(scores, dim=-1)  # futuro -> 0.00!</code></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--muted)">Matriz de puntajes antes de Softmax (filas = Query, cols = Key)</div>
+        <div class="mask-grid">
+          <div class="mask-cell mask-hdr">Q \ K</div>
+          <div class="mask-cell mask-hdr">El</div>
+          <div class="mask-cell mask-hdr">gato</div>
+          <div class="mask-cell mask-hdr">negro</div>
+          <div class="mask-cell mask-hdr">duerme</div>
+
+          <div class="mask-cell mask-hdr">El</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-no">−∞</div>
+          <div class="mask-cell mask-no">−∞</div>
+          <div class="mask-cell mask-no">−∞</div>
+
+          <div class="mask-cell mask-hdr">gato</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-no">−∞</div>
+          <div class="mask-cell mask-no">−∞</div>
+
+          <div class="mask-cell mask-hdr">negro</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-no">−∞</div>
+
+          <div class="mask-cell mask-hdr">duerme</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-ok">✓</div>
+          <div class="mask-cell mask-ok">✓</div>
+        </div>
+        <div class="llm-pill" style="margin-top:12px;font-size:13.5px">
+          <div class="tag">🧠 ¿Por qué $e^0 = 1$ rompe todo?</div>
+          En <code>softmax</code>, un puntaje <code>0</code> significa "neutro", no "prohibido": recién $-\infty$ anula $e^{-\infty} = 0$.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: INTERACTIVE ATTENTION PLAYGROUND -->
+  <section class="slide" id="slide-6" data-title="Playground: mirá los arcos de atención">
+    <div class="slide-inner">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:8px">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px">05 · Playground interactivo</div>
+          <h2 style="margin-bottom:0">Hacé clic en cualquier palabra para ver a quién atiende</h2>
+        </div>
+        <button class="btn primary" id="c21-s6-mask">🔒 Máscara causal: ACTIVADA</button>
+      </div>
+
+      <div class="studio-card">
+        <div class="word-bar" id="c21-s6-words"></div>
+        <canvas id="c21-s6-canvas"></canvas>
+        <div class="stat-row" id="c21-s6-out" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: COMPLEJIDAD O(T^2) -->
+  <section class="slide" id="slide-7" data-title="El precio de mirar todo: O(T²)">
+    <div class="slide-inner">
+      <div class="eyebrow">06 · El trade-off de la atención</div>
+      <h2>El superpoder tiene un costo: $O(T^2)$</h2>
+      <p class="lead">Como cada uno de los $T$ tokens calcula un producto punto contra todos los otros $T$ tokens, la matriz $\mathbf{Q}\mathbf{K}^\top$ tiene $T \times T = T^2$ celdas:</p>
+
+      <div class="pill-grid" style="margin-top:16px">
+        <div class="pill-card">
+          <div class="ico">📄</div>
+          <h4>Contexto 1.000 tokens</h4>
+          <p>$1.000^2 = \mathbf{1\text{ millón}}$ de pares por cabeza. En una GPU moderna se calcula en microsegundos.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">📚</div>
+          <h4>Contexto 10.000 tokens (10×)</h4>
+          <p>$10.000^2 = \mathbf{100\text{ millones}}$ de pares (<b>100×</b> más cómputo y VRAM que con 1.000!).</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">⚡</div>
+          <h4>Contexto 100.000+ tokens</h4>
+          <p>En las próximas 4 diapositivas vemos las 3 grandes salidas: <b>FlashAttention</b> (exacta sin matriz $T\times T$ en VRAM), <b>Ventana Deslizante</b> ($O(T\cdot W)$) y <b><code>PKM</code></b> ($O(\sqrt{N})$).</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="llm-pill" style="margin-top:16px">
+        <div class="tag">🧠 Conexión con nuestra red (Cap. 19)</div>
+        En un modelo byte-level las secuencias $T$ son ~3.5–4.5× más largas que en BPE, así que $T^2$ sería ~15× más caro si usaras atención global sobre todos los bytes! Por eso nuestra red combina segmentación DFA (Cap. 19) con atención local por ventanas.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: EL PROBLEMA DE HBM Y ONLINE SOFTMAX (PASO A PASO CON NÚMEROS) -->
+  <section class="slide" id="slide-8" data-title="El cuello de HBM y la idea de Online Softmax">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Primero el problema → después <code>FlashAttention</code></div>
+        <h2>¿Por qué no podés calcular <code>softmax</code> por bloques?</h2>
+        <p style="font-size:14px">En una GPU el cuello de botella no son las multiplicaciones, sino leer y escribir la matriz $T\times T$ en la <b>HBM</b> (VRAM grande y lenta). Dentro del chip hay una <b>SRAM</b> de apenas ~20 MB pero <b>15× más rápida</b>.</p>
+        <p style="font-size:14px">Con $T=32\text{K}$, la matriz $T\times T$ pesa <b>2 GB por cabeza</b>: no entra en 20 MB! <b>😱 ¡Oh no!</b> Y si querés partir la fila en bloques chicos para que entren en SRAM, el <code>softmax</code> parece exigir ver <i>toda la fila primero</i> para conocer el máximo $m$ y la suma total $\ell$!</p>
+
+        <div data-step="1" class="step-collapse aha-pill" style="margin-top:10px;padding:11px 14px;font-size:13.5px">
+          <div class="tag">💡 Existe ESTO: <code>FlashAttention</code> (Tiling + Online Softmax)</div>
+          Podés ir bloque por bloque en SRAM guardando el máximo parcial $m$ y la suma $\ell$. Si el bloque nuevo trae un máximo mayor $m_{\text{new}}$, <b>no empezás de cero</b>: solo multiplicás el pasado por el factor exacto $\alpha = e^{m_{\text{old}} - m_{\text{new}}}$!
+        </div>
+      </div>
+
+      <div data-step="1" class="step-collapse card" style="border-color:rgba(37,99,235,0.3);background:var(--surface-tint)">
+        <div style="font-size:11.5px;font-weight:800;color:var(--c-x);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">🔢 Paso a paso con 2 bloques: <code>[2, 4]</code> y luego <code>[6]</code></div>
+        <p style="font-size:13.5px;margin:0 0 8px"><b>1. Llega Bloque 1 = <code>[2, 4]</code>:</b><br>
+        Máximo parcial $m_1 = \mathbf{4}$.<br>
+        Suma parcial $\ell_1 = e^{2-4} + e^{4-4} = 0.135 + 1.000 = \mathbf{1.135}$.</p>
+
+        <p style="font-size:13.5px;margin:0 0 8px"><b>2. Llega Bloque 2 = <code>[6]</code> (¡supera a 4!):</b><br>
+        Nuevo máximo $m_2 = \max(4, 6) = \mathbf{6}$.<br>
+        Factor de corrección: $\alpha = e^{4 - 6} = e^{-2} \approx \mathbf{0.135}$.<br>
+        Nueva suma: $\ell_2 = 0.135 \cdot 1.135 + e^{6-6} = 0.154 + 1 = \mathbf{1.154}$.</p>
+
+        <div class="llm-pill" style="margin-top:8px;padding:9px 12px;font-size:13px">
+          <div class="tag">✅ Chequeo exacto sobre toda la fila <code>[2, 4, 6]</code></div>
+          $e^{2-6} + e^{4-6} + e^{6-6} = 0.018 + 0.135 + 1.000 = \mathbf{1.154}$! Resultado <b>idéntico al decimal</b>, sin guardar nunca la matriz $T\times T$ en HBM!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8B: FLASHATTENTION (FÓRMULA Y PYTORCH) -->
+  <section class="slide" id="slide-9" data-title="FlashAttention: fórmula y código en SRAM">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07b · La fórmula de <code>FlashAttention</code> (Dao et al. 2022)</div>
+        <h2>Online Softmax en 5 líneas de PyTorch</h2>
+        <p style="font-size:14px">Esa misma corrección $\alpha = e^{m_{\text{old}}-m_{\text{new}}}$ reescala en paralelo tanto el denominador $\ell$ como el acumulador de salida $\mathbf{O}$ (usando $z-m$ del Cap. 17 y $\operatorname{LSE}$ del Cap. 15):</p>
+
+        <div class="formula-stage" style="margin:8px 0;font-size:0.9em">
+          $$m_{\text{new}} = \max(m_{\text{old}}, m_{\text{blk}}), \qquad \ell_{\text{new}} = e^{m_{\text{old}}-m_{\text{new}}}\ell_{\text{old}} + \sum e^{\mathbf{S}_{\text{blk}}-m_{\text{new}}}$$
+        </div>
+
+        <pre style="font-size:12px"><code class="py"><span class="code-line" id="c21-fa1">m_new = torch.maximum(m_old, S_blk.max(-1, keepdim=True).values)</span><span class="code-line" id="c21-fa2">alpha = torch.exp(m_old - m_new)            # reescala pasado!</span><span class="code-line" id="c21-fa3">p_blk = torch.exp(S_blk - m_new)            # bloque actual</span><span class="code-line" id="c21-fa4">l_new = alpha * l_old + p_blk.sum(-1, keepdim=True)</span><span class="code-line" id="c21-fa5">O = (alpha * l_old * O + p_blk @ V_blk) / l_new</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer el bucle</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c21-fa1"><div class="sym">$m_{\text{new}}$</div><div class="desc">Máximo acumulado seguro sin mirar toda la fila de golpe.</div></div>
+          <div class="sym-card" data-lines="c21-fa2"><div class="sym">$e^{m_{\text{old}}-m_{\text{new}}}$</div><div class="desc">Factor de corrección exacto si el nuevo bloque trae un máximo mayor.</div></div>
+          <div class="sym-card" data-lines="c21-fa4"><div class="sym">$\ell_{\text{new}}$</div><div class="desc">Denominador acumulado del Softmax en la misma pasada.</div></div>
+          <div class="sym-card" data-lines="c21-fa5"><div class="sym">$\mathbf{O}$</div><div class="desc">Salida exacta (error &lt; $10^{-6}$), nunca escribe $T\times T$ en HBM!</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.5px">
+          <div class="tag">💡 Exacta, no aproximada</div>
+          <code>FlashAttention</code> calcula <b>exactamente</b> la misma fórmula matemática que <code>softmax(QK^T / sqrt(d_k)) @ V</code>, pero baja la memoria de $O(T^2)$ a $O(T)$ y acelera $2\text{–}4\times$!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: ATENCIÓN COMO KERNEL Y MEMORIA DE HOPFIELD CONTINUA -->
+  <section class="slide" id="slide-10" data-title="Atención como Kernel y Memoria de Hopfield Continua">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Dos lentes teóricos profundos</div>
+        <h2>Atención es un <i>Kernel</i> y una Memoria de Hopfield</h2>
+        <p style="font-size:14px">¿Por qué una fórmula de 1 línea funciona en texto, visión y proteínas? Porque une dos ideas clásicas. <b>1. Lente Kernel (Nadaraya-Watson):</b> fila por fila, Atención es un promedio ponderado con el <b>kernel de similitud</b> $\kappa(\mathbf{q}_i, \mathbf{k}_j) = \exp\!\left(\frac{\mathbf{q}_i \cdot \mathbf{k}_j}{\sqrt{d_k}}\right)$ (en el Cap. 24 cambiar $\kappa$ nos va a dar Atención Lineal!):</p>
+
+        <div class="formula-stage" style="margin:10px 0;font-size:0.94em">
+          $$\mathbf{z}_i \;=\; \frac{\sum_{j=1}^{T} \kappa(\mathbf{q}_i, \mathbf{k}_j)\,\mathbf{v}_j}{\sum_{j=1}^{T} \kappa(\mathbf{q}_i, \mathbf{k}_j)}$$
+        </div>
+
+        <div class="llm-pill" style="font-size:13px">
+          <div class="tag">⚠️ Símbolo sobrecargado $\kappa$</div>
+          En el Cap. 10 $\kappa(\mathbf{A}) = \sigma_{\max}/\sigma_{\min}$ era el <b>número de condición</b> de una matriz; acá $\kappa(\mathbf{q}, \mathbf{k})$ nombra una función <b>kernel</b> (medida de similitud positiva).
+        </div>
+      </div>
+
+      <div data-step="1" class="step-collapse">
+        <div class="card" style="border-color:rgba(124,58,237,0.35)">
+          <h3 style="color:var(--c-b)">🧲 2. Memoria de Hopfield Continua (Ramsauer 2021)</h3>
+          <p style="font-size:14px;color:var(--ink-2)">Las redes de Hopfield clásicas (1982) guardaban recuerdos binarios, pero con un límite brutal: en dimensión $d=64$ solo cabían <b>~9 patrones</b> ($0.14\,d$) antes de mezclarse! Al cambiar esa energía por $\operatorname{LSE}$ continuo (Cap. 15):</p>
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.9em">
+            $$\boldsymbol{\xi}^{\text{new}} \;=\; \mathbf{R}\,\operatorname{softmax}\!\left(\beta\,\mathbf{R}^\top \boldsymbol{\xi}\right)$$
+          </div>
+          <p style="font-size:13.5px;color:var(--muted)">¡Dar un paso hacia el patrón guardado más cercano en $\mathbf{R}$ es <b>idéntico a 1 capa de Atención</b> (con $\mathbf{V}=\mathbf{K}=\mathbf{R}$ y $\beta=1/\sqrt{d_k}$)! Y la capacidad salta de $0.14\,d$ a <b>exponencial $O(e^{\alpha d/2})$</b> recuerdos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: SLIDING WINDOW LOCAL ATTENTION (O(T * W)) -->
+  <section class="slide" id="slide-11" data-title="Atención por Ventana Deslizante: O(T · W)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">09 · Atención local (<code>LocalCausalWindowAttention</code> en <code>red/</code>)</div>
+        <h2>Mirar solo los últimos $W$ tokens: $O(T \cdot W)$</h2>
+        <p style="font-size:14px">Aunque <code>FlashAttention</code> baje la memoria a $O(T)$, el <b>tiempo</b> sigue siendo $O(T^2)$: con $T=100{,}000$ bytes son $10^{10}$ pares! <b>😱 ¡Oh no!</b> En secuencias largas casi todas las pistas sintácticas viven cerca. <b>💡 Existe ESTO:</b> si cada posición $i$ mira solo $[i - W + 1, i]$ (ej. $W = 256$), el trabajo cae a $100{,}000 \times 256 = 2.56\times 10^7$ — <b>390× menos</b>! (Y con $L$ capas el alcance llega a $L \cdot W$).</p>
+
+        <pre style="font-size:12px"><code class="py"># Tiling con .unfold(...) en red/: jamás crea matriz [L, L]!
+# k_pad tiene largo (T + W - 1) al anteponer (W - 1) tokens previos
+k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
+# Máscara causal local [1, 1, W, 2W-1]: (c &gt;= r) &amp; (c &lt;= r + W - 1)
+# + guardia no_key en la diagonal si toda la ventana es PAD (evita NaN!)</code></pre>
+      </div>
+
+      <div>
+        <div data-step="1" class="step-collapse card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">🔄 Ring Cache de tamaño $(W - 1)$</h3>
+          <p style="font-size:14px;color:var(--ink-2)">En inferencia en tiempo real (<i>streaming</i>), ya no necesitás guardar toda la historia en VRAM: basta conservar un buffer circular con las últimas <b>$W - 1 = 255$</b> parejas $(\mathbf{k}, \mathbf{v})$!</p>
+          <p style="font-size:13.5px;color:var(--muted)">Cada bloque nuevo entra al buffer en $O(1)$ de memoria VRAM, sin importar si el usuario escribió 1.000 o 10.000.000 de bytes.</p>
+        </div>
+
+        <div data-step="2" class="step-collapse aha-pill" style="margin-top:12px;font-size:13.5px">
+          <div class="tag">💡 Múltiples cabezas paralelas vía <code>bmm</code> (Cap. 08)</div>
+          Igual que vimos en el Cap. 09, esta atención por ventanas se ejecuta sobre $H$ cabezas en paralelo con <code>torch.bmm</code> — en el Cap. 22 oficializamos cómo proyectarlas y combinarlas!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: PRODUCT-KEY MEMORY (PKM) + HIPÉRBOLA DE DIRICHLET -->
+  <section class="slide" id="slide-12" data-title="Product-Key Memory (PKM) y la Hipérbola de Dirichlet">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">10 · Memoria masiva $O(\sqrt{N})$ (<code>FactorizedPKMBank</code> en <code>red/</code>)</div>
+        <h2><code>PKM</code>: buscar entre $262.144$ claves pagando solo $512$</h2>
+        <p style="font-size:13.5px">Queremos atender a un banco externo con $N = 262.144$ recuerdos. Calcular $262.144$ productos punto por cada token arruina la velocidad! <b>😱 ¡Oh no!</b> Necesitamos hallar el Top-$K$ exacto pagando apenas $\sim\sqrt{N}$ operaciones.</p>
+
+        <div data-step="1" class="step-collapse card" style="padding:9px 13px;margin:7px 0;font-size:13px;background:var(--surface-tint)">
+          <b>💡 Existe ESTO: <code>PKM</code></b> — organizamos las claves en una grilla $512\times 512$ con dos sub-tablas $\mathbf{K}_1, \mathbf{K}_2$ de tamaño $512$ y puntaje $s(i,j) = s_1[i] + s_2[j]$ vía <code>torch.bmm</code>: ¡solo hacés $512 + 512 = \mathbf{1.024}$ productos punto (<b>256× menos</b>)!
+        </div>
+
+        <div data-step="2" class="step-collapse aha-pill" style="margin:7px 0;padding:9px 13px;font-size:12.8px">
+          <div class="tag">💡 Hipérbola de Dirichlet: $(i + 1)(j + 1) \le K$</div>
+          Con los Top-$K$ ordenados de cada eje, el par $(i=3, j=2)$ (4º en eje 1 y 3º en eje 2) ya tiene al menos $4\times 3 = \mathbf{12}$ pares mejores que él: ¡jamás entra al Top-$8$! Por eso el Top-$K$ exacto vive en <b>$(i+1)(j+1)\le K$</b> (para $K=8$: solo <b>20 pares</b> en vez de $64$!). Agregamos con <code>F.embedding_bag(..., mode="sum")</code> + <code>SiLU</code> + pérdida de <b>Welch</b> (Cap. 07/10).
+        </div>
+
+        <div class="knob-rack" style="margin-top:8px">
+          <div class="knob-unit" style="width:100%">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Top-$K$ deseado</span><output id="c21-s11-k-out">8</output></div>
+              <input type="range" class="r-b" id="c21-s11-k" min="2" max="16" step="1" value="8">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">GRILLA TOP-K × TOP-K: PARES DE LA HIPÉRBOLA $(i+1)(j+1) \le K$</div>
+        <canvas id="c21-s11-canvas"></canvas>
+        <div class="stat-row" id="c21-s11-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: SELF-ATTENTION COMPLETO EN PYTORCH -->
+  <section class="slide" id="slide-13" data-title="Self-Attention completo en 12 líneas de PyTorch">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">11 · Código real</div>
+        <h2>Causal Self-Attention en 12 líneas</h2>
+        <p>Sin magia ni cajas negras. Esta clase de PyTorch implementa literalmente el corazón de todo lo que vimos hoy:</p>
+        <div class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Fijate en las 3 matrices lineales</div>
+          <code>Wq</code>, <code>Wk</code> y <code>Wv</code> son las únicas perillas entrenables de esta capa. Todo lo demás es producto punto, dividir por $\sqrt{d_k}$, máscara $-\infty$, softmax y suma ponderada!
+        </div>
+      </div>
+
+      <div>
+        <pre style="font-size:13px"><code class="py">class CausalSelfAttention(nn.Module):
+    def __init__(self, d):
+        super().__init__()
+        self.Wq = nn.Linear(d, d, bias=False)
+        self.Wk = nn.Linear(d, d, bias=False)
+        self.Wv = nn.Linear(d, d, bias=False)
+
+    def forward(self, x):                 # x: (B, T, d)
+        T, d = x.shape[1], x.shape[2]
+        Q, K, V = self.Wq(x), self.Wk(x), self.Wv(x)
+        scores = (Q @ K.transpose(-2, -1)) / (d ** 0.5)
+        mask = torch.triu(torch.ones(T, T, device=x.device), 1).bool()
+        scores = scores.masked_fill(mask, float("-inf"))
+        weights = F.softmax(scores, dim=-1)
+        return weights @ V                # -> (B, T, d)</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-14" data-title="Resumen y puente al Capítulo 22">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">12 · Resumen del Capítulo 21</div>
+        <h2>Ya entendés el motor. Ahora armemos el auto</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Atención por sí sola es poderosa — desde el diccionario difuso y <code>FlashAttention</code> hasta ventanas $O(T\cdot W)$ y <code>PKM</code> $O(\sqrt{N})$ — pero le faltan 4 piezas clave (múltiples cabezas completas, residuales, normalización y posiciones) para convertirse en un <b>Transformer completo</b>.</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Pieza</th><th>Qué hace</th></tr>
+            <tr><td><b>$\mathbf{Q}, \mathbf{K}, \mathbf{V}$ + $\sqrt{d_k}$ + $-\infty$</b></td><td>Diccionario difuso con varianza unitaria (Cap. 16) y bloqueo causal del futuro.</td></tr>
+            <tr><td><b><code>FlashAttention</code></b></td><td>Tiling $(B_r, B_c)$ en SRAM + Online Softmax: resultado exacto con memoria $O(T)$.</td></tr>
+            <tr><td><b>Kernel &amp; Hopfield</b></td><td>Promedio por kernel $\kappa$ equivalente a recuperar patrones con capacidad exponencial.</td></tr>
+            <tr><td><b>Ventana &amp; <code>PKM</code></b></td><td>Atención local $O(T\cdot W)$ (ring cache $W-1$) y bancos $O(\sqrt{N})$ por hipérbola de Dirichlet.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="22-transformer.html">Siguiente: Cap. 22 (El Transformer completo) →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part5-attn.jpg" alt="Arquitectura de atención conectando tokens en el espacio" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch21-deck.js"></script>
+</body>
+</html>
