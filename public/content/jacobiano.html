@@ -1,0 +1,176 @@
+<style>
+  .jac-table { border-collapse: separate; border-spacing: 6px; margin: 10px auto; font-family: var(--mono); font-size: 13.5px; }
+  .jac-table th { font-family: var(--sans); font-size: 12px; color: var(--muted); font-weight: 700; padding: 4px 10px; }
+  .jac-table td { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; font-weight: 700; text-align: center; cursor: pointer; transition: all .18s ease; }
+  .jac-table td:hover, .jac-table td.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; transform: translateY(-2px); }
+</style>
+
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: El Jacobiano (m × n)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo 04 · Parte 1 — Cálculo para aprender</div>
+      <h1>El Jacobiano: muchas entradas y muchas salidas</h1>
+      <p class="lead">Hasta acá siempre tuvimos <b>1 sola salida</b> (el error <code>L</code>). Pero una capa de una red neuronal recibe <code>n</code> números y devuelve <code>m</code> números a la vez. ¿Cómo guardás todas sus derivadas sin volverte loco?</p>
+      <p style="color:var(--muted);font-size:15px">Hoy armamos esa tabla paso a paso y vas a ver por qué es siempre <b><code>m × n</code></b> y nunca <code>n × m</code>.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p1-jacobiano.jpg" alt="Dos perillas de entrada conectadas a través de una tabla 3x2 de medidores de sensibilidad hacia tres salidas" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PRIMERO EL PROBLEMA -->
+<section class="slide" id="slide-2" data-title="Primero el problema: cuando una función tiene 3 salidas">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Antes teníamos 1 salida (<code>L</code>). Ahora tenemos 3 salidas a la vez</h2>
+      <p style="font-size:15px">Imaginá nuestra app de Uber con <b>2 entradas</b> (<code>km</code> y <code>min</code>) y <b>3 salidas</b> al mismo tiempo: el precio del <b>Chofer 0</b> ($y_0$), del <b>Chofer 1</b> ($y_1$) y del <b>Chofer 2</b> ($y_2$).</p>
+      <p style="font-size:15px">Si empujás un poquito <code>km</code>, cambian los 3 precios. Si empujás un poquito <code>min</code>, también cambian los 3 precios. En total hay <b><code>3 × 2 = 6</code> sensibilidades distintas</b>!</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">💡 Lo que necesitamos</div>
+        En vez de 1 lista suelta (como el gradiente $\nabla L$), necesitamos una <b>tabla ordenada</b> donde cada fila sea una salida y cada columna sea una entrada.
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Nuestra función de 2 entradas → 3 salidas:</div>
+      <pre style="font-size:12.6px"><code class="py"># Entradas: x = [km, min]  (n = 2)
+# Salidas:  y = [y0, y1, y2]  (m = 3)
+y0 = 10 * km + 2 * mins   # Chofer 0
+y1 =  8 * km + 3 * mins   # Chofer 1
+y2 = 12 * km + 1 * mins   # Chofer 2</code></pre>
+      <p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Cada salida tiene su propio gradiente de largo 2. Apilar los 3 gradientes uno abajo del otro te da una tabla de <b>3 filas × 2 columnas</b>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: BAUTISMO DEL JACOBIANO -->
+<section class="slide" id="slide-3" data-title="Existe esto: apilar los gradientes en una tabla m × n">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">02 · Existe esto</div>
+      <h2>Una fila por cada salida, una columna por cada entrada</h2>
+      <p style="font-size:15px">Acomodamos las 6 derivadas parciales poniendo <b>cada salida en su propia fila</b> y <b>cada entrada en su propia columna</b>:</p>
+      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:14.5px">
+        $$\mathbf{J} = \begin{bmatrix} \frac{\partial y_0}{\partial \text{km}} & \frac{\partial y_0}{\partial \text{min}} \\[6pt] \frac{\partial y_1}{\partial \text{km}} & \frac{\partial y_1}{\partial \text{min}} \\[6pt] \frac{\partial y_2}{\partial \text{km}} & \frac{\partial y_2}{\partial \text{min}} \end{bmatrix} = \begin{bmatrix} 10 & 2 \\ 8 & 3 \\ 12 & 1 \end{bmatrix}_{(3\times 2)}$$
+      </div>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">📖 Cómo se llama en los papers</div>
+        A esta tabla de primeras derivadas de tamaño <b><code>m × n</code></b> (salidas × entradas) se la llama <b>matriz Jacobiana</b> ($\mathbf{J}$).
+      </div>
+    </div>
+
+    <div class="studio-card" style="text-align:center">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Tocá cualquier celda de $\mathbf{J}$ para leer qué mide exactamente</div>
+      <table class="jac-table" id="jac-s3-table">
+        <thead>
+          <tr><th></th><th>col 0 (∂/∂km)</th><th>col 1 (∂/∂min)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>fila 0 (y₀)</th><td data-r="0" data-c="0" class="active">10</td><td data-r="0" data-c="1">2</td></tr>
+          <tr><th>fila 1 (y₁)</th><td data-r="1" data-c="0">8</td><td data-r="1" data-c="1">3</td></tr>
+          <tr><th>fila 2 (y₂)</th><td data-r="2" data-c="0">12</td><td data-r="2" data-c="1">1</td></tr>
+        </tbody>
+      </table>
+      <div id="jac-s3-msg" class="aha-pill" style="margin-top:10px;text-align:left;font-size:13.8px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: POR QUE m x n Y NO n x m -->
+<section class="slide" id="slide-4" data-title="¿Por qué es m × n y NO n × m?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">03 · La pregunta que se hace todo el mundo</div>
+      <h2>¿Por qué <code>n</code> entradas y <code>m</code> salidas dan <code>m × n</code> y no <code>n × m</code>?</h2>
+      <p style="font-size:15px">Por una razón práctica enorme: queremos multiplicar la tabla $\mathbf{J}$ por un empujoncito en las entradas $\Delta\mathbf{x}$ (largo <code>n = 2</code>) y que nos devuelva cuánto cambió cada salida $\Delta\mathbf{y}$ (largo <code>m = 3</code>)!</p>
+
+      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:16px">
+        $$\underbrace{\mathbf{J}}_{(m \times n)} \;\underbrace{\Delta\mathbf{x}}_{(n,)} \;\approx\; \underbrace{\Delta\mathbf{y}}_{(m,)}$$
+      </div>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">🧩 ¡Encastre perfecto!</div>
+        Con tamaño <code>(3, 2)</code>, <code>(3, 2) @ (2,) → (3,)</code> funciona directo! Si la hubiéramos guardado al revés como <code>(2, 3)</code>, ¡chocaría contra <code>(2,)</code> y explotaría!
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación concreta con un empujoncito <code>dx = [+0.1 km, +0.5 min]</code>:</div>
+      <pre style="font-size:12.5px"><code class="py">import torch
+J  = torch.tensor([[10., 2.],
+                   [ 8., 3.],
+                   [12., 1.]])      # shape (3, 2) = (m, n)
+dx = torch.tensor([0.1, 0.5])       # shape (2,)   = (n,)
+
+dy = J @ dx   # -> [2.0, 2.3, 1.7]  # shape (3,)   = (m,) ✅
+# Chofer 0 subió 2.0, Chofer 1 subió 2.3, Chofer 2 subió 1.7!</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: EL JACOBIANO EN PYTORCH REAL -->
+<section class="slide" id="slide-5" data-title="Calcular el Jacobiano en 1 línea de PyTorch">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">04 · En PyTorch moderno</div>
+      <h2>En código real se calcula con <code>torch.func.jacrev</code></h2>
+      <p style="font-size:15px">Cuando una función no es lineal (por ejemplo, tiene cuadrados o funciones de activación), el Jacobiano cambia según en qué punto $\mathbf{x}$ estés parado — igual que la derivada en 1D.</p>
+      <p style="font-size:15px">PyTorch te lo calcula exacto en 1 línea, y en redes neuronales nunca lo armamos entero en memoria: solo multiplicamos por un vector al vuelo (<i>Vector-Jacobian Product</i>, la base de <code>loss.backward()</code>).</p>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.4px"><code class="py">import torch
+from torch.func import jacrev
+
+def precios(x):
+    km, mins = x[0], x[1]
+    return torch.stack([
+        10*km + 2*mins,
+         8*km + 3*mins,
+        12*km + 1*mins,
+    ])
+
+x = torch.tensor([4.0, 10.0])
+J = jacrev(precios)(x)
+print(J.shape)   # -> torch.Size([3, 2])  (m × n!)</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 6: RESUMEN Y PUENTE AL HESSIANO -->
+<section class="slide dark" id="slide-6" data-title="Resumen y puente al Hessiano">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">05 · Resumen del capítulo</div>
+      <h2>Ya dominás las primeras derivadas en cualquier dimensión</h2>
+      <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo subimos a las <b>segundas derivadas en muchas dimensiones</b>: el <b>Hessiano ($\mathbf{H}$)</b> y por qué los pisos planos en un LLM casi siempre son <b>puntos de silla</b>.</p>
+
+      <div class="card" style="padding:12px 16px;margin-top:12px">
+        <table class="neat" style="font-size:13px">
+          <tr><th>Idea</th><th>Significado claro</th></tr>
+          <tr><td>$\mathbf{J} \in \mathbb{R}^{m \times n}$</td><td>Tabla de primeras derivadas: $m$ filas (salidas) × $n$ cols (entradas).</td></tr>
+          <tr><td>Celda $J_{i,j}$</td><td>Sensibilidad de la salida $i$ al empujar la entrada $j$ ($\partial y_i / \partial x_j$).</td></tr>
+          <tr><td>$\mathbf{J}\,\Delta\mathbf{x} \approx \Delta\mathbf{y}$</td><td>La razón por la que siempre es $m \times n$ y no $n \times m$.</td></tr>
+          <tr><td><code>jacrev(f)(x)</code></td><td>Calcula el Jacobiano exacto en PyTorch.</td></tr>
+        </table>
+      </div>
+
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/hessiano-silla" data-chapter-link="hessiano-silla">Siguiente: El Hessiano y puntos de silla →</a>
+        <a class="btn ghost-dark" href="/c/gradiente" data-chapter-link="gradiente">← Repasar Gradiente 2D</a>
+      </div>
+    </div>
+
+    <div class="art-frame">
+      <img src="/img/ch-p1-jacobiano.jpg" alt="Tabla Jacobiana de sensibilidades" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

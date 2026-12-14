@@ -1,0 +1,81 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Fenómenos modernos (Double Descent y Grokking)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Parte 3 — Redes neuronales</div>
+      <h1>Fenómenos modernos: Double Descent y Grokking</h1>
+      <p class="lead">Los libros viejos decían que si una red tiene demasiados parámetros, inevitablemente memoriza y empeora. <b>Los LLMs gigantes rompieron esa regla</b>.</p>
+      <p style="color:var(--muted);font-size:15px">Hoy vemos por qué los modelos sobreparametrizados generalizan mejor (<b>Double Descent</b>), cómo eligen soluciones simples (<b>Implicit Bias</b>) y el fenómeno mágico del <b>Grokking</b>.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p3-fenomenos.jpg" alt="Curva de Double Descent que sube en el pico de interpolación y cae profundamente en el régimen sobreparametrizado" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: DOUBLE DESCENT -->
+<section class="slide" id="slide-2" data-title="Double Descent: ¿por qué hacer la red MÁS grande reduce el overfitting?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · La sorpresa que cambió la IA</div>
+      <h2>El error baja, sube en el umbral justo… y vuelve a bajar aún más!</h2>
+      <p style="font-size:15px">En el régimen clásico, cuando el número de parámetros iguala justo al número de datos (<b>umbral de interpolación</b>), solo existe <b>una curva retorcida</b> que pasa por todos los puntos → el error en test explota.</p>
+      <p style="font-size:15px">Pero si seguís agregando parámetros (10× o 100× más), de repente existen <b>infinitas soluciones</b> que ajustan los datos… ¡y entre ellas hay soluciones <b>súper suaves y simples</b>! Ese segundo descenso se llama <b>Double Descent</b>.</p>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Las 3 zonas del tamaño de un modelo:</div>
+      <table class="neat" style="font-size:13.2px">
+        <tr><th>Zona</th><th>Qué pasa</th></tr>
+        <tr><td><b>Muy chico</b></td><td>No le alcanza la capacidad (<i>underfitting</i>).</td></tr>
+        <tr><td><b>Justo en el límite</b></td><td>Se retuerce para memorizar todos los puntos (<b>pico de error!</b>).</td></tr>
+        <tr><td><b>Gigante (LLMs)</b></td><td>Sobran soluciones → el optimizador elige la más suave (<b>mejor generalización!</b>).</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: IMPLICIT BIAS Y GROKKING -->
+<section class="slide" id="slide-3" data-title="Implicit Bias y Grokking: cuando la red hace clic miles de pasos después">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">02 · Dos descubrimientos fascinantes</div>
+      <h2>El optimizador prefiere pesos chicos (Implicit Bias) y a veces hace "clic" tarde (Grokking)</h2>
+      <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+        <li><b>Implicit Bias:</b> entre millones de soluciones que dan <code>train_loss = 0</code>, SGD y AdamW + Weight Decay prefieren automáticamente las que tienen <b>pesos más chicos y simples</b> (Navaja de Occam automática).</li>
+        <li><b>Grokking:</b> en tareas algorítmicas (como aritmética modular), una red puede memorizar el 100% del train en el paso 1.000 (con 0% en validación) y, si seguís entrenando con <b>Weight Decay</b>, en el paso 50.000 de golpe <b>hace clic</b> y salta al 100% en validación!</li>
+      </ul>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Por qué ocurre el Grokking:</div>
+      <div class="aha-pill">
+        <div class="tag">🧠 Memorizar cuesta más peso que entender</div>
+        Memorizar una tabla gigante requiere pesos grandes. El <b>Weight Decay</b> castiga constantemente esos pesos grandes hasta que a la red le sale más barato descubrir el circuito real generalizable!
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: CIERRE DE PARTE 3 + PDF RESUMEN -->
+<section class="slide dark" id="slide-4" data-title="¡Parte 3 completada! PDF Resumen y salto a Probabilidad">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">03 · Fin de la Parte 3 — Redes neuronales</div>
+      <h2>¡Dominaste Redes Neuronales! Siguiente: Probabilidad e Información</h2>
+      <p style="color:#cbd5e1;font-size:15.5px">Un LLM no escupe una sola respuesta segura: produce <b>probabilidades sobre todo el vocabulario</b>. En la <b>Parte 4</b> aprendemos exponenciales, logaritmos, Softmax y Entropía sin miedo.</p>
+
+      <div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
+        <a class="btn primary" href="/c/exp-log" data-chapter-link="exp-log">Siguiente: Parte 4 · Exponenciales y logaritmos →</a>
+        <a class="btn ghost-dark" href="/pdfs/parte-03-redes.pdf" target="_blank">📄 Descargar PDF Resumen Parte 3</a>
+        <a class="btn ghost-dark" href="/c/generalizar" data-chapter-link="generalizar">← Repasar Generalización</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p3-fenomenos.jpg" alt="Double Descent y Grokking" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

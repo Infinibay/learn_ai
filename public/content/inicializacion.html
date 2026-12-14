@@ -1,0 +1,111 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Inicialización de pesos (Xavier y He)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Parte 3 — Redes neuronales</div>
+      <h1>Inicialización de pesos: Xavier y He</h1>
+      <p class="lead">Antes de dar el primer paso de entrenamiento, tenés que elegir con qué números arrancan los millones de perillas de tu red. <b>Elegirlos mal hace que la señal explote o muera antes del paso 1</b>.</p>
+      <p style="color:var(--muted);font-size:15px">Hoy vemos por qué nunca se arranca en cero y cómo calibrar la escala exacta para que la señal viaje viva 100 capas.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p3-init.jpg" alt="Tres señales atravesando seis capas: una explota, una muere y la del medio se mantiene equilibrada" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: POR QUE NO ARRANCAR TODO EN CERO -->
+<section class="slide" id="slide-2" data-title="Primero el problema: ¿por qué NO inicializar todo en 0?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Si todas las neuronas arrancan en <code>0</code>, todas aprenden exactamente lo mismo</h2>
+      <p style="font-size:15px">Imaginá 100 neuronas en una capa, todas inicializadas con los mismos pesos <code>0.0</code>. Todas reciben la misma entrada, producen la misma salida <code>0</code>, reciben exactamente el mismo gradiente y se actualizan idénticas para siempre.</p>
+
+      <div data-step="1" class="aha-pill" style="background:#fff1f2;border-color:#fda4af">
+        <div class="tag" style="color:#be123c">👯 Problema de la simetría</div>
+        Tus 100 neuronas se comportan como <b>1 sola neurona clonada 100 veces</b>! Para que cada una se especialice en un rasgo distinto, necesitamos arrancar con <b>números aleatorios pequeños</b> (romper la simetría).
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.5px"><code class="py">import torch, torch.nn as nn
+
+# ❌ Todo en cero: todas las filas quedan clones eternos
+W_cero = torch.zeros(64, 64)
+
+# ⚠️ Ruido demasiado grande (std=1.0) en 10 capas:
+# ¡Cada capa multiplica la varianza por 64 -> explota en NaN!</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: EL PROBLEMA DE LA ESCALA EN 10 CAPAS -->
+<section class="slide" id="slide-3" data-title="¿Qué tan grande debe ser el ruido inicial?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">02 · El truco de la varianza constante</div>
+      <h2>Si cada capa suma <code>d_in</code> términos, la señal se infla sola por $\sqrt{d_{\text{in}}}$</h2>
+      <p style="font-size:15px">Cada neurona suma <code>d_in</code> multiplicaciones: $y = w_1 x_1 + \dots + w_{d_{\text{in}}} x_{d_{\text{in}}}$. Si $d_{\text{in}} = 1024$ y los pesos tienen desviación `1.0`, la salida sale <b>32 veces más grande</b> ($\sqrt{1024} = 32$) en una sola capa!</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">💡 Existe ESTO: Xavier (Glorot) y He (Kaiming)</div>
+        Dividimos el ruido por $\sqrt{d_{\text{in}}}$ para cancelar exacto ese crecimiento! Y si usamos <b>ReLU</b> (que apaga a cero la mitad de los números), multiplicamos por $\sqrt{2}$ para compensar la mitad que se apagó:
+        $$\text{Xavier: } \sigma = \frac{1}{\sqrt{d_{\text{in}}}} \qquad \text{He (ReLU): } \sigma = \sqrt{\frac{2}{d_{\text{in}}}}$$
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación en PyTorch (10 capas seguidas):</div>
+      <pre style="font-size:12.4px"><code class="py">import torch, torch.nn as nn
+
+x = torch.randn(1, 512)
+for _ in range(10):
+    capa = nn.Linear(512, 512, bias=False)
+    nn.init.kaiming_normal_(capa.weight, nonlinearity="relu")
+    x = torch.relu(capa(x))
+
+print("Desviación tras 10 capas:", x.std().item())  # -> ~1.0 ✅</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: INICIALIZACION EN TRANSFORMERS MODERNOS -->
+<section class="slide" id="slide-4" data-title="¿Cómo se inicializa un LLM moderno (GPT / Llama / red)?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">03 · Receta de producción</div>
+      <h2>En LLMs profundos, además achicamos la proyección de salida por $\frac{1}{\sqrt{2L}}$</h2>
+      <p style="font-size:15px">En un Transformer de $L$ capas con conexiones residuales (`x = x + bloque(x)`), cada bloque le suma un poco más de varianza al canal principal.</p>
+      <p style="font-size:15px">Por eso GPT-2, Llama y nuestra propia red en `red/` escalan las matrices de salida de cada bloque por $\frac{1}{\sqrt{2L}}$ (o usan inicialización ortogonal) para que la varianza tras 80 capas siga exactamente en `1.0`.</p>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.4px"><code class="py"># Receta típica de LLM (L = número de capas):
+std_base = 0.02
+std_out  = std_base / math.sqrt(2 * L)
+nn.init.normal_(bloque.out_proj.weight, std=std_out)</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: RESUMEN Y PUENTE A OPTIMIZADORES -->
+<section class="slide dark" id="slide-5" data-title="Resumen y puente a Optimizadores">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">04 · Resumen del capítulo</div>
+      <h2>Tu red ya arranca con la señal viva. Ahora: ¿cómo movemos los pesos?</h2>
+      <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo comparamos los optimizadores paso a paso: de <b>SGD</b> a <b>Momentum</b>, <b>RMSProp</b>, <b>AdamW</b> y <b>Muon</b>.</p>
+
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/entrenar-bien" data-chapter-link="entrenar-bien">Siguiente: Optimizadores (SGD → AdamW → Muon) →</a>
+        <a class="btn ghost-dark" href="/c/mlp" data-chapter-link="mlp">← Repasar MLP</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p3-init.jpg" alt="Señal calibrada a través de las capas" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

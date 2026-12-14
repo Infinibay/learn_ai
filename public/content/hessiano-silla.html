@@ -1,0 +1,162 @@
+<style>
+  .hes-table { border-collapse: separate; border-spacing: 6px; margin: 10px auto; font-family: var(--mono); font-size: 13.5px; }
+  .hes-table th { font-family: var(--sans); font-size: 12px; color: var(--muted); font-weight: 700; padding: 4px 8px; }
+  .hes-table td { padding: 8px 12px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; font-weight: 700; text-align: center; }
+  .hes-table td.diag { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+</style>
+
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: El Hessiano y los puntos de silla">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo 05 · Parte 1 — Cálculo para aprender</div>
+      <h1>El Hessiano y los puntos de silla</h1>
+      <p class="lead">Llegaste a un lugar donde el piso está totalmente plano ($\nabla L = 0$). ¿Llegaste al fondo del valle… o estás parado sobre una <b>silla de montar</b> donde un paso al costado te tira barranca abajo?</p>
+      <p style="color:var(--muted);font-size:15px">Hoy aprendemos a leer la tabla de curvaturas (<b>Hessiano</b>) en 2×2 y 3×3, y por qué en un LLM casi todos los pisos planos son sillas de montar.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p1-hessiano.jpg" alt="Superficie 3D en forma de silla de montar con una bolita en el centro" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PRIMERO EL PROBLEMA -->
+<section class="slide" id="slide-2" data-title="Primero el problema: el piso está plano, ¿pero es un mínimo?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>El gradiente dio <code>[0, 0]</code>… ¡pero eso NO garantiza que ganaste!</h2>
+      <p style="font-size:15px">En 1D (Cap. <span class="auto-cap-num" data-cap-slug="gradiente-1d">03</span>) vimos que la <b>segunda derivada $L''$</b> te dice si estás en un pozo en U ($L'' &gt; 0$) o en una cima ($L'' &lt; 0$).</p>
+      <p style="font-size:15px">En 2D (con 2 perillas <code>w</code> y <code>b</code>) aparece una tercera posibilidad rarísima: que la superficie se curve <b>hacia arriba en una dirección</b> y <b>hacia abajo en la otra</b>, como una papa frita Pringle o una <b>silla de montar</b>!</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">💡 Lo que necesitamos</div>
+        Una tabla con <b>todas las segundas derivadas</b> (curvaturas) de nuestras perillas para saber la forma exacta del terreno.
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Los 3 tipos de piso plano ($\nabla L = 0$):</div>
+      <table class="neat" style="font-size:13.2px">
+        <tr><th>Terreno</th><th>Curvaturas</th><th>¿Qué pasa?</th></tr>
+        <tr><td><b>Pozo en U (Mínimo)</b></td><td>Todas positivas ($&gt; 0$)</td><td>✅ Cualquier paso sube → ¡fondo real!</td></tr>
+        <tr><td><b>Cima (Máximo)</b></td><td>Todas negativas ($&lt; 0$)</td><td>⬆️ Cualquier paso baja</td></tr>
+        <tr><td><b>Silla de montar</b></td><td>Unas $+$ y otras $-$</td><td>🎢 Hay escape cuesta abajo!</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: COMO SE ARMA Y SE LEE LA TABLA H EN 2x2 Y 3x3 -->
+<section class="slide" id="slide-3" data-title="Cómo se arma y se lee la tabla de curvaturas (2×2 y 3×3)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">02 · Existe esto: el Hessiano (H)</div>
+      <h2>Si tenés <code>n</code> perillas, el Hessiano es una tabla cuadrada <code>n × n</code></h2>
+      <p style="font-size:14.8px">Se lee súper simple: <b>fila = perilla que ya derivaste, columna = contra qué perilla volvés a derivar</b>.</p>
+      <ul style="font-size:14.4px;line-height:1.75;margin:8px 0 12px 18px">
+        <li><b>En la diagonal (amarillo):</b> la curvatura propia de cada perilla sola ($w$ contra $w$, $b$ contra $b$, $c$ contra $c$).</li>
+        <li><b>Afuera de la diagonal:</b> si mover una perilla cambia la pendiente de otra (curvatura cruzada; la tabla siempre es simétrica!).</li>
+      </ul>
+
+      <div class="btn-row" id="hes-s3-btns" style="gap:6px;margin-top:8px">
+        <button class="btn primary" data-dim="2">2 perillas (w, b) → 2×2</button>
+        <button class="btn" data-dim="3">3 perillas (w, b, c) → 3×3</button>
+      </div>
+    </div>
+
+    <div class="studio-card" style="text-align:center">
+      <div id="hes-s3-title" style="font-size:12.8px;font-weight:700;color:var(--muted);margin-bottom:6px"></div>
+      <div id="hes-s3-box"></div>
+      <p style="font-size:12.8px;color:var(--muted);margin:8px 0 0">Amarillo = curvatura propia de cada perilla · Blanco = interacción cruzada entre dos perillas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: POR QUE LA DIAGONAL ES TAN IMPORTANTE -->
+<section class="slide" id="slide-4" data-title="¿Por qué la diagonal de H es tan importante?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">03 · El límite del learning rate en muchas perillas</div>
+      <h2>La perilla más empinada manda el techo del <code>lr</code></h2>
+      <p style="font-size:15px">Imaginá un Uber con 2 perillas donde la diagonal del Hessiano es <code>[20, 2]</code>: la dirección de <code>w</code> es una pared empinadísima (curvatura <code>20</code>) y la de <code>b</code> es un valle suave (curvatura <code>2</code>).</p>
+      <p style="font-size:15px">Para no explotar en <code>w</code>, necesitás $\eta &lt; \frac{2}{20} = \mathbf{0.10}$. Si usás $\eta = 0.5$ (que estaría bien para <code>b</code>), ¡<code>w</code> explota en 3 pasos!</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">🎯 Por eso AdamW mira cada perilla por separado</div>
+        Con un solo <code>lr</code> global tenés que frenar <i>todas</i> las perillas por culpa de la más empinada. Los optimizadores modernos (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>) estiman la curvatura de cada perilla para darle su propio paso.
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.5px"><code class="py"># Diagonal de H = [20, 2]
+# Techo seguro para w: lr < 2 / 20 = 0.10
+# Techo seguro para b: lr < 2 /  2 = 1.00
+# -> Si usás 1 solo lr para ambas, tenés que elegir
+#    el techo MÁS CHICO (0.10) para que ninguna explote!</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: POR QUE EN UN LLM CASI TODO SON PUNTOS DE SILLA -->
+<section class="slide" id="slide-5" data-title="¿Por qué en un LLM casi todos los pisos planos son sillas de montar?">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">04 · Intuición de alta dimensión</div>
+      <h2>Para quedar atrapado, <b>todas</b> las direcciones tienen que curvarse hacia arriba</h2>
+      <p style="font-size:15px">Pensalo como tirar una moneda por cada perilla (cara = se curva hacia arriba, cruz = se curva hacia abajo):</p>
+      <ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+        <li>Con <b>1 perilla</b>: 50% de chances de que sea un mínimo real.</li>
+        <li>Con <b>10 perillas</b>: $(1/2)^{10} \approx \mathbf{0.1\%}$ de chances de que las 10 curven hacia arriba.</li>
+        <li>Con <b>1.000.000 de perillas</b>: prácticamente <b>0%</b> — ¡casi siempre hay alguna dirección que baja para escapar!</li>
+      </ul>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">🎉 La gran buena noticia del Deep Learning</div>
+        Durante décadas se temió que las redes quedaran atrapadas en mínimos locales malos. Hoy sabemos que en millones de dimensiones casi siempre hay un túnel cuesta abajo (silla de montar).
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">¿Por qué NUNCA guardamos el Hessiano entero de un LLM?</div>
+      <pre style="font-size:12.4px"><code class="py"># Un LLM chiquito tiene n = 1.000.000.000 parámetros (1B).
+# Su tabla Hessiana H sería (10^9 × 10^9) = 10^18 números!
+# En float32 eso pesa 4.000.000.000 GB (4 EXABYTES de RAM).
+# -> ¡Imposible! Por eso usamos solo aproximaciones diagonales
+#    (como AdamW) o productos Hessiano-vector (HVP).</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 6: RESUMEN Y PUENTE A REGLA DE LA CADENA -->
+<section class="slide dark" id="slide-6" data-title="Resumen y puente a la Regla de la Cadena">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">05 · Resumen del capítulo</div>
+      <h2>Ya sabés leer curvaturas. Ahora: ¿cómo calcula PyTorch 1 millón de derivadas en 1 milisegundo?</h2>
+      <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo descubrimos el motor que hace posible todo el Deep Learning: <b>la Regla de la Cadena</b> (con nuestra famosa cadena de monedas).</p>
+
+      <div class="card" style="padding:12px 16px;margin-top:12px">
+        <table class="neat" style="font-size:13px">
+          <tr><th>Idea</th><th>Significado claro</th></tr>
+          <tr><td>Hessiano $\mathbf{H}$ ($n \times n$)</td><td>Tabla simétrica de todas las segundas derivadas (curvaturas).</td></tr>
+          <tr><td>Diagonal de $\mathbf{H}$</td><td>Curvatura propia de cada perilla; la mayor limita el <code>lr</code>.</td></tr>
+          <tr><td>Punto de silla</td><td>Algunas direcciones suben y otras bajan → hay escape cuesta abajo.</td></tr>
+          <tr><td>Costo $O(n^2)$</td><td>No entra en RAM para LLMs → se usan aproximaciones diagonales.</td></tr>
+        </table>
+      </div>
+
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/cadena-autograd" data-chapter-link="cadena-autograd">Siguiente: La Regla de la Cadena →</a>
+        <a class="btn ghost-dark" href="/c/jacobiano" data-chapter-link="jacobiano">← Repasar Jacobiano</a>
+      </div>
+    </div>
+
+    <div class="art-frame">
+      <img src="/img/ch-p1-hessiano.jpg" alt="Superficie silla de montar del Hessiano" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
