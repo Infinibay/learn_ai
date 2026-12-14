@@ -14,6 +14,7 @@ window.CURRICULUM = [
   {
     part: "Parte 1 — Cálculo para aprender",
     blurb: "Solo el cálculo que una red usa: cómo saber hacia dónde mover cada perilla.",
+    pdf: "pdfs/parte-01-calculo.pdf",
     chapters: [
       { id: "02", title: "La derivada: hacia dónde es cuesta abajo", subtitle: "Pendiente, cambio pequeño, derivada como 'sensibilidad'. Derivadas numéricas en código.", file: "chapters/02-derivada.html", sources: "[MML] caps. 11–12 · [D] cap. 2" },
       { id: "03", title: "Descenso de gradiente en 1D", subtitle: "Bajar la montaña paso a paso. Learning rate, convergencia, divergencia.", file: "chapters/03-gradiente-1d.html", sources: "[MML] cap. 13 · [D] cap. 4" },
@@ -24,6 +25,7 @@ window.CURRICULUM = [
   {
     part: "Parte 2 — Álgebra lineal: el idioma de los datos",
     blurb: "Vectores y matrices: cómo una red procesa miles de números a la vez.",
+    pdf: "pdfs/parte-02-algebra.pdf",
     chapters: [
       { id: "06", title: "Vectores: listas de números con geometría", subtitle: "Flechas, suma, escala, longitud (norma). Embeddings como puntos en un espacio.", file: "chapters/06-vectores.html", sources: "[MML] caps. 1–2 · [D] cap. 1 · [K] cap. 1" },
       { id: "07", title: "Producto punto y similitud", subtitle: "La operación más importante de la IA. Similitud coseno, cota de Welch y direccionamiento de memoria. Por qué 'rey − hombre + mujer ≈ reina'.", file: "chapters/07-producto-punto.html", sources: "[MML] cap. 2 · [K] cap. 1" },
@@ -35,6 +37,7 @@ window.CURRICULUM = [
   {
     part: "Parte 3 — Redes neuronales",
     blurb: "Juntamos cálculo + álgebra lineal y construimos una red desde cero.",
+    pdf: "pdfs/parte-03-redes.pdf",
     chapters: [
       { id: "11", title: "La neurona y por qué hace falta la no-linealidad", subtitle: "Perceptrón, Hadamard, ReLU, LeakyReLU, Sigmoid, GELU, SwiGLU, ReLU². Por qué apilar capas lineales no sirve de nada.", file: "chapters/11-neurona.html", sources: "[D] cap. 7 · [K] cap. 2" },
       { id: "12", title: "Una red completa: forward y backprop", subtitle: "MLP en NumPy (22 líneas) y PyTorch (nn.Module). Aproximación universal y FFN como memoria clave-valor.", file: "chapters/12-mlp.html", sources: "[D] cap. 7 · [K] caps. 2–3" },
@@ -45,6 +48,7 @@ window.CURRICULUM = [
   {
     part: "Parte 4 — Probabilidad e información",
     blurb: "Un LLM no da respuestas: da probabilidades. Acá aprendemos a leerlas.",
+    pdf: "pdfs/parte-04-probabilidad.pdf",
     chapters: [
       { id: "15", title: "Exponenciales y logaritmos sin miedo", subtitle: "Qué hacen, por qué aparecen en todos lados, LogSumExp, nats vs. bits, fase modular % 2π y escala 1/√K.", file: "chapters/15-exp-log.html", sources: "[MML] cap. 12 · [D] cap. 2" },
       { id: "16", title: "Probabilidad para programadores", subtitle: "Distribuciones, probabilidad condicional, esperanza, varianza, Bayes, incertidumbre, PonderNet y reponderación N^α.", file: "chapters/16-probabilidad.html", sources: "[MML] caps. 18–20 · [D] cap. 3" },
@@ -55,6 +59,7 @@ window.CURRICULUM = [
   {
     part: "Parte 5 — Modelos de lenguaje",
     blurb: "Todo lo anterior aplicado a texto, hasta llegar al Transformer moderno.",
+    pdf: "pdfs/parte-05-llms.pdf",
     chapters: [
       { id: "19", title: "Texto como números: bytes, tokens y embeddings", subtitle: "Tokenizadores, BPE, fertilidad φ, segmentación DFA Pure-Byte, modelos a nivel byte y tablas de embeddings.", file: "chapters/19-tokens-embeddings.html", sources: "[K] caps. 1, 8" },
       { id: "20", title: "Predecir el siguiente token", subtitle: "Modelos autorregresivos, de n-gramas a RNNs/LSTM/GRU, Vanishing Gradient y MTP.", file: "chapters/20-autorregresivo.html", sources: "[K] cap. 7" },
@@ -68,6 +73,7 @@ window.CURRICULUM = [
   {
     part: "Parte 6 — Pensar como investigador",
     blurb: "Leer papers, diagnosticar entrenamientos y aplicar todo a nuestra red.",
+    pdf: "pdfs/parte-06-investigador.pdf",
     chapters: [
       { id: "26", title: "Leer un paper de ML", subtitle: "Método de 3 pasadas, Step Ladder, símbolos sobrecargados, ecuaciones de red/, smoke tests con torch.randn y ablations.", file: "chapters/26-leer-papers.html", sources: "[K] Notación" },
       { id: "27", title: "Diagnosticar un entrenamiento", subtitle: "Curvas de loss, grad_norm, NaNs reales, WSD cooldown, PKM/MoE, RLVR y ablaciones causales MEM-ON/OFF/WRONG-BANK.", file: "chapters/27-diagnosticar.html", sources: "[K] caps. 3–4, 16" },

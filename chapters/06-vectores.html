@@ -304,51 +304,11 @@ rms = torch.sqrt(torch.mean(x ** 2))  # -> 1.0 siempre!</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 9: ALTA DIMENSIÓN, SUPERPOSICIÓN Y JOHNSON-LINDENSTRAUSS -->
-  <section class="slide" id="slide-9" data-title="¿Cómo entran 50.000 conceptos en 4.096 ejes?">
+  <!-- SLIDE 9: EMBEDDINGS (PRIMERO: CADA PALABRA ES UN VECTOR) -->
+  <section class="slide" id="slide-9" data-title="¿Cómo lee palabras una red que solo entiende números?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · La paradoja de la alta dimensión</div>
-        <h2>¿Cómo entran 50.000 conceptos en 4.096 ejes?</h2>
-        <p style="font-size:14.2px">En 2D solo caben <b>2</b> flechas perpendiculares sin pisarse (<code>[1,0]</code> y <code>[0,1]</code>): si agregás una tercera, se mezcla con las otras. <b>😱 ¡Oh no!</b> Un LLM sabe más de 50.000 conceptos, pero su vector solo tiene 4.096 ejes. ¿Cómo no se pisan todos?</p>
-
-        <div data-step="1" class="step-collapse aha-pill" style="padding:11px 14px;font-size:13.8px">
-          <div class="tag">💡 Subí la dimensión $d$ a la derecha (<code>2 → 32 → 512</code>)</div>
-          ¡En alta dimensión pasa algo contraintuitivo! Dos flechas elegidas al azar caen <b>casi siempre cerca de $90^\circ$</b> (solapamiento típico $\approx 1/\sqrt{d}$: en $d=512$ es apenas <code>0.044</code>).
-        </div>
-
-        <div data-step="2" class="step-collapse card" style="padding:10px 14px;font-size:13.3px;line-height:1.45;margin-top:8px">
-          <div><b>1. En papers, esto se llama Superposición ($N \gg d$):</b> Podés empaquetar <b>muchos más conceptos ($N$) que ejes ($d$)</b> con mínima interferencia (ej. 256 claves en $d=32$, Cap. 28; miles de ideas en 4096 dims, Cap. 25).</div>
-          <div style="margin-top:5px"><b>2. Y su corolario, el Lema de Johnson-Lindenstrauss (JL):</b> Comprimir $N$ vectores al azar a solo $k = O(\varepsilon^{-2}\log N)$ dims preserva casi todas las distancias dentro de un margen $(1 \pm \varepsilon)$.</div>
-        </div>
-      </div>
-
-      <div class="studio-card">
-        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Distribución del solapamiento entre 240 pares de vectores unitarios al azar en $\mathbb{R}^d$</div>
-        <canvas id="c6-s7-jl-canvas"></canvas>
-        <div class="btn-row" id="c6-s7-jl-btns" style="margin-top:8px;gap:6px">
-          <button class="btn" data-dim="2">d = 2 (plano)</button>
-          <button class="btn primary" data-dim="32">d = 32 (sub-clave de memoria)</button>
-          <button class="btn" data-dim="512">d = 512 (LLM chico)</button>
-        </div>
-        <div class="knob-rack" style="margin-top:8px">
-          <div class="knob-unit">
-            <div class="knob-slider-col">
-              <div class="knob-head"><span class="c-x">Dimensión $d$</span><output id="c6-s7-d-out">32</output></div>
-              <input type="range" id="c6-s7-d" min="2" max="512" step="1" value="32" style="accent-color:var(--c-x)">
-            </div>
-          </div>
-        </div>
-        <div class="stat-row" id="c6-s7-jl-stats"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SLIDE 10: EMBEDDINGS -->
-  <section class="slide" id="slide-10" data-title="¿Cómo lee palabras una red que solo entiende números?">
-    <div class="slide-inner split">
-      <div>
-        <div class="eyebrow">09 · El puente hacia los LLMs</div>
+        <div class="eyebrow">08 · El puente hacia los LLMs</div>
         <h2>¿Cómo lee la palabra "gato" una red que solo entiende números?</h2>
         <p>Una red neuronal no sabe qué es un <code>"gato"</code>. Antes de hacer cualquier cuenta, busca cada palabra en una tabla gigante y la reemplaza por un vector en $\mathbb{R}^{768}$ (o $\mathbb{R}^{4096}$ en modelos grandes). En los papers, a ese vector de una palabra se lo llama <b>embedding</b>.</p>
         <p>Durante el entrenamiento, el modelo aprende a acomodar esos puntos para que <b>palabras con significado parecido queden cerca en el espacio</b>.</p>
@@ -363,6 +323,41 @@ rms = torch.sqrt(torch.mean(x ** 2))  # -> 1.0 siempre!</code></pre>
         <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Hacé clic en una palabra para medir distancias en el mapa</div>
         <canvas id="c6-s8-canvas" style="cursor:pointer"></canvas>
         <div class="stat-row" id="c6-s8-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: ALTA DIMENSIÓN (SUPERPOSICIÓN — SUAVE E INTUITIVO) -->
+  <section class="slide" id="slide-10" data-title="¿Cómo entran 50.000 palabras en 4.096 ejes?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Un dato loco de muchas dimensiones</div>
+        <h2>¿Cómo entran 50.000 palabras en solo 4.096 ejes sin pisarse?</h2>
+        <p style="font-size:14.2px">En una hoja plana (2D) solo caben <b>2</b> flechas a $90^\circ$ sin mezclarse (Este y Norte). Si querés meter 50.000 palabras en 4.096 ejes, <b>😱 ¡oh no!</b>, parece que deberían chocarse todas.</p>
+        <p style="font-size:14.2px"><b>💡 Probá el experimento a la derecha:</b> tiramos <b>240 pares de flechas al azar</b>. Si dos flechas caen a $90^\circ$ (no se pisan) suman a las <b>barras verdes del centro</b>; si apuntan parecido o al revés, caen a los costados naranjas.</p>
+        <div class="aha-pill" style="padding:10px 14px;font-size:13.6px;margin-top:8px">
+          <div class="tag">🤯 Tocá <code>d = 2</code> → <code>d = 32</code> → <code>d = 512</code></div>
+          En <code>d = 2</code> caen por todos lados. Pero en <code>d = 512</code> hay tanto espacio que <b>casi cualquier par al azar cae cerca de $90^\circ$</b> (sin pisarse). Por eso un LLM puede guardar <b>muchas más ideas que ejes</b> — en papers esto se llama <b>superposición</b> (y en compresión de vectores, <i>Johnson-Lindenstrauss</i>).
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Ángulo entre 240 pares de flechas al azar en $\mathbb{R}^d$ (verde = casi $90^\circ$, no se pisan)</div>
+        <canvas id="c6-s7-jl-canvas"></canvas>
+        <div class="btn-row" id="c6-s7-jl-btns" style="margin-top:8px;gap:6px">
+          <button class="btn" data-dim="2">d = 2 (hoja plana)</button>
+          <button class="btn primary" data-dim="32">d = 32 (clave chica)</button>
+          <button class="btn" data-dim="512">d = 512 (LLM chico)</button>
+        </div>
+        <div class="knob-rack" style="margin-top:8px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Dimensión $d$</span><output id="c6-s7-d-out">32</output></div>
+              <input type="range" id="c6-s7-d" min="2" max="512" step="1" value="32" style="accent-color:var(--c-x)">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c6-s7-jl-stats"></div>
       </div>
     </div>
   </section>

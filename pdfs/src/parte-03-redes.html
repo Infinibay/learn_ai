@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>AIMaths — Resumen Visual Parte 3: Redes Neuronales (Caps. 11–14)</title>
+  <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="sheet.css">
+</head>
+<body>
+
+<!-- ===================== PÁGINA 1: CAPS. 11–12 ===================== -->
+<section class="sheet" id="page-1">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 3 · Neuronas, Activaciones y MLP</h1>
+        <div class="sub">Del doblez vivo a la red entera: por qué la no-linealidad desbloquea curvas, XOR y memoria clave–valor.</div>
+      </div>
+      <div class="badge">CAPS. 11–12 · PÁG. 1/2</div>
+    </header>
+  </div>
+
+  <!-- CAP 11A: LA NEURONA Y EL COLAPSO LINEAL -->
+  <div class="card accent-left">
+    <div class="sec-tag">Cap. 11 · La neurona y por qué hace falta no-linealidad</div>
+    <h2>Sin activación $\phi$, 100 capas lineales colapsan a 1 sola</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 740 82" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#52525b"/>
+          </marker>
+          <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#e11d48"/>
+          </marker>
+          <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#0d9488"/>
+          </marker>
+        </defs>
+        <!-- Left panel: Linear collapse -->
+        <rect x="4" y="4" width="356" height="74" rx="7" fill="#fff1f2" stroke="#fecdd3" stroke-width="1.2"/>
+        <text x="182" y="18" text-anchor="middle" font-size="8.6" font-weight="800" fill="#be123c">❌ SIN ACTIVACIÓN: W₁₀₀(…W₂(W₁x)) = W_única · x</text>
+
+        <rect x="14" y="26" width="32" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa"/>
+        <text x="30" y="41" text-anchor="middle" font-size="9" font-family="monospace" font-weight="700" fill="#18181b">x</text>
+        <line x1="46" y1="38" x2="64" y2="38" stroke="#e11d48" stroke-width="1.4" marker-end="url(#arrRose)"/>
+
+        <rect x="66" y="26" width="44" height="24" rx="5" fill="#ffe4e6" stroke="#e11d48"/>
+        <text x="88" y="41" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="700" fill="#9f1239">×W₁</text>
+        <line x1="110" y1="38" x2="128" y2="38" stroke="#e11d48" stroke-width="1.4" marker-end="url(#arrRose)"/>
+
+        <rect x="130" y="26" width="44" height="24" rx="5" fill="#ffe4e6" stroke="#e11d48"/>
+        <text x="152" y="41" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="700" fill="#9f1239">×W₂</text>
+        <text x="188" y="41" text-anchor="middle" font-size="10" font-weight="800" fill="#be123c">…</text>
+
+        <rect x="202" y="26" width="48" height="24" rx="5" fill="#ffe4e6" stroke="#e11d48"/>
+        <text x="226" y="41" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="700" fill="#9f1239">×W₁₀₀</text>
+        <line x1="250" y1="38" x2="268" y2="38" stroke="#e11d48" stroke-width="1.4" marker-end="url(#arrRose)"/>
+
+        <rect x="270" y="26" width="80" height="24" rx="5" fill="#be123c"/>
+        <text x="310" y="41" text-anchor="middle" font-size="8.4" font-weight="800" fill="#ffffff">= 1 sola recta</text>
+        <text x="182" y="67" text-anchor="middle" font-size="7.9" fill="#881337">Multiplicar matrices siempre da otra matriz: ¡imposible doblar el espacio o resolver XOR!</text>
+
+        <!-- Right panel: With non-linearity -->
+        <rect x="374" y="4" width="362" height="74" rx="7" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2"/>
+        <text x="555" y="18" text-anchor="middle" font-size="8.6" font-weight="800" fill="#0f766e">✓ CON ACTIVACIÓN φ: cada capa agrega dobleces vivos</text>
+
+        <rect x="384" y="26" width="30" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa"/>
+        <text x="399" y="41" text-anchor="middle" font-size="9" font-family="monospace" font-weight="700" fill="#18181b">x</text>
+        <line x1="414" y1="38" x2="430" y2="38" stroke="#0d9488" stroke-width="1.4" marker-end="url(#arrTeal)"/>
+
+        <rect x="432" y="26" width="66" height="24" rx="5" fill="#ccfbf1" stroke="#0d9488"/>
+        <text x="465" y="41" text-anchor="middle" font-size="8.2" font-family="monospace" font-weight="700" fill="#115e59">W₁x + b₁</text>
+        <line x1="498" y1="38" x2="514" y2="38" stroke="#0d9488" stroke-width="1.4" marker-end="url(#arrTeal)"/>
+
+        <rect x="516" y="26" width="46" height="24" rx="12" fill="#0d9488"/>
+        <text x="539" y="41" text-anchor="middle" font-size="8.6" font-weight="800" fill="#ffffff">φ(z)</text>
+        <line x1="562" y1="38" x2="578" y2="38" stroke="#0d9488" stroke-width="1.4" marker-end="url(#arrTeal)"/>
+
+        <rect x="580" y="26" width="66" height="24" rx="5" fill="#ccfbf1" stroke="#0d9488"/>
+        <text x="613" y="41" text-anchor="middle" font-size="8.2" font-family="monospace" font-weight="700" fill="#115e59">W₂h + b₂</text>
+        <line x1="646" y1="38" x2="662" y2="38" stroke="#0d9488" stroke-width="1.4" marker-end="url(#arrTeal)"/>
+
+        <rect x="664" y="26" width="62" height="24" rx="5" fill="#059669"/>
+        <text x="695" y="41" text-anchor="middle" font-size="8.4" font-weight="800" fill="#ffffff">Curva ŷ</text>
+        <text x="555" y="67" text-anchor="middle" font-size="7.9" fill="#115e59">Neurona: a = φ(w·x + b). Cambia el escalón rígido (derivada 0) por una bisagra derivable.</text>
+      </svg>
+    </div>
+    <p><b>Fijate la intuición:</b> el perceptrón clásico usaba un escalón $\mathbf{1}[\mathbf{w}\cdot\mathbf{x}+b \ge 0]$ con pendiente $0$ casi en todos lados (no servía para gradiente). Al cambiarlo por una activación <b>no-lineal derivable $\phi$</b>, cada neurona aporta un doblez que se compone capa tras capa.</p>
+  </div>
+
+  <!-- CAP 11B + CAP 12A SIDE BY SIDE -->
+  <div class="grid-2">
+    <!-- CAP 11B: ACTIVACIONES -->
+    <div class="card teal-left">
+      <div class="sec-tag teal">Cap. 11 · Familia de activaciones modernas</div>
+      <h2>De Sigmoid a ReLU, GELU, SwiGLU y ReLU²</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 124" xmlns="http://www.w3.org/2000/svg">
+          <!-- Grid & Axes -->
+          <line x1="24" y1="92" x2="318" y2="92" stroke="#a1a1aa" stroke-width="1"/>
+          <line x1="160" y1="10" x2="160" y2="112" stroke="#a1a1aa" stroke-width="1"/>
+          <text x="316" y="104" text-anchor="end" font-size="8" fill="#52525b">z</text>
+          <text x="165" y="18" font-size="8" fill="#52525b">φ(z)</text>
+          <!-- Threshold theta marker for ReLU^2 -->
+          <line x1="196" y1="86" x2="196" y2="98" stroke="#e05a47" stroke-width="1.3" stroke-dasharray="2 2"/>
+          <text x="196" y="108" text-anchor="middle" font-size="7.8" font-weight="800" fill="#e05a47">θ</text>
+          <text x="152" y="108" text-anchor="middle" font-size="7.5" fill="#71717a">0</text>
+
+          <!-- Sigmoid (dashed gray, scaled y: 0->92, 1->62) -->
+          <path d="M30 91 C90 91, 130 89, 160 77 C190 65, 230 63, 305 63" fill="none" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 3"/>
+          <!-- ReLU: 0 for z<=0, slope 1 for z>0 -->
+          <polyline points="30,92 160,92 276,22" fill="none" stroke="#2563eb" stroke-width="2.1"/>
+          <!-- GELU / SiLU: smooth dip below 0 near z=-0.7 then tracks ReLU -->
+          <path d="M30 92 C92 92, 125 99, 145 96 C158 93, 174 82, 278 24" fill="none" stroke="#0d9488" stroke-width="2.1"/>
+          <!-- ReLU^2 with threshold theta (at x=196): exact 0 until 196, quadratic rise -->
+          <path d="M30 92 L196 92 Q244 92 288 18" fill="none" stroke="#e05a47" stroke-width="2.2"/>
+
+          <!-- Legend box top-left -->
+          <rect x="26" y="10" width="124" height="62" rx="5" fill="#fafaf9" stroke="#e4e4e7"/>
+          <line x1="33" y1="22" x2="49" y2="22" stroke="#2563eb" stroke-width="2.1"/>
+          <text x="54" y="25" font-size="7.8" font-weight="700" fill="#1d4ed8">ReLU: max(0, z)</text>
+          <line x1="33" y1="36" x2="49" y2="36" stroke="#0d9488" stroke-width="2.1"/>
+          <text x="54" y="39" font-size="7.8" font-weight="700" fill="#0f766e">GELU / SiLU (suave)</text>
+          <line x1="33" y1="50" x2="49" y2="50" stroke="#e05a47" stroke-width="2.2"/>
+          <text x="54" y="53" font-size="7.8" font-weight="700" fill="#c2410c">ReLU²: max(0, z−θ)²</text>
+          <line x1="33" y1="64" x2="49" y2="64" stroke="#71717a" stroke-width="1.6" stroke-dasharray="3 2"/>
+          <text x="54" y="67" font-size="7.6" fill="#52525b">Sigmoid (satura ≤ 0.25)</text>
+        </svg>
+      </div>
+      <div class="formula-box">
+        $$\text{SwiGLU}(\mathbf{x}) = \big(\text{SiLU}(\mathbf{x}\mathbf{W}_g)\odot \mathbf{x}\mathbf{W}_u\big)\mathbf{W}_d$$
+      </div>
+      <p><b>Hadamard $\odot$ (compuerta):</b> en Llama, Gemma y Qwen, <code>gate * up</code> regula el volumen elemento a elemento. <b><code>ReLU²</code></b> con umbral $\theta$ da <b>silencio exacto</b> bajo $\theta$ para memoria limpia sin ruido.</p>
+      <div class="pill warn" style="margin-top:4px">
+        <b>¿Por qué murió Sigmoid en capas ocultas?</b> Su pendiente máxima es <code>0.25</code>: en 10 capas, $0.25^{10} \approx 10^{-6}$ (el gradiente se desvanece).
+      </div>
+    </div>
+
+    <!-- CAP 12A: MLP COMPLETO -->
+    <div class="card blue-left">
+      <div class="sec-tag blue">Cap. 12 · MLP completo: Forward + Backprop matricial</div>
+      <h2>Toda la red en 4 líneas de backprop</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 84" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#2563eb"/>
+            </marker>
+            <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#e11d48"/>
+            </marker>
+          </defs>
+          <text x="165" y="11" text-anchor="middle" font-size="7.8" font-weight="800" fill="#2563eb">▶ FORWARD (calcula y guarda caché Z₁, H)</text>
+          <rect x="6" y="17" width="44" height="32" rx="5" fill="#eff6ff" stroke="#2563eb"/>
+          <text x="28" y="31" text-anchor="middle" font-size="8.5" font-weight="800" fill="#1d4ed8">X</text>
+          <text x="28" y="43" text-anchor="middle" font-size="7" font-family="monospace" fill="#52525b">B×d_in</text>
+
+          <line x1="50" y1="28" x2="72" y2="28" stroke="#2563eb" stroke-width="1.3" marker-end="url(#arrB)"/>
+          <line x1="74" y1="40" x2="52" y2="40" stroke="#e11d48" stroke-width="1.4" marker-end="url(#arrR)"/>
+
+          <rect x="76" y="17" width="76" height="32" rx="5" fill="#fef3c7" stroke="#d97706"/>
+          <text x="114" y="31" text-anchor="middle" font-size="8" font-weight="800" fill="#92400e">Z₁ = XW₁+b₁</text>
+          <text x="114" y="43" text-anchor="middle" font-size="7" font-family="monospace" fill="#52525b">caché · B×d_h</text>
+
+          <line x1="152" y1="28" x2="174" y2="28" stroke="#2563eb" stroke-width="1.3" marker-end="url(#arrB)"/>
+          <line x1="176" y1="40" x2="154" y2="40" stroke="#e11d48" stroke-width="1.4" marker-end="url(#arrR)"/>
+
+          <rect x="178" y="17" width="66" height="32" rx="5" fill="#f0fdfa" stroke="#0d9488"/>
+          <text x="211" y="31" text-anchor="middle" font-size="8" font-weight="800" fill="#0f766e">H = φ(Z₁)</text>
+          <text x="211" y="43" text-anchor="middle" font-size="7" font-family="monospace" fill="#52525b">caché · B×d_h</text>
+
+          <line x1="244" y1="28" x2="266" y2="28" stroke="#2563eb" stroke-width="1.3" marker-end="url(#arrB)"/>
+          <line x1="268" y1="40" x2="246" y2="40" stroke="#e11d48" stroke-width="1.4" marker-end="url(#arrR)"/>
+
+          <rect x="270" y="17" width="54" height="32" rx="5" fill="#fff1f2" stroke="#e11d48"/>
+          <text x="297" y="31" text-anchor="middle" font-size="8.2" font-weight="800" fill="#be123c">Ŷ → L</text>
+          <text x="297" y="43" text-anchor="middle" font-size="7" font-family="monospace" fill="#52525b">HW₂+b₂</text>
+
+          <text x="165" y="64" text-anchor="middle" font-size="7.7" font-weight="800" fill="#be123c">◀ BACKWARD: dW₂ = HᵀdŶ · dZ₁ = (dŶW₂ᵀ) ⊙ φ'(Z₁) · dW₁ = XᵀdZ₁</text>
+          <text x="165" y="77" text-anchor="middle" font-size="7.4" fill="#52525b">Regla de formas: si W₁ es (d_in × d_h), XᵀdZ₁ da exactamente (d_in × d_h).</text>
+        </svg>
+      </div>
+      <pre><code><span class="cm"># Forward (guarda Z1 y H para backward)</span>
+Z1 = X @ W1 + b1; H = F.<span class="fn">relu</span>(Z1)
+yh = H @ W2 + b2
+<span class="cm"># Backprop matricial (4 líneas exactas)</span>
+dW2 = H.T @ d_yh;          db2 = d_yh.<span class="fn">sum</span>(<span class="num">0</span>)
+dZ1 = (d_yh @ W2.T) * (Z1 &gt; <span class="num">0</span>)
+dW1 = X.T @ dZ1;           db1 = dZ1.<span class="fn">sum</span>(<span class="num">0</span>)</code></pre>
+      <div class="pill aha" style="margin-top:4px">
+        <b>En PyTorch real:</b> no escribís esas 4 líneas a mano — llamás <code>loss.backward()</code> y Autograd usa el caché automáticamente.
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 12B: APROXIMACION UNIVERSAL + FFN MEMORIA CLAVE-VALOR -->
+  <div class="card purple-left">
+    <div class="sec-tag purple">Cap. 12 · ¿Qué puede aprender un MLP y dónde guarda hechos un LLM?</div>
+    <div class="grid-2">
+      <div>
+        <h2>Teorema de Aproximación Universal</h2>
+        <p>Una sola capa oculta suficientemente ancha aproxima cualquier función continua sumando bisagras: $f(x) \approx \sum_{k=1}^{n} c_k\,\phi(\mathbf{w}_k\cdot\mathbf{x}+b_k)$.</p>
+        <p><b>Ejemplo concreto:</b> 3 neuronas ReLU arman un pulso localizado: $2\text{ReLU}(x) - 4\text{ReLU}(x-0.5) + 2\text{ReLU}(x-1)$. ¿Entonces por qué usar redes <b>profundas</b>? Porque componer rasgos jerárquicos requiere exponencialmente menos neuronas que memorizar todo en 1 sola capa gigante.</p>
+      </div>
+      <div>
+        <h2>FFN como memoria clave–valor en Transformers</h2>
+        <div class="formula-box" style="margin-top:2px">
+          $$\text{FFN}(\mathbf{x}) = \sum_{k=1}^{d_{\text{ff}}} \phi(\mathbf{k}_k\cdot\mathbf{x} + b_k)\,\mathbf{v}_k = \mathbf{W}_2\,\phi(\mathbf{W}_1\mathbf{x}+\mathbf{b}_1)$$
+        </div>
+        <p>Cada fila de $\mathbf{W}_1$ actúa como una <b>clave</b> $\mathbf{k}_k$ que detecta un patrón (ej. <i>"Torre Eiffel"</i>); si dispara, suma su columna <b>valor</b> $\mathbf{v}_k$ de $\mathbf{W}_2$ (ej. <i>"París"</i>). En PyTorch: <code>y = wd(F.silu(wg(x)) * wu(x))</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 3 (Redes neuronales)</span>
+    <span>Caps. 11–12: Neurona, Activaciones, Backprop matricial y FFN</span>
+    <span>Página 1 / 2</span>
+  </footer>
+</section>
+
+<!-- ===================== PÁGINA 2: CAPS. 13–14 ===================== -->
+<section class="sheet" id="page-2">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 3 · Entrenar Bien y Generalizar</h1>
+        <div class="sub">Cómo entrenar redes profundas sin que exploten y por qué los LLMs generalizan sin memorizar.</div>
+      </div>
+      <div class="badge">CAPS. 13–14 · PÁG. 2/2</div>
+    </header>
+  </div>
+
+  <!-- CAP 13: ENTRENAR BIEN -->
+  <div class="card blue-left">
+    <div class="sec-tag blue">Cap. 13 · Entrenar bien: Init, Optimizadores, Schedules y Clipping</div>
+    <div class="grid-2">
+      <div>
+        <h2>1. Init + 2. Optimizadores (de SGD a Muon)</h2>
+        <p><b>Inicialización (nunca en 0):</b> arrancar en cero hace que todas las neuronas aprendan lo mismo (simetría). Para mantener la escala típica (RMS $\approx 1$) a través de capas: <b>Xavier</b> $\sigma = 1/\sqrt{d_{\text{in}}}$ (lineal/tanh) y <b>He / Kaiming</b> $\sigma = \sqrt{2/d_{\text{in}}}$ (compensa el $50\%$ que apaga ReLU).</p>
+        <p><b>Momentum:</b> $v_t = \beta v_{t-1} + g_t$ acumula inercia para cruzar cañones angostos sin zigzaguear.</p>
+        <p><b>AdamW:</b> combina inercia ($m_t$, $\beta_1=0.9$) y escala móvil ($v_t$, $\beta_2=0.999$) con <i>weight decay</i> <b>desacoplado</b>:</p>
+        <div class="formula-box">
+          $$w_{t+1} = (1 - \eta\lambda)w_t - \eta\frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}$$
+        </div>
+        <p><b>Muon (matrices 2D):</b> en vez de mirar peso por peso, ortogonaliza el momento $\mathbf{M}_t$ hacia $\mathbf{U}\mathbf{V}^\top$ ($\kappa=1$, escala $0.2\sqrt{\max(m,n)}$). En producción se usa híbrido: <b>Muon</b> en matrices 2D y <b>AdamW</b> en vectores 1D, sesgos y embeddings.</p>
+      </div>
+      <div>
+        <h2>3. Schedules de LR + 4. Gradient Clipping</h2>
+        <div class="svg-wrap" style="margin-top:2px">
+          <svg viewBox="0 0 330 92" xmlns="http://www.w3.org/2000/svg">
+            <!-- Axes -->
+            <line x1="24" y1="74" x2="314" y2="74" stroke="#a1a1aa" stroke-width="1"/>
+            <line x1="24" y1="74" x2="24" y2="12" stroke="#a1a1aa" stroke-width="1"/>
+            <text x="15" y="18" font-size="7.8" fill="#52525b">η</text>
+            <text x="321" y="77" text-anchor="middle" font-size="7.8" fill="#52525b">t</text>
+            <!-- Phase dividers -->
+            <line x1="68" y1="14" x2="68" y2="74" stroke="#e4e4e7" stroke-dasharray="3 2"/>
+            <line x1="252" y1="14" x2="252" y2="74" stroke="#e4e4e7" stroke-dasharray="3 2"/>
+            <text x="46" y="86" text-anchor="middle" font-size="7.4" font-weight="700" fill="#d97706">Warmup</text>
+            <text x="160" y="86" text-anchor="middle" font-size="7.4" font-weight="700" fill="#0d9488">Stable / Cosine</text>
+            <text x="278" y="86" text-anchor="middle" font-size="7.4" font-weight="700" fill="#2563eb">Cooldown</text>
+            <!-- Warmup + Cosine (blue) -->
+            <path d="M24 72 L68 20 C145 20, 205 64, 302 71" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 2"/>
+            <!-- WSD (teal solid) -->
+            <polyline points="24,72 68,20 252,20 302,71" fill="none" stroke="#0d9488" stroke-width="2.2"/>
+            <!-- Legend -->
+            <rect x="192" y="25" width="122" height="32" rx="4" fill="#ffffff" stroke="#e4e4e7"/>
+            <line x1="198" y1="35" x2="214" y2="35" stroke="#0d9488" stroke-width="2.2"/>
+            <text x="218" y="38" font-size="7.5" font-weight="700" fill="#0f766e">WSD (LLMs modernos)</text>
+            <line x1="198" y1="48" x2="214" y2="48" stroke="#2563eb" stroke-width="2" stroke-dasharray="3 2"/>
+            <text x="218" y="51" font-size="7.5" font-weight="700" fill="#1d4ed8">Warmup + Cosine</text>
+          </svg>
+        </div>
+        <p><b>Schedules:</b> <b>Warmup</b> sube $\eta$ despacio al inicio caótico (evita $\eta > 2/L''$). <b>Cosine</b> decae suave; <b>WSD</b> (<i>Warmup–Stable–Decay</i>) mantiene meseta y permite extender entrenamiento antes del <i>cooldown</i>.</p>
+        <p><b>Gradient Clipping:</b> si $\|\mathbf{g}\|_2 > c$, reescala $\mathbf{g} \leftarrow \mathbf{g}\cdot(c/\|\mathbf{g}\|_2)$ para cortar picos explosivos.</p>
+        <pre style="margin-top:3px"><code>opt.<span class="fn">zero_grad</span>(); loss.<span class="fn">backward</span>()
+torch.nn.utils.<span class="fn">clip_grad_norm_</span>(m.<span class="fn">parameters</span>(), <span class="num">1.0</span>)
+opt.<span class="fn">step</span>(); sched.<span class="fn">step</span>()</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 14: GENERALIZAR Y NO MEMORIZAR -->
+  <div class="card teal-left">
+    <div class="sec-tag teal">Cap. 14 · Generalizar y no memorizar: Bias–Variance, Double Descent y Regularización</div>
+    <div class="grid-2-wide">
+      <div>
+        <h2>Del dilema clásico al Double Descent moderno</h2>
+        <div class="svg-wrap" style="margin-top:2px">
+          <svg viewBox="0 0 380 116" xmlns="http://www.w3.org/2000/svg">
+            <!-- Axes -->
+            <line x1="26" y1="96" x2="368" y2="96" stroke="#a1a1aa" stroke-width="1"/>
+            <line x1="26" y1="96" x2="26" y2="12" stroke="#a1a1aa" stroke-width="1"/>
+            <text x="16" y="18" font-size="7.8" fill="#52525b">Err</text>
+            <text x="366" y="109" text-anchor="end" font-size="7.6" fill="#52525b">Capacidad del modelo (parámetros P)</text>
+            <!-- Interpolation threshold -->
+            <line x1="210" y1="14" x2="210" y2="96" stroke="#e11d48" stroke-width="1.3" stroke-dasharray="3 2"/>
+            <text x="210" y="11" text-anchor="middle" font-size="7.3" font-weight="800" fill="#be123c">Umbral P ≈ N (interpolación)</text>
+            <!-- Shaded regimes -->
+            <rect x="27" y="16" width="182" height="79" fill="#eff6ff" opacity="0.35"/>
+            <rect x="211" y="16" width="156" height="79" fill="#ecfdf5" opacity="0.4"/>
+            <text x="118" y="27" text-anchor="middle" font-size="7.5" font-weight="800" fill="#1d4ed8">Régimen clásico (U)</text>
+            <text x="290" y="27" text-anchor="middle" font-size="7.5" font-weight="800" fill="#047857">Régimen moderno (LLMs)</text>
+            <!-- Train error (gray dashed -> 0 at P=N) -->
+            <path d="M36 44 Q120 76 210 94 L360 94" fill="none" stroke="#71717a" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <text x="360" y="90" text-anchor="end" font-size="7.1" fill="#52525b">Error Train → 0</text>
+            <!-- Test error: U-curve -> spike at P=N -> Double Descent -->
+            <path d="M36 30 C76 74, 134 76, 174 52 C192 40, 203 20, 210 18 C217 20, 232 54, 266 68 C298 78, 330 78, 360 76" fill="none" stroke="#e05a47" stroke-width="2.3"/>
+            <circle cx="116" cy="68" r="3" fill="#2563eb"/>
+            <text x="58" y="76" text-anchor="middle" font-size="7.1" fill="#1e3a8a">Sesgo alto</text>
+            <text x="116" y="84" text-anchor="middle" font-size="7.1" font-weight="700" fill="#1d4ed8">óptimo U</text>
+            <text x="304" y="48" text-anchor="middle" font-size="7.6" font-weight="800" fill="#047857">Double Descent ↓</text>
+            <text x="304" y="58" text-anchor="middle" font-size="7" fill="#065f46">Sesgo implícito (min ‖θ‖₂)</text>
+          </svg>
+        </div>
+        <p><b>Held-Out limpio:</b> separá siempre <b>Train</b> (ajusta pesos), <b>Val</b> (elige hiperparámetros) y <b>Test / Held-Out</b> (cerrado hasta el final, sin contaminación ni fugas de datos).</p>
+      </div>
+      <div>
+        <h2>5 conceptos clave de generalización</h2>
+        <p><b>Weight Decay vs. L2:</b> en SGD coinciden, pero en Adam <b>L2</b> entra al gradiente y se deforma con $1/\sqrt{v_t}$. <b>AdamW</b> encoge directo $(1-\eta\lambda)\theta_t$.</p>
+        <p><b>Inverted Dropout:</b> en <code>train()</code> apaga neuronas con prob. $p$ y reescala $\tilde{\mathbf{h}} = \frac{1}{1-p}(\mathbf{m}\odot\mathbf{h})$. En <code>eval()</code> no toca nada.</p>
+        <p><b>Sesgo Implícito:</b> cuando sobran soluciones con error train $=0$, SGD/AdamW eligen la más suave (menor $\|\theta\|_2$).</p>
+        <p><b>Grokking:</b> la red memoriza rápido (<code>train≈0</code>), pero miles de pasos después el Weight Decay poda circuitos memorizados y <code>val</code> pega un salto brusco.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: DICCIONARIO + ALERTAS -->
+  <div class="card white">
+    <div class="sec-tag">Diccionario rápido · Caps. 11 al 14 + Alertas de lectura</div>
+    <table class="ref">
+      <thead>
+        <tr>
+          <th style="width:19%">Concepto</th>
+          <th style="width:27%">En papers / fórmulas</th>
+          <th style="width:30%">En PyTorch</th>
+          <th style="width:24%">Para qué sirve</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>SwiGLU / ReLU²</b></td>
+          <td>$(\text{SiLU}(\mathbf{x}\mathbf{W}_g)\odot\mathbf{x}\mathbf{W}_u)\mathbf{W}_d$</td>
+          <td><code>F.relu(s - th).pow(2)</code></td>
+          <td>Compuerta expresiva / silencio exacto bajo $\theta$.</td>
+        </tr>
+        <tr>
+          <td><b>Init He / Xavier</b></td>
+          <td>$\sigma = \sqrt{2/d_{\text{in}}}$ · $1/\sqrt{d_{\text{in}}}$</td>
+          <td><code>nn.init.kaiming_normal_(w)</code></td>
+          <td>Rompe simetría y mantiene RMS $\approx 1$.</td>
+        </tr>
+        <tr>
+          <td><b>AdamW / Muon</b></td>
+          <td>$(1-\eta\lambda)w - \eta\hat{m}/\sqrt{\hat{v}}$</td>
+          <td><code>AdamW(p, weight_decay=0.1)</code></td>
+          <td>Paso adaptativo / ortogonal en matrices 2D.</td>
+        </tr>
+        <tr>
+          <td><b>Inverted Dropout</b></td>
+          <td>$\tilde{\mathbf{h}} = \frac{1}{1-p}(\mathbf{m}\odot\mathbf{h})$</td>
+          <td><code>model.train()</code> / <code>model.eval()</code></td>
+          <td>Evita cómplices; ¡recordá pasar a <code>eval()</code>!</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pill warn" style="margin-top:5px">
+      <b>⚠️ Símbolos sobrecargados:</b> <b>$\theta$</b> suele ser todos los parámetros del modelo, pero en <b><code>ReLU²</code></b> ($\max(0, s-\theta)^2$) es el <b>umbral de disparo</b>. <b>$\lambda$</b> acá es <b>weight decay</b> (en Cap. 09 era autovalor). <b>$\odot$</b> es producto elemento a elemento (Hadamard, <code>*</code> en PyTorch), <b>nunca</b> multiplicación matricial <code>@</code>.
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 3 (Redes neuronales)</span>
+    <span>Siguiente bloque → Parte 4: Probabilidad e Información (Caps. 15–19)</span>
+    <span>Página 2 / 2</span>
+  </footer>
+</section>
+
+<script src="../../vendor/katex/katex.min.js"></script>
+<script src="../../vendor/katex/contrib/auto-render.min.js"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false }
+    ],
+    throwOnError: false
+  });
+</script>
+</body>
+</html>

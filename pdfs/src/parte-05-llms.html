@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>AIMaths — Resumen Visual Parte 5: Modelos de lenguaje y Transformers (Caps. 19–25)</title>
+  <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="sheet.css">
+</head>
+<body>
+
+<!-- ===================== PÁGINA 1: CAPS. 19–22 ===================== -->
+<section class="sheet" id="page-1">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 5 · Modelos de lenguaje y Transformers</h1>
+        <div class="sub">De bytes y tokens a cómo un bloque Transformer moderno atiende, rota y piensa en paralelo.</div>
+      </div>
+      <div class="badge">CAPS. 19–25 · PÁG. 1/2</div>
+    </header>
+  </div>
+
+  <!-- CAPS 19 + 20 SIDE BY SIDE -->
+  <div class="grid-2">
+    <!-- CAP 19 -->
+    <div class="card accent-left">
+      <div class="sec-tag">Cap. 19 · Texto → números (Tokens y Embeddings)</div>
+      <h2>BPE, Pure-Byte DFA y tabla de vectores</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 74" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#52525b"/>
+            </marker>
+          </defs>
+          <rect x="4" y="12" width="76" height="48" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+          <text x="42" y="28" text-anchor="middle" font-size="8.2" font-weight="800" fill="#1d4ed8">TEXTO</text>
+          <text x="42" y="42" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#18181b">"Che, IA"</text>
+          <text x="42" y="54" text-anchor="middle" font-size="7.2" fill="#52525b">BPE / DFA bytes</text>
+
+          <line x1="80" y1="36" x2="100" y2="36" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrG)"/>
+
+          <rect x="103" y="12" width="76" height="48" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+          <text x="141" y="28" text-anchor="middle" font-size="8.2" font-weight="800" fill="#b45309">IDs (0..V−1)</text>
+          <text x="141" y="42" text-anchor="middle" font-size="8.2" font-family="monospace" fill="#18181b">[412, 11, 88]</text>
+          <text x="141" y="54" text-anchor="middle" font-size="7.2" fill="#92400e">fertilidad φ</text>
+
+          <line x1="179" y1="36" x2="199" y2="36" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrG)"/>
+
+          <rect x="202" y="12" width="124" height="48" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+          <text x="264" y="27" text-anchor="middle" font-size="8.2" font-weight="800" fill="#047857">nn.Embedding(V, D)</text>
+          <text x="264" y="41" text-anchor="middle" font-size="8.2" font-family="monospace" fill="#18181b">x_t = E[id_t] ∈ ℝᴰ</text>
+          <text x="264" y="54" text-anchor="middle" font-size="7.2" fill="#065f46">busca fila en tabla E</text>
+        </svg>
+      </div>
+      <p><b>BPE y fertilidad $\phi$:</b> fusiona pares frecuentes. $\phi = T_{\text{tok}}/T_{\text{bytes}}$ mide cuántos tokens cuesta cada byte; para comparar modelos con distinto vocabulario usá <b>BPB</b> $= \frac{\mathcal{L}}{\ln 2}\cdot\phi$.</p>
+      <p><b>Pure-Byte + DFA:</b> sin vocabulario fijo; un autómata segmenta bytes UTF-8 en palabras y agrupa con pesos $s_t$: $\mathbf{w}_m = \sum s_t\mathbf{h}_t / \sum s_t$.</p>
+      <div class="pill info" style="margin-top:4px">
+        <b>PyTorch:</b> <code>x = nn.Embedding(V, D)(ids)</code> — <i>lookup</i> directo, nunca <i>one-hot</i> denso.
+      </div>
+    </div>
+
+    <!-- CAP 20 -->
+    <div class="card teal-left">
+      <div class="sec-tag teal">Cap. 20 · Autorregresivo, RNN/LSTM/GRU y MTP</div>
+      <h2>Predecir el próximo token sin espiar el futuro</h2>
+      <div class="formula-box">
+        $$P(x_1,\dots,x_T) = \prod_{t=1}^{T} P(x_t \mid x_{&lt;t})$$
+      </div>
+      <p><b>RNN clásica:</b> comprime toda la historia en $\mathbf{h}_t = \tanh(\mathbf{W}_h\mathbf{h}_{t-1}+\mathbf{W}_x\mathbf{x}_t)$. Falla en textos largos: es secuencial $O(T)$ y el gradiente desaparece o explota.</p>
+      <p><b>LSTM / GRU:</b> agregan compuertas de olvido y escritura ($\mathbf{c}_t = \mathbf{f}_t\odot\mathbf{c}_{t-1} + \mathbf{i}_t\odot\tilde{\mathbf{c}}_t$) creando una autopista de memoria, pero siguen sin paralelizar en $T$.</p>
+      <p><b>MTP (Multi-Token Prediction):</b> en vez de mirar solo $x_{t+1}$, predice $K$ pasos adelante ($\sum_{k}\lambda_k\ln P_{\theta,k}(x_{t+k}\mid x_{\le t})$) para obligar al modelo a planificar.</p>
+      <div class="pill warn" style="margin-top:4px">
+        <b>⚠️ Símbolos:</b> acá $V$ es tamaño de vocabulario (en Cap. 21 será Values $\mathbf{V}$); $\mathbf{h}_t$ es estado temporal (distinto de la capa $\mathbf{h}^{(\ell)}$).
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 21: ATENCIÓN DESDE CERO, FLASHATTENTION Y PKM -->
+  <div class="card blue-left">
+    <div class="sec-tag blue">Cap. 21 · Atención desde cero, FlashAttention y Memoria Factorizada</div>
+    <h2>Conectar cada token con todo el contexto en paralelo</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 740 88" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#0d9488"/>
+          </marker>
+        </defs>
+        <!-- Input X -->
+        <rect x="6" y="20" width="54" height="48" rx="6" fill="#f4f4f5" stroke="#52525b" stroke-width="1.4"/>
+        <text x="33" y="40" text-anchor="middle" font-size="9.5" font-weight="800" fill="#18181b">X</text>
+        <text x="33" y="54" text-anchor="middle" font-size="7.3" font-family="monospace" fill="#52525b">(T × D)</text>
+
+        <!-- Arrows to Q, K, V -->
+        <line x1="60" y1="30" x2="86" y2="18" stroke="#2563eb" stroke-width="1.3" marker-end="url(#arrB)"/>
+        <line x1="60" y1="44" x2="86" y2="44" stroke="#2563eb" stroke-width="1.3" marker-end="url(#arrB)"/>
+        <line x1="60" y1="58" x2="86" y2="70" stroke="#0d9488" stroke-width="1.3" marker-end="url(#arrT)"/>
+
+        <!-- Q, K, V boxes -->
+        <rect x="90" y="6" width="96" height="22" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+        <text x="138" y="20" text-anchor="middle" font-size="8" font-weight="800" fill="#1d4ed8">Q = X W_Q (busca)</text>
+        <rect x="90" y="33" width="96" height="22" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+        <text x="138" y="47" text-anchor="middle" font-size="8" font-weight="800" fill="#b45309">K = X W_K (etiqueta)</text>
+        <rect x="90" y="60" width="96" height="22" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+        <text x="138" y="74" text-anchor="middle" font-size="8" font-weight="800" fill="#047857">V = X W_V (contenido)</text>
+
+        <!-- Q,K to Scores -->
+        <line x1="186" y1="17" x2="212" y2="27" stroke="#2563eb" stroke-width="1.3" marker-end="url(#arrB)"/>
+        <line x1="186" y1="44" x2="212" y2="35" stroke="#2563eb" stroke-width="1.3" marker-end="url(#arrB)"/>
+
+        <!-- Scores + Mask -->
+        <rect x="216" y="10" width="124" height="44" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.4"/>
+        <text x="278" y="26" text-anchor="middle" font-size="8.4" font-weight="800" fill="#be123c">QKᵀ / √d_k + M</text>
+        <text x="278" y="39" text-anchor="middle" font-size="7.4" fill="#881337">M = −∞ en futuro (causal)</text>
+        <text x="278" y="50" text-anchor="middle" font-size="7.2" fill="#52525b">√d_k evita saturar softmax</text>
+
+        <line x1="340" y1="32" x2="364" y2="32" stroke="#2563eb" stroke-width="1.4" marker-end="url(#arrB)"/>
+
+        <!-- Softmax -->
+        <rect x="368" y="14" width="84" height="36" rx="6" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.4"/>
+        <text x="410" y="30" text-anchor="middle" font-size="8.5" font-weight="800" fill="#6b21a8">softmax</text>
+        <text x="410" y="43" text-anchor="middle" font-size="7.3" fill="#581c87">pesos A (T×T)</text>
+
+        <!-- Combine with V -->
+        <line x1="452" y1="32" x2="478" y2="42" stroke="#2563eb" stroke-width="1.4" marker-end="url(#arrB)"/>
+        <path d="M186 71 L460 71 L478 55" fill="none" stroke="#0d9488" stroke-width="1.4" marker-end="url(#arrT)"/>
+
+        <!-- Output Z -->
+        <rect x="482" y="24" width="66" height="42" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+        <text x="515" y="42" text-anchor="middle" font-size="9" font-weight="800" fill="#047857">A · V</text>
+        <text x="515" y="56" text-anchor="middle" font-size="7.4" font-family="monospace" fill="#065f46">Z (T×d_v)</text>
+
+        <!-- FlashAttention SRAM callout -->
+        <rect x="562" y="8" width="172" height="72" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4 2"/>
+        <text x="648" y="23" text-anchor="middle" font-size="8.2" font-weight="800" fill="#92400e">⚡ FlashAttention (SRAM)</text>
+        <text x="648" y="36" text-anchor="middle" font-size="7.4" fill="#78350f">Parte Q,K,V en bloques chicos</text>
+        <text x="648" y="48" text-anchor="middle" font-size="7.4" fill="#78350f">y actualiza softmax online:</text>
+        <text x="648" y="61" text-anchor="middle" font-size="7.4" font-family="monospace" font-weight="700" fill="#92400e">m_new = max(m_old, m_blk)</text>
+        <text x="648" y="73" text-anchor="middle" font-size="7.2" fill="#047857" font-weight="700">100% exacto · VRAM O(T²) → O(T)</text>
+      </svg>
+    </div>
+
+    <div class="formula-box">
+      $$\operatorname{Attention}(\mathbf{Q},\mathbf{K},\mathbf{V}) = \operatorname{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}} + \mathbf{M}\right)\mathbf{V}$$
+    </div>
+    <p style="font-size:7.8pt;text-align:center;color:var(--muted);margin-bottom:3px"><b>PyTorch (usa FlashAttention automático):</b> <code>out = F.scaled_dot_product_attention(Q, K, V, is_causal=True)</code></p>
+
+    <div class="grid-3" style="margin-top:4px">
+      <div class="op-box">
+        <div class="op-sym" style="font-size:8.4pt;color:var(--amber)">⚡ FlashAttention</div>
+        <div class="op-desc">Nunca escribe la matriz $T\times T$ en HBM (VRAM lenta). Fusiona todo en SRAM rápida de la GPU.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym" style="font-size:8.4pt;color:var(--blue)">🪟 Ventana $O(T\cdot W)$</div>
+        <div class="op-desc"><i>Sliding Window:</i> cada token atiende solo los últimos $W$ vecinos. Apilando capas el alcance crece igual.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym" style="font-size:8.4pt;color:var(--purple)">🔑 Product-Key (PKM)</div>
+        <div class="op-desc">Factoriza $M$ claves en $\sqrt{M}\times\sqrt{M}$ sub-claves: consulta millones de hechos en $O(\sqrt{M})$ sin agrandar el FFN.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 22: BLOQUE TRANSFORMER MODERNO -->
+  <div class="card purple-left">
+    <div class="sec-tag purple">Cap. 22 · El bloque Transformer moderno (Llama / DeepSeek / Qwen)</div>
+    <h2>Pre-LN (RMSNorm), Multi-Head / GQA / MLA, SwiGLU y RoPE</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 740 80" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#52525b"/>
+          </marker>
+          <marker id="arrRes" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#059669"/>
+          </marker>
+        </defs>
+        <!-- Input -->
+        <rect x="6" y="34" width="38" height="30" rx="5" fill="#f4f4f5" stroke="#52525b" stroke-width="1.4"/>
+        <text x="25" y="53" text-anchor="middle" font-size="9" font-weight="800" fill="#18181b">x</text>
+
+        <!-- Skip 1 -->
+        <path d="M25 34 L25 12 L338 12 L338 33" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#arrRes)"/>
+        <text x="182" y="9" text-anchor="middle" font-size="7.5" font-weight="800" fill="#047857">autopista residual (+ x): evita que el gradiente muera</text>
+
+        <line x1="44" y1="49" x2="66" y2="49" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrP)"/>
+
+        <!-- RMSNorm 1 -->
+        <rect x="70" y="32" width="76" height="34" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+        <text x="108" y="47" text-anchor="middle" font-size="8.2" font-weight="800" fill="#92400e">Pre-LN</text>
+        <text x="108" y="59" text-anchor="middle" font-size="7.6" font-family="monospace" fill="#78350f">RMSNorm</text>
+
+        <line x1="146" y1="49" x2="168" y2="49" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrP)"/>
+
+        <!-- Attention -->
+        <rect x="172" y="28" width="132" height="42" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="238" y="44" text-anchor="middle" font-size="8.4" font-weight="800" fill="#1d4ed8">Atención (GQA / MLA)</text>
+        <text x="238" y="56" text-anchor="middle" font-size="7.4" fill="#1e40af">+ RoPE (rotación Q, K)</text>
+        <text x="238" y="66" text-anchor="middle" font-size="7" fill="#52525b">H cabezas → Concat · W_O</text>
+
+        <line x1="304" y1="49" x2="324" y2="49" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrP)"/>
+
+        <!-- Plus 1 -->
+        <circle cx="338" cy="49" r="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+        <text x="338" y="53" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">+</text>
+
+        <!-- Skip 2 -->
+        <path d="M366 49 L366 12 L658 12 L658 33" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#arrRes)"/>
+        <text x="512" y="9" text-anchor="middle" font-size="7.5" font-weight="800" fill="#047857">segunda conexión residual</text>
+
+        <line x1="350" y1="49" x2="386" y2="49" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrP)"/>
+
+        <!-- RMSNorm 2 -->
+        <rect x="390" y="32" width="76" height="34" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+        <text x="428" y="47" text-anchor="middle" font-size="8.2" font-weight="800" fill="#92400e">Pre-LN</text>
+        <text x="428" y="59" text-anchor="middle" font-size="7.6" font-family="monospace" fill="#78350f">RMSNorm</text>
+
+        <line x1="466" y1="49" x2="488" y2="49" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrP)"/>
+
+        <!-- SwiGLU -->
+        <rect x="492" y="28" width="132" height="42" rx="6" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="558" y="44" text-anchor="middle" font-size="8.4" font-weight="800" fill="#6b21a8">MLP SwiGLU</text>
+        <text x="558" y="57" text-anchor="middle" font-size="7.4" font-family="monospace" fill="#581c87">(SiLU(xW₁)⊙xW₃)W₂</text>
+        <text x="558" y="67" text-anchor="middle" font-size="7" fill="#52525b">compuerta no lineal por token</text>
+
+        <line x1="624" y1="49" x2="644" y2="49" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrP)"/>
+
+        <!-- Plus 2 -->
+        <circle cx="658" cy="49" r="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+        <text x="658" y="53" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">+</text>
+
+        <line x1="670" y1="49" x2="690" y2="49" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrP)"/>
+
+        <!-- Output -->
+        <rect x="694" y="34" width="40" height="30" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+        <text x="714" y="53" text-anchor="middle" font-size="8.5" font-weight="800" fill="#047857">h⁽ˡ⁾</text>
+      </svg>
+    </div>
+
+    <div class="grid-3" style="margin-top:4px">
+      <div class="op-box" style="text-align:left;padding:5px 7px">
+        <div class="op-sym" style="font-size:8.2pt;color:var(--blue)">MHA → GQA → MLA</div>
+        <div class="op-desc"><b>Multi-Head</b> usa $H$ cabezas paralelas. <b>GQA</b> comparte $\mathbf{K},\mathbf{V}$ entre grupos de $Q$ para ahorrar KV-Cache. <b>MLA</b> comprime en un latente $\mathbf{c}_t^{KV}=\mathbf{W}^{DKV}\mathbf{h}_t$.</div>
+      </div>
+      <div class="op-box" style="text-align:left;padding:5px 7px">
+        <div class="op-sym" style="font-size:8.2pt;color:var(--purple)">RMSNorm + SwiGLU</div>
+        <div class="op-desc">$\text{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\sqrt{\frac{1}{D}\sum x_i^2+\varepsilon}}\odot\boldsymbol{\gamma}$ (sin restar media). <b>SwiGLU</b> usa 3 matrices ($\frac{8}{3}D$) y rinde mejor que ReLU.</div>
+      </div>
+      <div class="op-box" style="text-align:left;padding:5px 7px">
+        <div class="op-sym" style="font-size:8.2pt;color:var(--teal)">RoPE + <code>float64</code> modular</div>
+        <div class="op-desc">$(\mathbf{R}_t\mathbf{q})^\top(\mathbf{R}_s\mathbf{k}) = \mathbf{q}^\top\mathbf{R}_{s-t}\mathbf{k}$ (solo distancia relativa $s-t$). Calculá $\alpha_{t,j}=(t\cdot\omega_j)\bmod 2\pi$ en <b><code>float64</code></b> para no perder fase en $T$ largos.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 5 (LLMs y Transformers)</span>
+    <span>Caps. 19–22: Tokens → Autorregresivo → Atención → Bloque Transformer</span>
+    <span>Página 1 / 2</span>
+  </footer>
+</section>
+
+<!-- ===================== PÁGINA 2: CAPS. 23–25 ===================== -->
+<section class="sheet" id="page-2">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 5 · Escala, Frontera y Generación</h1>
+        <div class="sub">Cómo entrenar un LLM sin fundir la GPU, alternativas a $O(T^2)$ y hasta dónde confiar al generar.</div>
+      </div>
+      <div class="badge">CAPS. 23–25 · PÁG. 2/2</div>
+    </header>
+  </div>
+
+  <!-- CAP 23: ENTRENAR UN LLM -->
+  <div class="card accent-left">
+    <div class="sec-tag">Cap. 23 · Entrenar, servir y alinear un LLM a escala</div>
+    <h2>Leyes de escala, memoria VRAM, paralelismo y post-entrenamiento</h2>
+    <div class="grid-2" style="margin-top:3px">
+      <div>
+        <p><b>Scaling Laws (Chinchilla):</b> $L(N,D) = L_0 + \frac{A}{N^\alpha} + \frac{B}{D^\beta}$ con cómputo $C \approx 6ND$. El punto óptimo de entrenamiento es <b>$D_{\text{opt}} \approx 20N$</b> (para inferencia barata conviene sobre-entrenar modelos más chicos).</p>
+        <p><b>Precisión mixta y Cuantización:</b> entrenás en <b>BF16 / FP8</b> (exponente grande, sin <i>underflow</i>) con pesos maestros en FP32. En inferencia, cuantizar a <b>INT8 / INT4 / NF4</b> achica el cuello de banda de VRAM y multiplica <code>tok/s</code>.</p>
+        <p><b>KV-Cache + PagedAttention:</b> cachear $\mathbf{K},\mathbf{V}$ evita recalcular el pasado ($\text{VRAM}_{\text{KV}} = 2 L n_{\text{kv}} d_k T B\cdot\text{bytes}$). <b>PagedAttention</b> guarda el cache en bloques paginados sin desperdiciar RAM.</p>
+      </div>
+      <div>
+        <p><b>Paralelismo en cluster (3 ejes):</b> <b>DDP</b> replica pesos y divide el batch; <b>FSDP / ZeRO</b> reparte pesos, gradientes y estados de Adam entre GPUs; <b>TP</b> (Tensor Parallel) corta cada matriz $\mathbf{W}$ dentro de la misma capa.</p>
+        <div class="svg-wrap" style="margin:3px 0">
+          <svg viewBox="0 0 340 50" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0 1 L9 5 L0 9 Z" fill="#e05a47"/>
+              </marker>
+            </defs>
+            <rect x="3" y="6" width="84" height="38" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+            <text x="45" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#1d4ed8">1. Pre-train</text>
+            <text x="45" y="34" text-anchor="middle" font-size="7" fill="#1e40af">Próximo token</text>
+            <line x1="87" y1="25" x2="103" y2="25" stroke="#e05a47" stroke-width="1.4" marker-end="url(#arrA)"/>
+
+            <rect x="106" y="6" width="82" height="38" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+            <text x="147" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#b45309">2. SFT</text>
+            <text x="147" y="34" text-anchor="middle" font-size="7" fill="#92400e">Chat / ejemplos</text>
+            <line x1="188" y1="25" x2="204" y2="25" stroke="#e05a47" stroke-width="1.4" marker-end="url(#arrA)"/>
+
+            <rect x="207" y="6" width="130" height="38" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+            <text x="272" y="21" text-anchor="middle" font-size="8" font-weight="800" fill="#047857">3. DPO / GRPO / RLVR</text>
+            <text x="272" y="34" text-anchor="middle" font-size="7" fill="#065f46">Preferencias o premios exactos</text>
+          </svg>
+        </div>
+        <p style="font-size:7.7pt;color:var(--muted)"><b>DPO</b> optimiza pares $(y_w, y_l)$ sin Reward Model; <b>GRPO / RLVR</b> premia respuestas verificables (código/math) normalizando en grupo sin red crítica.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 24: MÁS ALLÁ DEL TRANSFORMER -->
+  <div class="card teal-left">
+    <div class="sec-tag teal">Cap. 24 · Más allá del Transformer estándar</div>
+    <h2>5 arquitecturas de frontera frente al muro cuadrático $O(T^2)$</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 740 112" xmlns="http://www.w3.org/2000/svg">
+        <!-- 1. Atención -->
+        <rect x="4" y="6" width="138" height="100" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+        <text x="73" y="21" text-anchor="middle" font-size="8.4" font-weight="800" fill="#1d4ed8">1. Atención O(T²)</text>
+        <!-- dense mesh mini icon -->
+        <circle cx="38" cy="40" r="3" fill="#2563eb"/><circle cx="73" cy="40" r="3" fill="#2563eb"/><circle cx="108" cy="40" r="3" fill="#2563eb"/>
+        <circle cx="38" cy="58" r="3" fill="#2563eb"/><circle cx="73" cy="58" r="3" fill="#2563eb"/><circle cx="108" cy="58" r="3" fill="#2563eb"/>
+        <line x1="38" y1="40" x2="73" y2="58" stroke="#93c5fd" stroke-width="1"/><line x1="38" y1="40" x2="108" y2="58" stroke="#93c5fd" stroke-width="1"/>
+        <line x1="73" y1="40" x2="38" y2="58" stroke="#93c5fd" stroke-width="1"/><line x1="73" y1="40" x2="108" y2="58" stroke="#93c5fd" stroke-width="1"/>
+        <line x1="108" y1="40" x2="38" y2="58" stroke="#93c5fd" stroke-width="1"/><line x1="108" y1="40" x2="73" y2="58" stroke="#93c5fd" stroke-width="1"/>
+        <text x="73" y="77" text-anchor="middle" font-size="7.4" fill="#1e3a8a">Todos miran a todos.</text>
+        <text x="73" y="89" text-anchor="middle" font-size="7.2" font-weight="700" fill="#047857">✓ Recuperación exacta</text>
+        <text x="73" y="100" text-anchor="middle" font-size="7.2" fill="#be123c">✗ KV-Cache crece con T</text>
+
+        <!-- 2. MoE -->
+        <rect x="152" y="6" width="138" height="100" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+        <text x="221" y="21" text-anchor="middle" font-size="8.4" font-weight="800" fill="#b45309">2. MoE (Top-k)</text>
+        <rect x="202" y="29" width="38" height="14" rx="3" fill="#d97706"/>
+        <text x="221" y="39" text-anchor="middle" font-size="7" font-weight="800" fill="#fff">Router</text>
+        <rect x="164" y="51" width="22" height="13" rx="3" fill="#059669"/><text x="175" y="60" text-anchor="middle" font-size="6.8" fill="#fff">E1</text>
+        <rect x="193" y="51" width="22" height="13" rx="3" fill="#e4e4e7"/><text x="204" y="60" text-anchor="middle" font-size="6.8" fill="#71717a">E2</text>
+        <rect x="222" y="51" width="22" height="13" rx="3" fill="#059669"/><text x="233" y="60" text-anchor="middle" font-size="6.8" fill="#fff">E3</text>
+        <rect x="251" y="51" width="22" height="13" rx="3" fill="#e4e4e7"/><text x="262" y="60" text-anchor="middle" font-size="6.8" fill="#71717a">E4</text>
+        <line x1="212" y1="43" x2="175" y2="51" stroke="#059669" stroke-width="1.2"/>
+        <line x1="230" y1="43" x2="233" y2="51" stroke="#059669" stroke-width="1.2"/>
+        <text x="221" y="77" text-anchor="middle" font-size="7.3" font-family="monospace" fill="#78350f">y = Σ G_e(x)·E_e(x)</text>
+        <text x="221" y="89" text-anchor="middle" font-size="7.2" font-weight="700" fill="#047857">✓ Muchos params, pocos FLOPs</text>
+        <text x="221" y="100" text-anchor="middle" font-size="7.2" fill="#be123c">✗ Pide VRAM y balanceo</text>
+
+        <!-- 3. SSMs / DeltaNet / Titans -->
+        <rect x="300" y="6" width="144" height="100" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+        <text x="372" y="21" text-anchor="middle" font-size="8.2" font-weight="800" fill="#047857">3. SSMs / DeltaNet / Titans</text>
+        <rect x="314" y="34" width="32" height="22" rx="4" fill="#fff" stroke="#059669"/>
+        <text x="330" y="48" text-anchor="middle" font-size="7.5" font-weight="800" fill="#047857">S_t−1</text>
+        <line x1="346" y1="45" x2="365" y2="45" stroke="#059669" stroke-width="1.4"/>
+        <rect x="366" y="34" width="64" height="22" rx="4" fill="#d1fae5" stroke="#059669"/>
+        <text x="398" y="48" text-anchor="middle" font-size="7.2" font-weight="800" fill="#065f46">Estado fijo S_t</text>
+        <text x="372" y="74" text-anchor="middle" font-size="7.2" fill="#065f46">Mamba (selectivo), DeltaNet</text>
+        <text x="372" y="85" text-anchor="middle" font-size="7.2" fill="#065f46">(borra y reescribe), Titans (GD).</text>
+        <text x="372" y="99" text-anchor="middle" font-size="7.2" font-weight="700" fill="#047857">✓ O(T) · VRAM O(1) en decode</text>
+
+        <!-- 4. Looped + PonderNet -->
+        <rect x="454" y="6" width="138" height="100" rx="6" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.3"/>
+        <text x="523" y="21" text-anchor="middle" font-size="8.2" font-weight="800" fill="#6b21a8">4. Looped + PonderNet</text>
+        <rect x="492" y="33" width="62" height="24" rx="5" fill="#fff" stroke="#7c3aed" stroke-width="1.3"/>
+        <text x="523" y="48" text-anchor="middle" font-size="7.6" font-weight="800" fill="#6b21a8">Bloque × K</text>
+        <path d="M554 41 C572 41, 572 63, 523 63 C476 63, 476 41, 491 41" fill="none" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="3 2"/>
+        <text x="523" y="77" text-anchor="middle" font-size="7.3" font-family="monospace" fill="#581c87">w_k = p_k ∏(1−p_j)</text>
+        <text x="523" y="89" text-anchor="middle" font-size="7.2" font-weight="700" fill="#047857">✓ Recicla pesos y piensa más</text>
+        <text x="523" y="100" text-anchor="middle" font-size="7.2" fill="#581c87">KL frena pasos innecesarios</text>
+
+        <!-- 5. Diffusion -->
+        <rect x="602" y="6" width="134" height="100" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.3"/>
+        <text x="669" y="21" text-anchor="middle" font-size="8.2" font-weight="800" fill="#be123c">5. Diffusion (Texto)</text>
+        <rect x="612" y="34" width="38" height="20" rx="4" fill="#ffe4e6" stroke="#e11d48"/>
+        <text x="631" y="47" text-anchor="middle" font-size="7.2" font-family="monospace" fill="#be123c">[M][M]</text>
+        <text x="669" y="47" text-anchor="middle" font-size="9" font-weight="800" fill="#e11d48">→</text>
+        <rect x="684" y="34" width="42" height="20" rx="4" fill="#ecfdf5" stroke="#059669"/>
+        <text x="705" y="47" text-anchor="middle" font-size="7.2" font-family="monospace" fill="#047857">El sol</text>
+        <text x="669" y="75" text-anchor="middle" font-size="7.2" fill="#881337">Desenmascara en paralelo</text>
+        <text x="669" y="87" text-anchor="middle" font-size="7.2" fill="#881337">(bidireccional, −ELBO).</text>
+        <text x="669" y="99" text-anchor="middle" font-size="7.2" font-weight="700" fill="#047857">✓ Rompe cuello 1 tok/paso</text>
+      </svg>
+    </div>
+    <p style="font-size:7.9pt"><b>Regla práctica:</b> hoy se combinan en <b>híbridos</b> (capas DeltaNet/Mamba o ventana local para $O(T)$ + atención global intercalada + MoE en el MLP + bucles para razonamiento).</p>
+  </div>
+
+  <!-- CAP 25: GENERAR TEXTO, LÍMITES + RECETA PYTORCH -->
+  <div class="grid-2-wide">
+    <!-- Left: Cap 25 concepts -->
+    <div class="card blue-left">
+      <div class="sec-tag blue">Cap. 25 · Generar texto y sus límites</div>
+      <h2>Decodificación, velocidad, garantías e interpretabilidad</h2>
+      <table class="ref" style="margin-top:3px">
+        <thead>
+          <tr>
+            <th style="width:31%">Técnica</th>
+            <th style="width:69%">Idea matemática y cuándo usarla</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Temp $\tau$, Top-$p$, <code>Min-P</code></b></td>
+            <td>$p_i \propto e^{z_i/\tau}$. <b>Top-$p$</b> suma masa $\ge p$; <b><code>Min-P</code></b> deja $p_i \ge p_{\min}\cdot p_{\max}$ (poda cola larga sin borrar al ganador).</td>
+          </tr>
+          <tr>
+            <td><b>Speculative Decoding</b></td>
+            <td>Draft $q$ escribe $\gamma$ tokens; Target $p$ verifica en 1 pase paralelo y acepta con $\min(1, p/q)$. <b>2–3× más rápido, cero sesgo.</b></td>
+          </tr>
+          <tr>
+            <td><b>Test-Time Compute</b></td>
+            <td>Cambiar cómputo al responder por precisión: Majority Vote, <b>ORM</b> (resultado) o <b>PRM</b> (puntúa cada paso). Ojo al <i>overthinking</i>.</td>
+          </tr>
+          <tr>
+            <td><b>Calibración (ECE)</b></td>
+            <td>$\text{ECE}=\sum\frac{|I_b|}{n}|\text{acc}(b)-\text{conf}(b)|$. Mide si "90% seguro" acierta 90%. Permite abstención selectiva con umbral $\tau$.</td>
+          </tr>
+          <tr>
+            <td><b>Split Conformal</b></td>
+            <td>Ordena errores $s_i = 1-\hat{p}(y_i\mid x_i)$ y toma $\hat{q}=s_{(\lceil(n+1)(1-\alpha)\rceil)}$. Garantía finita: $\mathbb{P}(Y_\star\in\mathcal{C}(X_\star))\ge 1-\alpha$.</td>
+          </tr>
+          <tr>
+            <td><b>SAEs (Caja negra)</b></td>
+            <td>Expande $\mathbf{x}\in\mathbb{R}^d$ a $K\gg d$ con $\mathcal{L}=\|\mathbf{x}-\hat{\mathbf{x}}\|_2^2+\lambda\|\mathbf{f}\|_1$ para desenredar neuronas en <i>superposición</i>.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pill good" style="margin-top:5px">
+        <b>Alucinaciones (Monofacts):</b> si $N_1$ hechos salen 1 sola vez en $n$ menciones, la tasa de hechos no vistos es $\hat{M}_0 = N_1/n$ — sin abstención ni RAG, un modelo finito <i>debe</i> inventar.
+      </div>
+    </div>
+
+    <!-- Right: PyTorch + Overloaded symbols -->
+    <div class="card amber-left">
+      <div class="sec-tag amber">Receta PyTorch + Símbolos sobrecargados</div>
+      <h2>Atención causal y Sampler <code>Min-P</code></h2>
+      <pre><code><span class="cm"># 1. FlashAttention causal (Cap. 21)</span>
+z = F.<span class="fn">scaled_dot_product_attention</span>(
+    Q, K, V, is_causal=<span class="kw">True</span>)
+
+<span class="cm"># 2. Sampler Temp + Min-P (Cap. 25)</span>
+p = F.<span class="fn">softmax</span>(logits / temp, dim=-<span class="num">1</span>)
+pmax = p.<span class="fn">max</span>(-<span class="num">1</span>, keepdim=<span class="kw">True</span>)[<span class="num">0</span>]
+p = p.<span class="fn">masked_fill</span>(p &lt; min_p * pmax, <span class="num">0.0</span>)
+tok = torch.<span class="fn">multinomial</span>(p, <span class="num">1</span>)</code></pre>
+
+      <div class="pill warn" style="margin-top:6px">
+        <b>⚠️ Símbolos para no mezclar en Parte 5:</b><br>
+        • <b>$\tau$</b>: temperatura (Cap. 25) vs. umbral de abstención.<br>
+        • <b>$\alpha$</b>: error Conformal vs. aceptación especulativa vs. Chinchilla.<br>
+        • <b>$\beta$</b>: peso KL (RLHF) vs. escritura DeltaNet ($\beta_t$) vs. Chinchilla.<br>
+        • <b>$H$</b>: cabezas de atención (no Hessiano ni entropía).<br>
+        • <b>$B$</b>: batch (Cap. 23) vs. Beam width / bins ECE (Cap. 25).<br>
+        • <b>$w_k$</b>: parada PonderNet (no peso $w$ ni token $w_t$).
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 5 (LLMs y Transformers)</span>
+    <span>Siguiente → Parte 6: Oficio de investigador (Caps. 26–28)</span>
+    <span>Página 2 / 2</span>
+  </footer>
+</section>
+
+<script src="../../vendor/katex/katex.min.js"></script>
+<script src="../../vendor/katex/contrib/auto-render.min.js"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false }
+    ],
+    throwOnError: false
+  });
+</script>
+</body>
+</html>

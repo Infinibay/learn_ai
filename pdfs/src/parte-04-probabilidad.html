@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>AIMaths — Resumen Visual Parte 4: Probabilidad e Información (Caps. 15–18)</title>
+  <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="sheet.css">
+</head>
+<body>
+
+<!-- ===================== PÁGINA 1: CAPS. 15–16 ===================== -->
+<section class="sheet" id="page-1">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 4 · Probabilidad e Información</h1>
+        <div class="sub">De $e^x$ y log-space sin underflow a distribuciones, Gaussiana, Bayes, incertidumbre y PonderNet.</div>
+      </div>
+      <div class="badge">CAPS. 15–18 · PÁG. 1/2</div>
+    </header>
+  </div>
+
+  <!-- CAP 15: EXPONENCIALES, LOGARITMOS Y PRECISIÓN NUMÉRICA -->
+  <div class="card accent-left">
+    <div class="sec-tag">Cap. 15 · Exponenciales, logaritmos y precisión numérica</div>
+    <h2>$e^x$ vuelve sumas en productos · $\ln$ vuelve productos en sumas (adiós underflow)</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 740 86" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#52525b"/>
+          </marker>
+        </defs>
+        <!-- Box 1: e^x -->
+        <rect x="6" y="7" width="174" height="72" rx="7" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+        <text x="93" y="22" text-anchor="middle" font-size="9.2" font-weight="800" fill="#9a3412">eˣ (base e ≈ 2.718)</text>
+        <text x="93" y="37" text-anchor="middle" font-size="8.6" font-family="monospace" fill="#18181b">e^(a+b) = eᵃ · eᵇ</text>
+        <text x="93" y="51" text-anchor="middle" font-size="8.2" fill="#52525b">Siempre &gt; 0 · respeta orden</text>
+        <text x="93" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#c2410c">Derivada regalada: (eˣ)' = eˣ</text>
+
+        <!-- Box 2: ln(x) vs underflow -->
+        <rect x="190" y="7" width="194" height="72" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+        <text x="287" y="22" text-anchor="middle" font-size="9.2" font-weight="800" fill="#047857">ln(x) · Salva del underflow</text>
+        <text x="287" y="37" text-anchor="middle" font-size="8.6" font-family="monospace" fill="#18181b">ln(a·b) = ln(a) + ln(b)</text>
+        <text x="287" y="51" text-anchor="middle" font-size="8" fill="#be123c">0.1¹⁰⁰ = 10⁻¹⁰⁰ → 0.0 (float32 💥)</text>
+        <text x="287" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#047857">∑ ln(0.1) = −230.3 nats (limpio ✓)</text>
+
+        <!-- Box 3: nats vs bits -->
+        <rect x="394" y="7" width="152" height="72" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="470" y="22" text-anchor="middle" font-size="9.2" font-weight="800" fill="#1d4ed8">nats vs. bits</text>
+        <text x="470" y="37" text-anchor="middle" font-size="8.6" font-family="monospace" fill="#18181b">bits = nats / ln(2)</text>
+        <text x="470" y="51" text-anchor="middle" font-size="8" fill="#52525b">ln(2) ≈ 0.6931</text>
+        <text x="470" y="65" text-anchor="middle" font-size="8.1" font-weight="700" fill="#1d4ed8">p=0.5 ⇒ 0.693 nats = 1 bit</text>
+
+        <!-- Box 4: LogSumExp -->
+        <rect x="556" y="7" width="178" height="72" rx="7" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="645" y="22" text-anchor="middle" font-size="9.2" font-weight="800" fill="#6d28d9">LogSumExp (cero overflow)</text>
+        <text x="645" y="37" text-anchor="middle" font-size="8.3" font-family="monospace" fill="#18181b">m + ln ∑ exp(zᵢ − m)</text>
+        <text x="645" y="51" text-anchor="middle" font-size="8" fill="#52525b">m = max(z) ⇒ zᵢ − m ≤ 0</text>
+        <text x="645" y="65" text-anchor="middle" font-size="8.1" font-weight="700" fill="#6d28d9">Máximo suave y derivable</text>
+      </svg>
+    </div>
+    <div class="grid-2" style="margin-top:4px">
+      <div class="pill info">
+        <b>Fase modular <code>% 2π</code> (en <code>float64</code>):</b> $\theta_{p,j} = \operatorname{resto}(p\cdot\omega_j,\,2\pi)$ antes de <code>cos/sin</code>. En $p=5\text{M}$, <code>float32</code> salta de a $0.5\text{ rad}$ (29° de error); envolver en <code>float64</code> evita romper rotaciones en textos largos.
+      </div>
+      <div class="pill aha">
+        <b>Escala $1/\sqrt{K}$ en bucles iterativos:</b> sumar $K$ pasos aleatorios infla la amplitud $\sqrt{K}\times$. Multiplicar cada paso por $1/\sqrt{K}$ ($\mathbf{h}_K = \mathbf{h}_0 + \sum \frac{1}{\sqrt{K}}\boldsymbol{\Delta}_k$) mantiene la norma en $O(1)$.
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 16: PROBABILIDAD PARA PROGRAMADORES (SIDE BY SIDE) -->
+  <div class="grid-2">
+    <!-- CAP 16A -->
+    <div class="card teal-left">
+      <div class="sec-tag teal">Cap. 16A · Condicional, Esperanza y Gaussiana</div>
+      <h2>Un array $\ge 0$ que suma <code>1.0</code> y su campana</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 108" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axis -->
+          <line x1="16" y1="86" x2="314" y2="86" stroke="#a1a1aa" stroke-width="1"/>
+          <!-- Shaded left tail Phi(z) -->
+          <path d="M26 85 C65 85 92 75 116 48 C134 28 148 16 165 16 L165 86 Z" fill="#dbeafe" opacity="0.75"/>
+          <!-- 68% band mu +- 1 sigma -->
+          <rect x="122" y="16" width="86" height="70" fill="#0d9488" opacity="0.12"/>
+          <!-- Bell curve -->
+          <path d="M26 85 C68 85 95 74 118 46 C135 26 149 16 165 16 C181 16 195 26 212 46 C235 74 262 85 304 85" fill="none" stroke="#18181b" stroke-width="2.1"/>
+          <!-- Mean line -->
+          <line x1="165" y1="12" x2="165" y2="86" stroke="#0d9488" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <!-- Sigma markers -->
+          <line x1="122" y1="42" x2="122" y2="86" stroke="#0d9488" stroke-width="1" stroke-dasharray="2 2"/>
+          <line x1="208" y1="42" x2="208" y2="86" stroke="#0d9488" stroke-width="1" stroke-dasharray="2 2"/>
+          <!-- Labels -->
+          <text x="165" y="99" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0d9488">μ</text>
+          <text x="122" y="99" text-anchor="middle" font-size="7.8" fill="#52525b">μ−σ</text>
+          <text x="208" y="99" text-anchor="middle" font-size="7.8" fill="#52525b">μ+σ</text>
+          <text x="78" y="99" text-anchor="middle" font-size="7.5" fill="#71717a">μ−2σ</text>
+          <text x="252" y="99" text-anchor="middle" font-size="7.5" fill="#71717a">μ+2σ</text>
+          <!-- Annotations -->
+          <rect x="136" y="24" width="58" height="25" rx="4" fill="#ffffff" fill-opacity="0.88"/>
+          <text x="165" y="35" text-anchor="middle" font-size="8.2" font-weight="800" fill="#0f766e">68% (±1σ)</text>
+          <text x="165" y="45" text-anchor="middle" font-size="7.5" fill="#0f766e">95% (±2σ)</text>
+          <rect x="20" y="12" width="90" height="28" rx="5" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="65" y="24" text-anchor="middle" font-size="7.8" font-weight="800" fill="#1d4ed8">CDF Φ(z) = P(Z≤z)</text>
+          <text x="65" y="35" text-anchor="middle" font-size="7.3" fill="#1e40af">compuerta de GELU!</text>
+          <text x="272" y="24" text-anchor="middle" font-size="8.5" font-weight="800" fill="#18181b">𝒩(μ, σ²)</text>
+          <text x="272" y="36" text-anchor="middle" font-size="7.4" fill="#52525b">torch.randn</text>
+        </svg>
+      </div>
+      <div class="formula-box">
+        $$P(x_{1:T}) = \prod_{t=1}^{T} P(x_t \mid x_{&lt;t}) \;\Longrightarrow\; \ln P = \sum_{t=1}^{T} \ln P(x_t \mid x_{&lt;t})$$
+      </div>
+      <p><b>Condicional $P(A\mid B)$:</b> prob. de $A$ <i>dado que ya vi $B$</i>. La <b>regla de la cadena</b> arma frases enteras token a token en un <code>for</code>.</p>
+      <p><b>Esperanza y dispersión:</b> $\mathbb{E}[X] = \sum x_i P(x_i) = \mu$, varianza $\sigma^2 = \mathbb{E}[(X-\mu)^2]$ y desvío $\sigma = \sqrt{\sigma^2}$.</p>
+      <div class="pill good" style="margin-top:4px">
+        <b>Varianza aditiva:</b> si son indep., $\operatorname{Var}(X+Y)=\operatorname{Var}(X)+\operatorname{Var}(Y)$ y $\operatorname{Var}(cX)=c^2\operatorname{Var}(X)$ (de acá salen Xavier $1/\sqrt{n_{\text{in}}}$ y $1/\sqrt{K}$).
+      </div>
+    </div>
+
+    <!-- CAP 16B -->
+    <div class="card blue-left">
+      <div class="sec-tag blue">Cap. 16B · Bayes, Incertidumbre y PonderNet</div>
+      <h2>Actualizar creencias, dos dudas y parada geométrica</h2>
+      <div class="formula-box">
+        $$P(H \mid D) = \frac{P(D \mid H)\,P(H)}{P(D)} \quad\Big(\text{Posterior} \propto \text{Likelihood}\times\text{Prior}\Big)$$
+      </div>
+      <p><b>Trampa de tasa base:</b> test 99% certero con 5% falsos positivos y prior $P(H)=2\%$: en 1.000 commits hay 20 bugs reales y 49 falsas alarmas $\implies P(\text{bug}\mid +) = 20/69 \approx \mathbf{29\%}$ (¡no 99%!).</p>
+
+      <div class="grid-2" style="margin:5px 0;gap:5px">
+        <div class="op-box" style="text-align:left;padding:5px 7px;border-color:#fcd34d;background:#fffbeb">
+          <div style="font-size:7.6pt;font-weight:800;color:#b45309">🎲 Aleatoria (del dato)</div>
+          <div class="op-desc" style="color:#78350f">Azar real (moneda 50/50). Modelos coinciden; <b>no baja</b> con más datos.</div>
+        </div>
+        <div class="op-box" style="text-align:left;padding:5px 7px;border-color:#bfdbfe;background:#eff6ff">
+          <div style="font-size:7.6pt;font-weight:800;color:#1d4ed8">🧭 Epistémica (del modelo)</div>
+          <div class="op-desc" style="color:#1e3a8a">Ignorancia: modelos discrepan. <b>Sí baja</b> con más datos o memoria.</div>
+        </div>
+      </div>
+
+      <div class="formula-box" style="margin-top:4px;font-size:8.3pt">
+        $$\text{PonderNet:}\quad P(k) = p_k \prod_{j=1}^{k-1}(1 - p_j) \;\;(k&lt;K), \quad P(K)=\prod_{j=1}^{K-1}(1-p_j)$$
+      </div>
+      <p><b>Parada geométrica (<code>PonderNet</code>):</b> decide cuántos pasos pensar ($1$ en <code>2+2</code>, $8$ en un bug). Se regulariza contra un prior geométrico ($\lambda_p = 0.25 \Rightarrow \mathbb{E}[k]\approx 4$).</p>
+      <p><b>Reponderación de corpus $N^\alpha$:</b> $P(i)=N_i^\alpha/\sum_j N_j^\alpha$. Con $\alpha=0.5$ ($\sqrt{N_i}$), un shard chico de código no queda aplastado ni memorizado.</p>
+    </div>
+  </div>
+
+  <!-- BOTTOM TABLE PAGE 1 -->
+  <div class="card white">
+    <div class="sec-tag">Diccionario rápido + PyTorch · Caps. 15 y 16</div>
+    <table class="ref">
+      <thead>
+        <tr>
+          <th style="width:23%">Concepto</th>
+          <th style="width:27%">Fórmula / Notación</th>
+          <th style="width:27%">PyTorch 1-liner</th>
+          <th style="width:23%">Para qué sirve</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>LogSumExp</b></td>
+          <td>$m + \ln\sum e^{z_i - m}$</td>
+          <td><code>torch.logsumexp(z, dim=-1)</code></td>
+          <td>Suma exponenciales sin overflow a <code>inf</code>.</td>
+        </tr>
+        <tr>
+          <td><b>Fase modular</b></td>
+          <td>$\operatorname{resto}(p\cdot\omega_j,\,2\pi)$</td>
+          <td><code>torch.remainder(p*w, 2*pi)</code></td>
+          <td>Evita degradar rotaciones en contextos largos.</td>
+        </tr>
+        <tr>
+          <td><b>Normal y CDF $\Phi(z)$</b></td>
+          <td>$X \sim \mathcal{N}(\mu, \sigma^2),\;\Phi(z)$</td>
+          <td><code>torch.randn(n)*s + mu</code> · <code>ndtr(z)</code></td>
+          <td>Inicializar pesos, ruido y compuerta <code>GELU</code>.</td>
+        </tr>
+        <tr>
+          <td><b>Muestreo y corpus</b></td>
+          <td>$x \sim P$, $P(i)\propto N_i^{0.5}$</td>
+          <td><code>torch.multinomial(p, 1)</code> · <code>N.pow(0.5)</code></td>
+          <td>Elegir tokens y balancear datasets chicos/grandes.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 4 (Probabilidad e Información)</span>
+    <span>Caps. 15–16: Log-space, Gaussiana, Bayes y PonderNet</span>
+    <span>Página 1 / 2</span>
+  </footer>
+</section>
+
+<!-- ===================== PÁGINA 2: CAPS. 17–18 ===================== -->
+<section class="sheet" id="page-2">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 4 · Softmax, Entropía e Información</h1>
+        <div class="sub">Cómo convertir logits en probabilidades (con temperatura y abstención) y entrenar LLMs midiendo sorpresa en bits.</div>
+      </div>
+      <div class="badge">CAPS. 17–18 · PÁG. 2/2</div>
+    </header>
+  </div>
+
+  <!-- CAP 17: SOFTMAX, TEMPERATURA, GUMBEL Y NULL-SINK -->
+  <div class="card purple-left">
+    <div class="sec-tag purple">Cap. 17 · Softmax, Temperatura $\tau$, Gumbel-Softmax y Null-Sink</div>
+    <div class="grid-2-wide">
+      <div>
+        <h2>De logits crudos a probabilidades sin explotar ni forzar ruido</h2>
+        <div class="formula-box" style="margin:3px 0 4px">
+          $$\operatorname{softmax}(z_i) = \frac{e^{z_i/\tau}}{\sum_j e^{z_j/\tau}} = e^{\,z_i/\tau - \operatorname{LSE}(\mathbf{z}/\tau)}$$
+        </div>
+        <p><b>Estabilidad ($z - \max z$):</b> restar $m=\max(\mathbf{z})$ cancela $e^{-m}$ y evita <code>exp(1000)=inf/inf=NaN</code>. Para log-probs nunca hagas <code>log(softmax(z))</code>: usá <code>F.log_softmax</code> directo.</p>
+        <p><b><code>Gumbel-Softmax</code>:</b> sortear rompe <code>backward()</code>. Sacás el azar afuera con $g_i = -\ln(-\ln u_i)$ y relajás: $\mathbf{y} = \operatorname{softmax}((\mathbf{z}+\mathbf{g})/\tau)$ (con <code>hard=True</code> usa STE).</p>
+        <p><b><code>Attention Sink</code> &amp; <code>Null-Sink</code>:</b> como $\sum p_j = 1$ siempre, si nada coincide Softmax igual reparte 100% entre ruido (en textos largos vuelca masa al 1er token). <code>Null-Sink</code> agrega un logit de abstención $z_{\text{null}} = \theta_{\text{sim}}\cdot\tau_{\text{inv}}$ y mide <code>evidence</code> $= 1 - \alpha_{\text{null}}$.</p>
+      </div>
+
+      <div>
+        <div class="svg-wrap" style="margin-top:0">
+          <svg viewBox="0 0 280 144" xmlns="http://www.w3.org/2000/svg">
+            <text x="140" y="13" text-anchor="middle" font-size="8.6" font-weight="800" fill="#6d28d9">Temperatura τ sobre logits = [2.0, 1.0]</text>
+            <!-- Row 1: Cold tau=0.2 -->
+            <text x="8" y="31" font-size="8" font-weight="800" fill="#1d4ed8">🧊 τ=0.2 (Fría)</text>
+            <rect x="88" y="21" width="164" height="14" rx="3" fill="#2563eb"/>
+            <text x="170" y="31" text-anchor="middle" font-size="7.8" font-weight="800" fill="#ffffff">99.3% (casi argmax)</text>
+            <rect x="254" y="21" width="4" height="14" rx="1.5" fill="#93c5fd"/>
+            <text x="261" y="31" font-size="7.2" fill="#52525b">0.7%</text>
+
+            <!-- Row 2: Normal tau=1.0 -->
+            <text x="8" y="55" font-size="8" font-weight="800" fill="#047857">⚖️ τ=1.0 (Base)</text>
+            <rect x="88" y="45" width="121" height="14" rx="3" fill="#059669"/>
+            <text x="148" y="55" text-anchor="middle" font-size="7.8" font-weight="800" fill="#ffffff">73.1%</text>
+            <rect x="211" y="45" width="45" height="14" rx="3" fill="#6ee7b7"/>
+            <text x="233" y="55" text-anchor="middle" font-size="7.5" font-weight="700" fill="#065f46">26.9%</text>
+
+            <!-- Row 3: Hot tau=4.0 -->
+            <text x="8" y="79" font-size="8" font-weight="800" fill="#be123c">🔥 τ=4.0 (Alta)</text>
+            <rect x="88" y="69" width="93" height="14" rx="3" fill="#e11d48"/>
+            <text x="134" y="79" text-anchor="middle" font-size="7.8" font-weight="800" fill="#ffffff">56.2%</text>
+            <rect x="183" y="69" width="73" height="14" rx="3" fill="#fda4af"/>
+            <text x="219" y="79" text-anchor="middle" font-size="7.5" font-weight="700" fill="#881337">43.8%</text>
+
+            <!-- Divider -->
+            <line x1="8" y1="93" x2="272" y2="93" stroke="#e4e4e7" stroke-width="1"/>
+            <!-- Null-Sink visual -->
+            <text x="140" y="106" text-anchor="middle" font-size="8.2" font-weight="800" fill="#7c3aed">Null-Sink: cuando ningún slot sirve (s₁=0.18)</text>
+            <rect x="8" y="113" width="218" height="16" rx="3" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>
+            <text x="117" y="124" text-anchor="middle" font-size="7.6" font-weight="800" fill="#5b21b6">α_null = 96.9% (absorbe el ruido ✓)</text>
+            <rect x="229" y="113" width="43" height="16" rx="3" fill="#f4f4f5" stroke="#d4d4d8"/>
+            <text x="250" y="124" text-anchor="middle" font-size="7.2" fill="#52525b">3.1%</text>
+            <text x="140" y="139" text-anchor="middle" font-size="7.3" fill="#52525b">evidence = 1 − α_null = 0.031 ⇒ cierra la compuerta</text>
+          </svg>
+        </div>
+        <div class="pill info" style="margin-top:4px;font-size:7.6pt">
+          <b>Nota de papers:</b> $\beta = 1/\tau$ es la <i>temperatura inversa</i> ($\beta$ grande = frío/voraz; $\beta$ chico = caliente/plano).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 18: INFORMACIÓN, ENTROPÍA, CROSS-ENTROPY, BPB, KL E INFONCE -->
+  <div class="card accent-left">
+    <div class="sec-tag">Cap. 18 · Información, Entropía, Cross-Entropy, Perplexity, BPB, KL e InfoNCE</div>
+    <h2>Castigar probabilidades en bits, comparar vocabularios y buscar recuerdos</h2>
+
+    <div class="grid-4" style="margin-top:4px">
+      <div class="op-box">
+        <div class="op-sym">Sorpresa</div>
+        <div class="op-desc">$I(p) = -\log_2 p$ bits.<br>$p=0.5 \Rightarrow 1$ bit; $p\to 0 \Rightarrow +\infty$.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">Entropía</div>
+        <div class="op-desc">$H(P) = -\sum p_i\log_2 p_i$.<br>Sorpresa media; máx. en uniforme.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">Cross-Entropy</div>
+        <div class="op-desc">$\mathcal{L}_{\text{CE}} = -\ln(Q_{\text{real}})$.<br>NLL: la loss de todos los LLMs.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">PPL y BPB</div>
+        <div class="op-desc">$\text{PPL}=e^{\mathcal{L}}$ ($2^H$ en bits).<br>$\text{BPB}=\frac{\mathcal{L}}{\ln 2}\cdot\phi$ (compara vocabs).</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:6px">
+      <div>
+        <p><b>Divergencia KL (asimétrica):</b> $D_{\text{KL}}(P\|Q) = \sum P(i)\ln\frac{P(i)}{Q(i)} = H(P,Q) - H(P) \ge 0$ (vale $0 \iff Q=P$). Dar vuelta $P$ y $Q$ <b>cambia el resultado</b>:</p>
+        <p style="font-size:7.9pt">• <b>Forward KL</b> $D_{\text{KL}}(P\|Q)$: <i>mode-covering</i> (destilación maestro→alumno).<br>• <b>Reverse KL</b> $D_{\text{KL}}(Q\|P)$: <i>mode-seeking</i> (anclaje de política / PonderNet).</p>
+        <div class="formula-box" style="margin:4px 0 2px;font-size:7.9pt;padding:4px 6px">
+          $$\mathcal{L}_{\text{InfoNCE}} = -\ln\frac{e^{\cos(\mathbf{q},\mathbf{k}_+)/\tau}}{e^{\cos(\mathbf{q},\mathbf{k}_+)/\tau} + \sum_j e^{\cos(\mathbf{q},\mathbf{k}_j^-)/\tau}}$$
+        </div>
+        <p style="font-size:7.8pt"><b><code>InfoNCE</code> ($\tau=0.08$):</b> amplifica cosenos en $[-1,1]$; los distractores $\mathbf{k}_j^-$ van <b>solo</b> al denominador.</p>
+      </div>
+
+      <div>
+        <div class="svg-wrap" style="margin-top:0">
+          <svg viewBox="0 0 330 102" xmlns="http://www.w3.org/2000/svg">
+            <line x1="165" y1="6" x2="165" y2="96" stroke="#e4e4e7" stroke-width="1" stroke-dasharray="3 3"/>
+            <!-- Left: Forward KL (mode-covering) -->
+            <text x="82" y="14" text-anchor="middle" font-size="8.2" font-weight="800" fill="#2563eb">Forward KL · D_KL(P ‖ Q)</text>
+            <line x1="12" y1="78" x2="152" y2="78" stroke="#a1a1aa" stroke-width="1"/>
+            <!-- True bimodal P -->
+            <path d="M16 77 C30 77 38 26 52 26 C66 26 72 74 82 74 C92 74 98 26 112 26 C126 26 134 77 148 77" fill="none" stroke="#18181b" stroke-width="1.8"/>
+            <!-- Covering Q -->
+            <path d="M16 77 C35 77 50 44 82 44 C114 44 129 77 148 77" fill="#dbeafe" fill-opacity="0.55" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 2"/>
+            <text x="82" y="91" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d4ed8">Cubre ambos picos (mode-covering)</text>
+
+            <!-- Right: Reverse KL (mode-seeking) -->
+            <text x="248" y="14" text-anchor="middle" font-size="8.2" font-weight="800" fill="#e11d48">Reverse KL · D_KL(Q ‖ P)</text>
+            <line x1="178" y1="78" x2="318" y2="78" stroke="#a1a1aa" stroke-width="1"/>
+            <!-- True bimodal P -->
+            <path d="M182 77 C196 77 204 26 218 26 C232 26 238 74 248 74 C258 74 264 26 278 26 C292 26 300 77 314 77" fill="none" stroke="#18181b" stroke-width="1.8"/>
+            <!-- Seeking Q on right peak -->
+            <path d="M244 77 C258 77 265 24 278 24 C291 24 298 77 312 77" fill="#ffe4e6" fill-opacity="0.6" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 2"/>
+            <text x="248" y="91" text-anchor="middle" font-size="7.5" font-weight="700" fill="#be123c">Elige 1 pico (mode-seeking)</text>
+          </svg>
+        </div>
+        <p style="font-size:7.6pt;color:var(--muted);margin-top:3px"><b>Lectura PPL y BPB:</b> $\text{PPL}=10$ ($\mathcal{L}=2.30$) equivale a dudar como un dado de 10 caras. Un byte al azar cuesta <code>8.0 BPB</code> ($256=2^8$); bajar a <code>1.0 BPB</code> comprime el texto <b>8×</b> (métrica justa entre byte-level y subwords).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM GRID: DICCIONARIO + PYTORCH & SYMBOL ALERTS -->
+  <div class="grid-2">
+    <!-- Dictionary -->
+    <div class="card white">
+      <div class="sec-tag teal">Diccionario rápido · Caps. 17 y 18</div>
+      <table class="ref">
+        <thead>
+          <tr>
+            <th style="width:27%">Concepto</th>
+            <th style="width:46%">PyTorch 1-liner</th>
+            <th style="width:27%">Clave</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Softmax + $\tau$</b></td>
+            <td><code>F.softmax(z/tau, -1)</code></td>
+            <td>Probs en inferencia.</td>
+          </tr>
+          <tr>
+            <td><b>Log-Softmax</b></td>
+            <td><code>F.log_softmax(z, -1)</code></td>
+            <td>$z - \operatorname{LSE}(\mathbf{z})$ estable.</td>
+          </tr>
+          <tr>
+            <td><b>Gumbel-Softmax</b></td>
+            <td><code>F.gumbel_softmax(z, .5, True)</code></td>
+            <td>Discreto + STE.</td>
+          </tr>
+          <tr>
+            <td><b>Cross-Entropy</b></td>
+            <td><code>F.cross_entropy(z, y)</code></td>
+            <td>Recibe logits crudos.</td>
+          </tr>
+          <tr>
+            <td><b>BPB y PPL</b></td>
+            <td><code>loss/ln2</code> · <code>math.exp(loss)</code></td>
+            <td>Bits/byte · opciones.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PyTorch Recipe + Overloaded Symbols -->
+    <div class="card amber-left">
+      <div class="sec-tag amber">Receta PyTorch + Alertas de símbolos</div>
+      <pre><code>loss = F.<span class="fn">cross_entropy</span>(logits, y)  <span class="cm"># nats</span>
+bpb  = loss.<span class="fn">item</span>() / math.<span class="fn">log</span>(<span class="num">2</span>)   <span class="cm"># bits/byte</span>
+kl   = (P * (P.<span class="fn">log</span>() - Q.<span class="fn">log</span>())).<span class="fn">sum</span>()
+nce  = F.<span class="fn">cross_entropy</span>((q@k.T)/<span class="num">0.08</span>, idx)</code></pre>
+      <div class="pill warn" style="margin-top:5px;font-size:7.6pt;line-height:1.32">
+        <b>⚠️ Símbolos sobrecargados:</b>
+        <b>$\sigma$</b> = desvío estándar (Cap. 16), sigmoide $\sigma(z)$ (Cap. 11) o valor singular (Cap. 10).
+        <b>$H$</b> = entropía $H(P)$ (Cap. 18), Hessiano (Cap. 04) o cabezas de atención (Cap. 09).
+        <b>$\tau$</b> = temperatura Softmax (Cap. 17), escala InfoNCE ($0.08$) o umbral ($T$ = largo o $^\top$).
+        <b>$e$</b> = Euler $2.718\dots$ (nunca error).
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 4 (Probabilidad e Información)</span>
+    <span>Siguiente → Parte 5: Transformers (Caps. 19–22)</span>
+    <span>Página 2 / 2</span>
+  </footer>
+</section>
+
+<script src="../../vendor/katex/katex.min.js"></script>
+<script src="../../vendor/katex/contrib/auto-render.min.js"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false }
+    ],
+    throwOnError: false
+  });
+</script>
+</body>
+</html>

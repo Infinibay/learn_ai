@@ -17,7 +17,7 @@
   </div>
   <div class="seg-progress" id="seg-progress"></div>
   <div class="topbar-right">
-    <span class="slide-counter" id="slide-counter">01 / 13</span>
+    <span class="slide-counter" id="slide-counter">01 / 14</span>
     <button class="icon-btn" id="btn-index">☰ Índice</button>
   </div>
 </header>
@@ -289,7 +289,7 @@ torch.linalg.det(W)  # -> tensor(0.) (¡aplastó el espacio!)</code></pre>
           </div>
           <div class="pill-card">
             <div class="ico">📦</div>
-            <h4>3. En PyTorch (<code>nn.Linear</code>, Slide 12): <code>X @ W.T + b</code></h4>
+            <h4>3. En PyTorch (<code>nn.Linear</code>): <code>X @ W.T + b</code></h4>
             <p>PyTorch guarda $\mathbf{W}$ como <code>(out, in)</code>, así que al multiplicar un batch <code>(batch, in)</code> usa <code>W.T</code>.</p>
           </div>
         </div>
@@ -364,37 +364,28 @@ print(torch.linalg.vector_norm(Q @ x))       # -> 5.0 (no estira!)</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 11: PROYECCIONES ORTOGONALES -->
-  <section class="slide" id="slide-11" data-title="¿Cómo te quedás solo con la sombra de una flecha sobre un eje?">
+  <!-- SLIDE 11: PROBLEMA PRIMERO — PARA QUÉ QUERÉS LA SOMBRA DE UN VECTOR -->
+  <section class="slide" id="slide-11" data-title="¿Cómo separás una señal (o borrás un sesgo) de un vector?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">10 · Primero con números: bajar la sombra</div>
-        <h2>¿Cómo bajás la sombra de una flecha sobre un eje?</h2>
-        <p style="font-size:13.6px;margin-bottom:6px">Tenés <code>x = [3, 4]</code> y un eje horizontal unitario <code>û = [1, 0]</code>. Querés quedarte <b>solo con la sombra de <code>x</code> sobre <code>û</code></b> (<code>[3, 0]</code>) y separar el resto perpendicular (<code>[0, 4]</code>). Para <i>cualquier</i> eje unitario $\hat{\mathbf{u}}$, son 2 pasos:</p>
-        <ol style="font-size:13.3px;padding-left:18px;margin:0 0 8px;line-height:1.45">
-          <li>Medí cuánto de $\mathbf{x}$ apunta en $\hat{\mathbf{u}}$: el escalar $\hat{\mathbf{u}} \cdot \mathbf{x}$.</li>
-          <li>Estirá $\hat{\mathbf{u}}$ por ese número: $\text{sombra} = (\hat{\mathbf{u}} \cdot \mathbf{x})\,\hat{\mathbf{u}}$.</li>
+        <div class="eyebrow">10 · Primero el problema: separar señales</div>
+        <h2>¿Cómo separás una señal (o borrás un sesgo) de un vector?</h2>
+        <p style="font-size:14.2px">Imaginá que el embedding de <code>"reina"</code> (<code>x</code>) mezcla <b>dos cosas</b> a la vez: su parte de <b>realeza</b> (en la dirección del eje unitario $\hat{\mathbf{u}}$) y todo lo demás (perpendicular a $\hat{\mathbf{u}}$). <b>😱 ¡Oh no!</b> ¿Cómo extraés <i>solo</i> cuánta realeza tiene, o cómo <b>borrás</b> un sesgo/ruido sin arruinar el resto?</p>
+        <p style="font-size:14.2px"><b>💡 La idea (la sombra):</b> imaginá una linterna alumbrando a $90^\circ$ sobre la recta $\hat{\mathbf{u}}$. La <b>sombra</b> de $\mathbf{x}$ sobre $\hat{\mathbf{u}}$ es exactamente el pedazo de $\mathbf{x}$ que apunta en esa dirección:</p>
+        <ol style="font-size:13.8px;padding-left:18px;margin:6px 0 10px;line-height:1.5">
+          <li>Medís cuánto apunta $\mathbf{x}$ en $\hat{\mathbf{u}}$: el número $s = \hat{\mathbf{u}} \cdot \mathbf{x}$ (Cap. 07).</li>
+          <li>Estirás $\hat{\mathbf{u}}$ por ese número: <b>$\text{sombra} = (\hat{\mathbf{u}} \cdot \mathbf{x})\,\hat{\mathbf{u}}$</b> (flecha verde).</li>
+          <li>Lo que sobra (<b>$\text{resto} = \mathbf{x} - \text{sombra}$</b>, flecha roja) queda a $90^\circ$: ¡es $\mathbf{x}$ con esa dirección <b>borrada</b>!</li>
         </ol>
 
-        <div data-step="1" class="step-collapse">
-          <p style="font-size:13.2px;margin:0 0 5px">En los papers, la matriz que empaqueta ambos pasos se llama <b>proyección ortogonal</b> ($\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top$):</p>
-          <div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:0.9em">
-            $$\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top, \quad \mathbf{P}\mathbf{x} = (\hat{\mathbf{u}} \cdot \mathbf{x})\hat{\mathbf{u}}, \quad \mathbf{P}^2 = \mathbf{P}, \quad (\mathbf{I}-\mathbf{P})\mathbf{x} \perp \mathbf{P}\mathbf{x}$$
-          </div>
-          <pre style="font-size:11.8px;padding:8px 12px;margin:6px 0"><code class="py">u_hat = F.normalize(torch.tensor([3.0, 4.0]), dim=0)
-P = torch.outer(u_hat, u_hat)   # (2, 2): empaqueta los 2 pasos!
-x = torch.tensor([2.4, 2.0])
-px = P @ x                      # -> [1.824, 2.432] (sombra sobre u_hat)
-perp = x - px                   # -> [0.576, -0.432] (a 90° de px!)</code></pre>
-          <div class="aha-pill" style="padding:8px 12px;font-size:13px">
-            <div class="tag">💡 ¿Por qué $\mathbf{P}^2 = \mathbf{P}$ (idempotencia)?</div>
-            Si proyectás una sombra que ya está apoyada sobre la recta $\hat{\mathbf{u}}$, ¡no se mueve ni un milímetro! Aplicarla 2 veces da lo mismo que aplicarla 1 vez.
-          </div>
+        <div class="aha-pill" style="padding:9px 13px;font-size:13.4px">
+          <div class="tag">🎯 Ejemplo chiquito para verlo obvio</div>
+          Si <code>x = [3, 4]</code> y $\hat{\mathbf{u}} = [1, 0]$ (eje Este): la sombra es <code>[3, 0]</code> (solo la parte Este) y el resto es <code>[0, 4]</code> (la parte Norte, a $90^\circ$).
         </div>
       </div>
 
       <div class="studio-card">
-        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Arrastrá la punta de <span class="c-x">x</span> o girá el eje unitario <span class="c-b">û</span></div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Arrastrá <span class="c-x">x</span> o girá el eje <span class="c-b">û</span>: verde = sombra, roja = resto a 90°</div>
         <canvas id="c8-s9-canvas" style="cursor:grab"></canvas>
         <div class="knob-rack" style="margin-top:8px">
           <div class="knob-unit">
@@ -412,11 +403,49 @@ perp = x - px                   # -> [0.576, -0.432] (a 90° de px!)</code></pre
     </div>
   </section>
 
-  <!-- SLIDE 12: PYTORCH nn.Linear Y torch.bmm -->
-  <section class="slide" id="slide-12" data-title="¿Cómo se escribe una capa de matrices en PyTorch?">
+  <!-- SLIDE 12: EMPAQUETAR LA SOMBRA EN UNA SOLA MATRIZ (PROYECCIÓN ORTOGONAL) -->
+  <section class="slide" id="slide-12" data-title="¿Cómo empaquetás esa sombra en una sola matriz?">
     <div class="slide-inner split even">
       <div>
-        <div class="eyebrow">11 · De la matemática a PyTorch real</div>
+        <div class="eyebrow">11 · Empaquetar los 2 pasos en 1 matriz</div>
+        <h2>¿Cómo empaquetás esa sombra en una sola matriz?</h2>
+        <p style="font-size:14.2px">En vez de hacer los 2 pasos cada vez, podés armar una sola matriz que al multiplicar por $\mathbf{x}$ te devuelva la sombra directo. En los papers se llama <b>proyección ortogonal ($\mathbf{P}$)</b>:</p>
+
+        <div class="formula-stage" style="margin:10px 0;padding:10px 12px;font-size:0.95em">
+          $$\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top \;\Longrightarrow\; \mathbf{P}\mathbf{x} = (\hat{\mathbf{u}} \cdot \mathbf{x})\hat{\mathbf{u}}$$
+          $$\mathbf{P}^2 = \mathbf{P} \qquad \text{y} \qquad (\mathbf{x} - \mathbf{P}\mathbf{x}) \perp \mathbf{P}\mathbf{x}$$
+        </div>
+
+        <div class="aha-pill" style="padding:10px 13px;font-size:13.6px">
+          <div class="tag">💡 ¿Por qué $\mathbf{P}^2 = \mathbf{P}$ (idempotencia)?</div>
+          Si volvés a sacar la sombra de algo que <i>ya</i> está aplastado sobre la recta $\hat{\mathbf{u}}$, ¡no se mueve ni un milímetro! Aplicarla 2 veces da exactamente lo mismo que aplicarla 1 vez.
+        </div>
+      </div>
+
+      <div>
+        <pre style="font-size:12.2px;padding:12px 14px;margin:0 0 12px"><code class="py">import torch, torch.nn.functional as F
+
+u = F.normalize(torch.tensor([3.0, 4.0]), dim=0)
+P = torch.outer(u, u)         # matriz (2, 2): P = u @ u.T
+
+x = torch.tensor([2.4, 2.0])
+sombra = P @ x                # -> [1.824, 2.432] (parte en u)
+limpio = x - sombra           # -> [0.576, -0.432] (u borrado!)
+print((sombra * limpio).sum())# -> 0.0 (a 90° exactos!)</code></pre>
+
+        <div class="llm-pill" style="margin:0;padding:10px 14px;font-size:13.6px">
+          <div class="tag">🧠 ¿Dónde se usa esto en IA?</div>
+          1) <b>Borrar sesgos o conceptos</b> de un embedding (<code>x_limpio = x - P @ x</code>). 2) <b>Comprimir matrices</b> quedándote con los ejes donde cae más sombra (Cap. 10). 3) <b>Mantener señales independientes</b> a $90^\circ$ en capas de memoria.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: PYTORCH nn.Linear Y torch.bmm -->
+  <section class="slide" id="slide-13" data-title="¿Cómo se escribe una capa de matrices en PyTorch?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">12 · De la matemática a PyTorch real</div>
         <h2>¿Cómo se escribe una capa de matrices en PyTorch?</h2>
         <p style="font-size:14.2px">En PyTorch, la capa $\mathbf{y} = \mathbf{W}\mathbf{x} + \mathbf{b}$ (en batch: <code>X @ W.T + b</code>) se llama <b><code>nn.Linear</code></b>:</p>
         <pre style="font-size:12.2px;margin-top:8px"><code class="py">import math, torch, torch.nn as nn
@@ -448,11 +477,11 @@ print(s1.shape)  # -> torch.Size([4, 16, 256])</code></pre>
     </div>
   </section>
 
-  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 9">
+  <!-- SLIDE 14: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-14" data-title="Resumen y puente al Capítulo 9">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">12 · Resumen del Capítulo 08</div>
+        <div class="eyebrow">13 · Resumen del Capítulo 08</div>
         <h2>Ya dominás vectores y matrices. Siguiente: Tensores</h2>
         <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo subimos a 3D y 4D para entender los <b>tensores</b> de PyTorch — el formato real de batches, cabezas paralelas y expertos.</p>
 

@@ -394,7 +394,7 @@
       c.fillText("−1.0 (180°)", pad.l, H - pad.b + 16);
       c.textAlign = "center";
       c.fillStyle = C.y;
-      c.fillText("0 (90° ortogonal)", midX, H - pad.b + 16);
+      c.fillText("0 (90° sin pisarse)", midX, H - pad.b + 16);
       c.textAlign = "right";
       c.fillStyle = C.text;
       c.fillText("+1.0 (0°)", W - pad.r, H - pad.b + 16);
@@ -404,9 +404,9 @@
       c.textAlign = "center";
       c.fillText(`240 pares aleatorios en ℝ^${d}`, W / 2, 16);
 
-      stats.innerHTML = `<span class="stat-chip">Solapamiento RMS: <b>${rmsOverlap.toFixed(3)}</b></span>
-        <span class="stat-chip good">Teórico 1/√d: <b>${theory.toFixed(3)}</b></span>
-        <span class="stat-chip">${pctNear.toFixed(0)}% de los pares casi a 90°</span>`;
+      stats.innerHTML = `<span class="stat-chip">Cruce típico: <b>${rmsOverlap.toFixed(3)}</b></span>
+        <span class="stat-chip good">Esperado (1/√d): <b>${theory.toFixed(3)}</b></span>
+        <span class="stat-chip">${pctNear.toFixed(0)}% casi a 90° (sin pisarse)</span>`;
     }
 
     dSlider.addEventListener("input", () => {

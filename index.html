@@ -56,8 +56,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const map = document.getElementById("course-map");
   let html = "";
   for (const part of window.CURRICULUM) {
+    const pdfBtn = part.pdf
+      ? `<a class="btn" href="${part.pdf}" target="_blank" download style="padding:6px 12px;font-size:13px;white-space:nowrap;margin-left:auto">📄 PDF Resumen</a>`
+      : "";
     html += `<div class="part-block">
-      <div class="part-head"><h2>${part.part}</h2><span>${part.blurb}</span></div>
+      <div class="part-head" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px"><h2>${part.part}</h2><span>${part.blurb}</span>${pdfBtn}</div>
       <div class="ch-grid">`;
     for (const ch of part.chapters) {
       const st = saved[ch.id];
