@@ -1,0 +1,532 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: la matemática de entrenar a escala" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span> · Parte 5 — Modelos de lenguaje</div>
+<h1>Entrenar un LLM</h1>
+<p class="lead">Ya conocés todas las piezas del Transformer. Ahora toca responder dos preguntas reales: <b>¿cuánto cómputo, memoria y ancho de banda</b> hace falta para entrenarlo y servirlo, y <b>cómo lo alineamos después</b> para que siga instrucciones y razone?</p>
+<p style="color:var(--muted);font-size:15px">Recorremos <b>Scaling Laws</b>, <b>Chinchilla</b>, <b>BF16 / FP8 / INT8 / INT4</b>, <b>KV Cache a fondo</b> (con <code>PagedAttention</code>), <b>Gradient Checkpointing</b>, <b>DDP / FSDP / TP</b> y el <i>post-training</i> completo: <b>SFT → RLHF → DPO → GRPO → RLVR</b>.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Escala masiva de parámetros y cómputo en redes neuronales" class="anim-kenburns parallax" src="/img/ch01-scale.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: SCALING LAWS 
+<section class="slide" data-title="¿Cómo predecir la loss de un 70B antes de entrenarlo?" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow" style="margin-bottom:4px">01 · Predecir el error antes de gastar millones</div>
+<h2 style="margin-bottom:8px">¿Cómo saber qué loss tendrá un 70B antes de entrenarlo?</h2>
+<p style="font-size:13.5px;margin-bottom:6px">Entrenar un 70B cuesta millones de dólares en GPUs. ¿Cómo sabés <b>antes de apretar Enter</b> qué <i>loss</i> va a lograr? <b>😱 ¡Oh no!</b> En escala lineal los modelos chicos quedan aplastados y no podés extrapolar. <b>💡 La idea:</b> al pasar de $1\text{B}$ a $10\text{B}$, el exceso de error baja por un factor constante ($10^{-0.34}\approx \mathbf{0.46\times}$). En los papers a esta curva predecible se la llama <b>leyes de escalado</b> (<i>Scaling Laws</i>):</p>
+<div class="formula-stage" style="margin:6px 0;padding:10px 14px">
+          $$L(N, D) \;=\; L_0 \;+\; \frac{A}{N^\alpha} \;+\; \frac{B}{D^\beta}$$
+        </div>
+<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:4px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr;margin-top:0;gap:7px">
+<div class="sym-card" data-lines="c23-l1,c23-l2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$N$</div><div class="desc">Cantidad de parámetros (pesos) del modelo.</div></div>
+<div class="sym-card" data-lines="c23-l1,c23-l2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$D$</div><div class="desc">Cantidad de tokens de texto vistos al entrenar.</div></div>
+<div class="sym-card" data-lines="c23-l2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$L_0$</div><div class="desc"><b>Entropía irreducible</b> del lenguaje (piso teórico).</div></div>
+<div class="sym-card" data-lines="c23-l2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$\alpha, \beta$</div><div class="desc">Exponentes de decaimiento ($\approx 0.34$ y $0.28$).</div></div>
+</div>
+<pre style="margin-top:6px;padding:9px 12px;font-size:12.5px"><code class="py"><span class="code-line" id="c23-l1">def scaling_loss(N, D, L0=1.69, A=406.4, B=410.7, a=0.34, b=0.28):</span><span class="code-line" id="c23-l2">    return L0 + A / (N ** a) + B / (D ** b)</span></code></pre>
+<div class="llm-pill" style="margin-top:6px;padding:9px 13px;font-size:13px">
+<div class="tag">⚠️ Símbolo sobrecargado ($N, D, \alpha, \beta$)</div>
+          En otros papers, $N$ es el número de muestras y $D$ es <code>d_model</code>, mientras $\alpha,\beta$ también nombran el <i>learning rate</i> o los momentos $\beta_1,\beta_2$ de AdamW (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>). Chequeá siempre el contexto!
+        </div>
+</div>
+<div class="studio-card" style="padding:14px 16px">
+<div class="btn-row" style="margin:0 0 8px">
+<button class="btn primary" id="c23-s2-log">📐 Escala Log-Log (recta)</button>
+<button class="btn" id="c23-s2-lin">📈 Escala Lineal (curva)</button>
+</div>
+<canvas id="c23-s2-canvas"></canvas>
+<div class="stat-row" style="margin-top:8px"><span class="stat-chip good" id="c23-s2-out"></span></div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:8px;padding:10px 13px;font-size:13px">
+<div class="tag">💡 ¡Ah, claro! Por eso entrenan modelos chicos primero</div>
+          En escala <b>log-log</b>, $A/N^\alpha$ se vuelve una <b>recta</b> con pendiente $-\alpha$. Entrenás 3 modelos baratos (100M, 500M, 1B), trazás la recta y predecís la <i>loss</i> de un 70B antes de quemar millones en GPUs.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 3: CHINCHILLA VS OVERTRAINING 
+<section class="slide" data-title="¿Modelo gigante con pocos datos, o balanceado?" id="slide-3">
+<div class="slide-inner">
+<div class="eyebrow" style="margin-bottom:4px">02 · Repartir un presupuesto fijo de GPUs</div>
+<h2 style="margin-bottom:8px">¿Modelo gigante con pocos datos, o balanceado?</h2>
+<p style="font-size:14px;color:var(--ink-2);margin-bottom:8px">Tenés un presupuesto fijo $C$ (ej. 1.000 h de H100). ¿Conviene entrenar un <b>280B con pocos datos</b> o un <b>70B con 4× más texto</b>? <b>😱 ¡Oh no!</b> Si elegís mal, tirás la mitad del dinero. <b>💡 Existe ESTO:</b> como cada token cuesta $C \approx 6ND$ ($2$ forward + $4$ backward), igualar derivadas de $A/N^\alpha + B/D^\beta$ da el óptimo exacto:</p>
+<div class="formula-stage" style="margin:8px 0;padding:11px 16px">
+        $$C \;\approx\; 6 \cdot N \cdot D \qquad \Longrightarrow \qquad N^\star \propto C^{\frac{\beta}{\alpha+\beta}}, \quad D_{\text{opt}} \;\approx\; 20 \cdot N$$
+      </div>
+<div class="step-collapse split even" data-step="1" style="gap:16px;margin-top:10px">
+<div class="card" style="padding:14px 16px;border-color:rgba(217,119,6,0.35)">
+<h3 style="color:var(--c-w);margin-bottom:4px">🐭 Regla Chinchilla (entrenar barato)</h3>
+<p style="font-size:13.5px;color:var(--muted);margin-top:4px">Como $\alpha \approx 0.34$ y $\beta \approx 0.28$ son parecidos ($\frac{\beta}{\alpha+\beta}\approx 0.45$), conviene escalar $N$ y $D$ casi a la par: <b>~20 tokens por parámetro</b> (70B usó 1.4T tokens).</p>
+<pre style="margin-top:8px;padding:10px 14px;font-size:12.5px"><code class="py">N = 7e9                  # 7B parámetros
+D_opt = 20 * N           # 140B tokens
+C_flops = 6 * N * D_opt  # ~5.9e21 FLOPs</code></pre>
+</div>
+<div class="card" style="padding:14px 16px;border-color:rgba(5,150,105,0.35)">
+<h3 style="color:var(--c-y);margin-bottom:4px">🚀 Overtraining moderno (inferir barato)</h3>
+<p style="font-size:13.5px;color:var(--muted);margin-top:4px">Si millones de usuarios van a consultar el modelo, pagás más cómputo al entrenar ($D \gg 20N$) para obtener un modelo chico y rapidísimo (cuidado con el <b>muro de datos</b>: repetir texto $\le 4$ épocas).</p>
+<pre style="margin-top:8px;padding:10px 14px;font-size:12.5px"><code class="py">N = 8e9                  # Llama 3 8B
+D = 15e12                # 15T tokens (~94x Chinchilla!)
+# Más caro de entrenar, pero vuela en 1 GPU!</code></pre>
+</div>
+</div>
+<div class="step-collapse aha-pill" data-step="2" style="margin-top:10px;padding:11px 16px;font-size:14px">
+<div class="tag">💡 ¡Ah, claro!</div>
+        Cuando un paper dice <i>"entrenado a 5× Chinchilla"</i>, significa $5 \times 20 = 100$ tokens por parámetro: sacrificás presupuesto de entrenamiento para ahorrar electricidad y VRAM en cada consulta futura.
+      </div>
+</div>
+</section>
+ SLIDE 4: CALCULADORA DE VRAM Y CÓMPUTO 
+<section class="slide" data-title="Laboratorio: Calculadora de VRAM y Cómputo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Laboratorio interactivo</div>
+<h2>¿Cuánta VRAM necesitás de verdad?</h2>
+<p>Elegí el tamaño del modelo $N$ y la precisión. Fijate la brecha abismal entre <b>inferencia</b> y <b>entrenamiento completo con AdamW</b> (en un par de diapositivas vemos la matemática de <code>INT8</code>/<code>INT4</code>):</p>
+<div class="knob-rack" style="margin-top:10px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Tamaño del modelo $N$</span><output id="c23-s4-n-out">7.0B</output></div>
+<input class="r-w" id="c23-s4-n" max="4.845" min="2" step="0.02" type="range" value="3.845"/>
+</div>
+</div>
+</div>
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.06em">Precisión de pesos</div>
+<div class="btn-row" id="c23-s4-prec" style="margin:0 0 10px">
+<button class="btn" data-prec="fp32">FP32 (4 B)</button>
+<button class="btn primary" data-prec="bf16">BF16 (2 B)</button>
+<button class="btn" data-prec="int8">INT8 (1 B)</button>
+<button class="btn" data-prec="int4">INT4 (0.5 B)</button>
+</div>
+<div class="stat-row" id="c23-s4-stats"></div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:10px">
+<div class="tag">💡 ¿Por qué entrenar con AdamW cuesta ~16 bytes/parám?</div>
+          En precisión mixta (<code>BF16</code> + AdamW): <b>2 B</b> pesos + <b>2 B</b> gradientes + <b>4 B</b> copia maestra <code>FP32</code> + <b>4 B</b> momento $m$ + <b>4 B</b> varianza $v$ = <b>16 bytes/parám</b> (sin contar activaciones!). Con adaptadores <b>QLoRA</b> congelás los pesos cuantizados y entrenás solo matrices chicas $\mathbf{B}\mathbf{A}$ (Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span>).
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Desglose de VRAM (GB) · Inferencia vs. Entrenamiento</div>
+<canvas id="c23-s4-canvas"></canvas>
+<div class="stat-row" id="c23-s4-gpu"></div>
+</div>
+</div>
+</section>
+ SLIDE 5: ANATOMÍA DE BITS (FP32, FP16, BF16, FP8) 
+<section class="slide" data-title="¿Por qué los números de 16 bits se rompen al entrenar?" id="slide-5">
+<div class="slide-inner">
+<div class="eyebrow">04 · Recortar memoria sin desbordar</div>
+<h2>¿Cómo achicar a 16 bits sin explotar en <code>inf</code> y <code>NaN</code>?</h2>
+<p style="font-size:14.2px;margin-bottom:6px">Pasás de <code>FP32</code> a <code>FP16</code> para ahorrar la mitad de VRAM, y una activación llega a <code>100000.0</code>... ¡pero <code>FP16</code> explota en <code>65.504</code> → <code>inf</code> → <code>loss: NaN</code>! <b>😱 ¡Oh no!</b> <b>💡 La solución:</b> en la representación $(-1)^s \cdot 2^{\,\text{exp}-\text{bias}} \cdot (1.\text{mantisa})$, le sacamos 3 bits a la mantisa y se los damos al exponente para conservar todo el rango de <code>FP32</code>. En los papers a este formato se lo llama <b><code>BF16</code></b> (<i>Brain Float 16</i>):</p>
+<div class="card" style="padding:12px 16px;margin-top:10px">
+<table class="neat" style="font-size:13.5px">
+<tr>
+<th>Formato</th>
+<th>Signo · Exp · Mantisa</th>
+<th>Rango máximo</th>
+<th>Ejemplo <code>100000.0</code> y rol en LLMs</th>
+</tr>
+<tr>
+<td><code>FP32</code> (4 B)</td>
+<td>1 · <b class="c-x">8</b> · <b class="c-y">23</b></td>
+<td>$\pm 3.4 \times 10^{38}$</td>
+<td><code>100000.0</code> exacto. Pesos maestros y estados $m, v$ de AdamW.</td>
+</tr>
+<tr>
+<td><code>FP16</code> (2 B)</td>
+<td>1 · <b class="c-e">5</b> · <b class="c-y">10</b></td>
+<td>$\pm 65{,}504$</td>
+<td><code>inf</code>! Desborda rápido en activaciones y gradientes → requiere <code>GradScaler</code>.</td>
+</tr>
+<tr>
+<td><code>BF16</code> (2 B)</td>
+<td>1 · <b class="c-x">8</b> · <b class="c-w">7</b></td>
+<td>$\pm 3.4 \times 10^{38}$</td>
+<td><code>99840.0</code> (mismo rango que FP32!). Estándar de entrenamiento sin <code>GradScaler</code>.</td>
+</tr>
+<tr>
+<td><code>FP8 E4M3</code> (1 B)</td>
+<td>1 · <b class="c-x">4</b> · <b class="c-w">3</b></td>
+<td>$\pm 448.0$</td>
+<td>Mitad de bytes que <code>BF16</code> en H100/RTX 40+, pero exige factor de escala $s$.</td>
+</tr>
+</table>
+</div>
+<div class="split even" style="gap:16px;margin-top:12px">
+<pre><code class="py">x = torch.tensor([100000.0])
+print(x.half())      # tensor([inf], dtype=torch.float16)
+print(x.bfloat16())  # tensor([99840.], dtype=torch.bfloat16)
+
+with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+    logits = model(ids)  # forward rápido en Tensor Cores BF16</code></pre>
+<div class="llm-pill" style="margin:0">
+<div class="tag">🧠 Redondeo estocástico (Stochastic Rounding)</div>
+          Al actualizar un peso $w$ en <code>BF16</code> con un paso $\Delta w$ muy chico, el redondeo normal (<i>nearest</i>) puede tragarse el cambio ($w + \Delta w = w$). El <b>redondeo estocástico</b> redondea hacia arriba o abajo con probabilidad proporcional al resto: en promedio, miles de pasos chicos acumulan exactamente!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 6: KV CACHE A FONDO (PASO A PASO + FORMULA EXACTA CON BATCH B) 
+<section class="slide" data-title="¿Cuánta VRAM come el KV Cache con varios usuarios?" id="slide-6">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow" style="margin-bottom:4px">05 · El costo real del KV Cache en producción</div>
+<h2 style="margin-bottom:8px">¿Cuánta VRAM come el KV Cache con varios usuarios?</h2>
+<p style="font-size:13.5px;margin-bottom:6px">Sin caché, generar 1.000 tokens recalcula $1+2+\dots+1000 \approx \mathbf{500.000}$ proyecciones $\mathbf{K},\mathbf{V}$! <b>😱 ¡Oh no!</b> <b>💡 Existe el KV Cache:</b> en <b>Prefill</b> procesás el prompt entero; en <b>Decode</b> calculás solo $\mathbf{q}_t, \mathbf{k}_t, \mathbf{v}_t$ y los pegás a la caché. Pero mirá su costo en VRAM:</p>
+<div class="formula-stage" style="margin:6px 0;padding:10px 14px;font-size:14px">
+          $$\text{VRAM}_{\text{KV}} \;=\; 2 \cdot L \cdot n_{\text{kv}} \cdot d_k \cdot T \cdot B \cdot \text{bytes}$$
+        </div>
+<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:4px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr;margin-top:0;gap:7px">
+<div class="sym-card" data-lines="c23-kv1a,c23-kv1b" style="padding:7px 10px"><div class="sym" style="font-size:16px">$2 \cdot L$</div><div class="desc">Tensores $\mathbf{K}$ y $\mathbf{V}$ en cada una de las $L$ capas.</div></div>
+<div class="sym-card" data-lines="c23-kv1a,c23-kv1b,c23-kv2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$n_{\text{kv}} \cdot d_k$</div><div class="desc">Cabezas KV ($G$ en Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span>) por dimensión de cabeza $d_k$.</div></div>
+<div class="sym-card" data-lines="c23-kv2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$T \cdot B$</div><div class="desc">Contexto total $T$ por <b>batch de usuarios concurrentes $B$</b>!</div></div>
+<div class="sym-card" data-lines="c23-kv2" style="padding:7px 10px"><div class="sym" style="font-size:16px">70B ($B=16$)</div><div class="desc">Con $L=80, n_{\text{kv}}=8, d_k=128, T=32\text{K}$ en BF16 → <b>160 GB</b> solo KV!</div></div>
+</div>
+<pre style="margin-top:6px;padding:9px 12px;font-size:12.5px"><code class="py"><span class="code-line" id="c23-kv1a">k_cache = torch.cat([k_cache, k_t], dim=-2)  # agrega 1 token</span>
+<span class="code-line" id="c23-kv1b">v_cache = torch.cat([v_cache, v_t], dim=-2)</span>
+<span class="code-line" id="c23-kv2">kv_gb = (2 * L * n_kv * d_k * T * B * 2) / (1024 ** 3)</span></code></pre>
+</div>
+<div class="studio-card" style="padding:14px 16px">
+<div class="knob-rack" style="margin-top:0;margin-bottom:6px">
+<div class="knob-unit" style="padding:7px 12px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Contexto $T$</span><output id="c23-s6-t-out">16K</output></div>
+<input class="r-x" id="c23-s6-t" max="128" min="1" step="1" type="range" value="16"/>
+</div>
+</div>
+</div>
+<div class="btn-row" id="c23-s6-batch" style="margin:0 0 6px">
+<button class="btn primary" data-b="1">Batch B = 1</button>
+<button class="btn" data-b="8">Batch B = 8</button>
+<button class="btn" data-b="16">Batch B = 16</button>
+</div>
+<canvas id="c23-s6-canvas"></canvas>
+<div class="stat-row" id="c23-s6-out" style="margin-top:8px"></div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:8px;padding:10px 13px;font-size:13px">
+<div class="tag">💡 El KV Cache explota más rápido que los pesos</div>
+          Con $B=16$ usuarios y $T=32\text{K}$ en un 70B GQA, el KV Cache pesa <b>160 GB</b> — ¡más que los 140 GB de los propios pesos!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 7: RESOLVER EL CUELLO DEL KV CACHE + PREFILL VS DECODE 
+<section class="slide" data-title="¿Por qué escribir tokens es mucho más lento que leerlos?" id="slide-7">
+<div class="slide-inner">
+<div class="eyebrow">06 · Domar el cuello de botella al generar texto</div>
+<h2>¿Por qué escribir tokens es 200× más lento que leerlos?</h2>
+<p style="font-size:14.2px;margin-bottom:10px">Un LLM lee 1.000 tokens en <code>0.1 s</code> (etapa de <b>Prefill</b>, limitada por cómputo) pero tarda <code>20 s</code> en escribir 1.000 (etapa de <b>Decode</b>). ¿Por qué? Porque en Decode cada token lee <b>todos los pesos + todo el KV Cache</b> de VRAM solo para multiplicar 1 vector (<i>memory-bound</i>), y reservar memoria contigua desperdicia ~70% de VRAM! <b>😱 ¡Oh no! 💡 Existen 4 armas:</b></p>
+<div class="pill-grid" style="margin:12px 0;grid-template-columns:repeat(4,minmax(0,1fr))">
+<div class="pill-card">
+<div class="ico">👥</div>
+<h4>1. GQA</h4>
+<p>Comparte $n_{\text{kv}} = G \ll H$ cabezas K/V entre grupos de queries (Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span>). Achica el KV Cache <b>4×–8×</b>.</p>
+</div>
+<div class="pill-card">
+<div class="ico">🗜️</div>
+<h4>2. MLA</h4>
+<p><b>Multi-Head Latent Attention</b> (Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span>): guarda solo el vector latente comprimido $\mathbf{c}_t^{KV}$ + clave RoPE $\mathbf{k}_t^R$ (<b>~14× menos</b>).</p>
+</div>
+<div class="pill-card">
+<div class="ico">📉</div>
+<h4>3. KV Quant (<code>INT8</code>/<code>FP8</code>)</h4>
+<p>Comprime las K y V guardadas de 2 bytes (<code>BF16</code>) a 1 byte o 0.5 bytes con escala $s$ → <b>2×–4× menos VRAM y más tok/s</b>.</p>
+</div>
+<div class="pill-card">
+<div class="ico">📄</div>
+<h4>4. PagedAttention</h4>
+<p>Igual que la <b>memoria virtual</b> del SO: parte el KV Cache en páginas chicas (ej. 16 tokens) con una <i>block table</i>, eliminando ~70% de fragmentación contigua!</p>
+</div>
+</div>
+<div class="split even" style="gap:16px">
+<div class="formula-stage" style="margin:0;font-size:15px">
+          $$\text{tok/s (Decode máx)} \;\approx\; \frac{\text{Ancho de banda VRAM (GB/s)}}{\text{Pesos en VRAM (GB)} + \text{KV Cache movido (GB)}}$$
+        </div>
+<div class="aha-pill" data-step="1" style="margin:0">
+<div class="tag">💡 Sin PagedAttention desperdiciabas casi toda la VRAM</div>
+          Antes de <code>PagedAttention</code> (vLLM), reservar un bloque contiguo para el contexto máximo (ej. 32K) desperdiciaba el ~70% de la memoria en huecos vacíos cuando el usuario solo escribía 500 tokens!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 8: CUANTIZACIÓN (INT8, FP8, INT4) + STE 
+<section class="slide" data-title="¿Cómo meter un modelo de 140 GB en una sola GPU?" id="slide-8">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow" style="margin-bottom:4px">07 · Comprimir pesos a enteros sin romper el gradiente</div>
+<h2 style="margin-bottom:6px">¿Cómo comprimir pesos a 8 o 4 bits y seguir entrenando?</h2>
+<p style="font-size:12.8px;margin-bottom:5px">Un 70B en <code>BF16</code> pesa <b>140 GB</b> (no entra en 1 GPU de 80 GB!). <b>😱 ¡Oh no!</b> <b>💡 La idea:</b> escalar cada bloque por $s$ y redondear a enteros chicos (en los papers: <b>cuantización</b> a <code>INT8/4</code> o <code>FP8</code>). <b>🔢 Ejemplo <code>INT4</code> ($q_{\max}=7$):</b> <code>[0.0, 1.0, 2.0]</code> con $s=2/7\approx 0.286 \to$ enteros <code>[0, 3, 7]</code> $\to$ <code>[0.0, 0.86, 2.0]</code>! Y como <code>round()</code> tiene derivada <code>0</code>, en <i>backward</i> dejamos pasar el gradiente derecho (truco llamado <b><code>STE</code></b>, <i>Straight-Through Estimator</i>):</p>
+<div class="formula-stage" style="margin:6px 0;padding:9px 12px;font-size:13.5px">
+          $$s = \frac{\max_i |x_i|}{q_{\max}}, \qquad q(\mathbf{x}) = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{\mathbf{x}}{s}\right), -q_{\max}, q_{\max}\right), \qquad \hat{\mathbf{x}} = s \cdot q(\mathbf{x})$$
+        </div>
+<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:4px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr;margin-top:0;gap:7px">
+<div class="sym-card" data-lines="c23-q1" style="padding:7px 10px"><div class="sym" style="font-size:16px">$s$</div><div class="desc">Escala que mapea el pico $\max|\mathbf{x}|$ al tope $q_{\max}$.</div></div>
+<div class="sym-card" data-lines="c23-q2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$q_{\max}$</div><div class="desc"><code>127</code> (<code>INT8</code>), <code>7</code> (<code>INT4</code>) en grilla entera; <code>448.0</code> antes de <code>FP8 E4M3</code>.</div></div>
+<div class="sym-card" data-lines="c23-q2" style="padding:7px 10px"><div class="sym" style="font-size:16px">$\hat{\mathbf{x}}$</div><div class="desc">Reconstrucción; por capa minimizás el error de salida $\min\|\mathbf{W}\mathbf{X}-Q(\mathbf{W})\mathbf{X}\|_F^2$.</div></div>
+<div class="sym-card" data-lines="c23-q3" style="padding:7px 10px"><div class="sym" style="font-size:16px"><code>STE</code></div><div class="desc"><code>round()</code> tiene derivada $0$ → en <i>backward</i> pasamos $\frac{\partial q}{\partial x}\approx 1$ (Cap. <span class="auto-cap-num" data-cap-slug="derivada">02</span>).</div></div>
+</div>
+<pre style="margin-top:6px;padding:8px 12px;font-size:12px"><code class="py"><span class="code-line" id="c23-q1">scale = x.detach().abs().amax(dim=-1, keepdim=True).clamp_min(1e-6) / 127.0</span><span class="code-line" id="c23-q2">q = torch.round(x / scale).clamp(-127.0, 127.0) * scale</span><span class="code-line" id="c23-q3">y = x + (q - x).detach()  # forward = q cuantizado, backward = grad 1!</span></code></pre>
+</div>
+<div class="studio-card" style="padding:14px 16px">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Elegí ancho de bits y mirá error vs. velocidad en Decode</div>
+<div class="btn-row" id="c23-s8-bits" style="margin:0 0 8px">
+<button class="btn" data-bits="fp16">FP16 (65k máx)</button>
+<button class="btn" data-bits="fp8">FP8 E4M3 (máx 448)</button>
+<button class="btn primary" data-bits="int8">INT8 (127)</button>
+<button class="btn" data-bits="int4">INT4 (7)</button>
+</div>
+<canvas id="c23-s8-canvas"></canvas>
+<div class="stat-row" id="c23-s8-out" style="margin-top:8px"></div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:8px;padding:9px 13px;font-size:12.5px">
+<div class="tag">💡 Por qué <code>INT4</code> necesita grupos chicos y cuidado con outliers</div>
+          En <code>INT4</code> solo hay <b>16 niveles</b>: si un peso gigante (<i>outlier</i>) estira $s$, el resto colapsa a cero. Por eso cuantizamos en grupos de 64–128 pesos, usando $\mathbf{X}\mathbf{X}^\top$ para medir qué canales traen activaciones más fuertes o reescalando canales con $\alpha \in [0, 1]$.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 9: GRADIENT CHECKPOINTING, ACUMULACIÓN Y TRAINING STEP 
+<section class="slide" data-title="¿Cómo entrenar si las activaciones no caben en VRAM?" id="slide-9">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">08 · Ahorrar VRAM de activaciones y de batch</div>
+<h2>¿Cómo ahorrar memoria de capas y de batch al entrenar?</h2>
+<p style="font-size:14px">En <i>backward</i> necesitás las activaciones <code>(B, T, D)</code> de todas las $L$ capas: con $L=64$ capas en contexto largo, guardar <b>64 bloques</b> come más VRAM que los pesos! <b>😱 ¡Oh no!</b></p>
+<p style="font-size:14px"><b>💡 Existe Gradient Checkpointing (Cap. <span class="auto-cap-num" data-cap-slug="cadena-autograd">05</span>):</b> igual que guardar <i>savegames</i> cada 8 niveles en un videojuego, guardás solo $S = \sqrt{64} = \mathbf{8}$ puntos de control (<b>8× menos VRAM</b>) y recalculás los bloques intermedios en <i>backward</i>:</p>
+<div class="formula-stage" style="margin:10px 0;font-size:15px">
+          $$\text{VRAM}_{\text{act}}: O(L) \;\longrightarrow\; O(\sqrt{L}) \qquad (\text{a cambio de } \approx +33\% \text{ FLOPs})$$
+        </div>
+<div class="aha-pill" data-step="1" style="margin-top:10px">
+<div class="tag">💡 Doble ahorro: Checkpointing + Accumulation</div>
+<b>Checkpointing</b> achica la memoria de la profundidad $L$. <b>Gradient Accumulation</b> achica la memoria del batch dividiendo un batch grande en <code>accum_steps</code> micro-pasos antes de llamar a <code>clip_grad_norm_</code> y <code>opt.step()</code>.
+        </div>
+</div>
+<div>
+<pre style="font-size:12.5px"><code class="py">from torch.utils.checkpoint import checkpoint
+
+opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.1)
+accum_steps = 8
+
+opt.zero_grad(set_to_none=True)
+for _ in range(accum_steps):
+    x, y = next_batch()
+    with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+        # Recomputando bloques en backward (use_reentrant=False):
+        logits = checkpoint(model, x, use_reentrant=False)
+        V = logits.size(-1)
+        loss = F.cross_entropy(logits.view(-1, V), y.view(-1))
+        loss = loss / accum_steps
+    loss.backward()
+
+torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+opt.step()</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 10: ENTRENAMIENTO DISTRIBUIDO (DDP, FSDP/ZERO, TP) 
+<section class="slide" data-title="¿Cómo repartir el entrenamiento entre varias GPUs?" id="slide-10">
+<div class="slide-inner">
+<div class="eyebrow">09 · Escalar a múltiples GPUs</div>
+<h2>¿Cómo dividir datos, estados o capas cuando 1 GPU no alcanza?</h2>
+<p class="lead">Si tu modelo o tus lotes no entran en una placa, repartimos el trabajo entre $K$ GPUs según qué cuello de botella querés atacar:</p>
+<div class="pill-grid" style="margin:14px 0">
+<div class="pill-card">
+<div class="ico">🪞</div>
+<h4>1. DDP (Data Parallel)</h4>
+<p>Cada GPU tiene una copia entera del modelo y procesa $B/K$ secuencias distintas. Al final del <i>backward</i> hacen <b><code>AllReduce</code></b> (promedio) de los gradientes para quedar sincronizadas.</p>
+</div>
+<div class="pill-card">
+<div class="ico">🍕</div>
+<h4>2. FSDP / ZeRO</h4>
+<p>Si el estado completo ($16$ bytes/parám) no cabe en 1 GPU, partís pesos, gradientes y estados de AdamW en $K$ pedazos ($O(p/K)$ VRAM cada una) y los juntás bajo demanda con <code>AllGather</code>.</p>
+</div>
+<div class="pill-card">
+<div class="ico">⚔️</div>
+<h4>3. Tensor Parallelism (TP)</h4>
+<p>Cuando <b>una sola capa gigante</b> no entra en 1 GPU, partís $\mathbf{W}_{\text{up}}$ por columnas y $\mathbf{W}_{\text{down}}$ por filas entre placas (con 1 <code>AllReduce</code> al final del bloque).</p>
+</div>
+</div>
+<div class="split even" style="gap:16px">
+<pre style="font-size:12.5px"><code class="py">import torch.distributed as dist
+from torch.nn.parallel import DistributedDataParallel as DDP
+
+# Cada proceso toma su GPU y sincroniza gradientes por AllReduce:
+ddp_model = DDP(model.to(local_rank), device_ids=[local_rank])
+# Ejemplo conceptual de TP en 2 GPUs (partir columnas de W):
+# Y = [X @ W_col_0, X @ W_col_1] -&gt; AllReduce al salir de W_row</code></pre>
+<div class="aha-pill" data-step="1" style="margin:0">
+<div class="tag">💡 Regla de jerarquía de red</div>
+<b>TP</b> comunica dentro de cada capa → exige cable ultra-rápido (<i>NVLink</i> dentro del mismo nodo). <b>DDP / FSDP</b> solo sincronizan una vez por paso (o solapado con cómputo) → escalan entre múltiples servidores!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 11: POST-TRAINING PASO 1: SFT 
+<section class="slide" data-title="¿Por qué un modelo base contesta una pregunta con otra?" id="slide-11">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow" style="margin-bottom:4px">10 · Post-Training Paso 1 — Enseñar el formato</div>
+<h2 style="margin-bottom:8px">¿Cómo enseñar a un modelo base a responder como asistente?</h2>
+<p style="font-size:13.8px;margin-bottom:8px">Un modelo recién pre-entrenado solo sabe <b>continuar texto</b>: si le preguntás <i>"¿Cuál es la capital de Uruguay?"</i>, puede responder con otra pregunta de examen! <b>😱 ¡Oh no!</b> <b>💡 La solución:</b> entrenarlo sobre conversaciones $(x, y)$, poniendo <code>-100</code> en el prompt $x$ para que la <i>loss</i> solo evalúe la respuesta $y$. En los papers se llama <b><code>SFT</code></b> (<i>Supervised Fine-Tuning</i>):</p>
+<div class="formula-stage" style="margin:6px 0;padding:10px 14px">
+          $$\mathcal{L}_{\text{SFT}}(\theta) \;=\; -\mathbb{E}_{(x, y)\sim \mathcal{D}}\!\left[\sum_{t=1}^{|y|} \ln \pi_\theta(y_t \mid x, y_{&lt;t})\right]$$
+        </div>
+<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:4px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr;margin-top:0;gap:7px">
+<div class="sym-card" data-lines="c23-sft1a,c23-sft1b" style="padding:8px 10px"><div class="sym" style="font-size:16px">$x$</div><div class="desc">El <i>prompt</i> del usuario (enmascarado con <code>-100</code> en la loss).</div></div>
+<div class="sym-card" data-lines="c23-sft2" style="padding:8px 10px"><div class="sym" style="font-size:16px">$y$</div><div class="desc">La respuesta ideal del asistente, token por token.</div></div>
+<div class="sym-card" data-lines="c23-sft3a,c23-sft3b,c23-sft3c,c23-sft3d,c23-sft3e" style="padding:8px 10px"><div class="sym" style="font-size:16px">$\pi_\theta$</div><div class="desc">Política del modelo (distribución sobre tokens).</div></div>
+<div class="sym-card" data-lines="c23-sft1b,c23-sft3c,c23-sft3d,c23-sft3e" style="padding:8px 10px"><div class="sym" style="font-size:16px"><code>-100</code></div><div class="desc">Valor ignorado por <code>F.cross_entropy</code> para no entrenar sobre la pregunta.</div></div>
+</div>
+</div>
+<div>
+<pre style="font-size:12.5px;padding:12px 15px"><code class="py"><span class="code-line" id="c23-sft1a">ids = torch.cat([prompt_ids, answer_ids], dim=-1)</span>
+<span class="code-line" id="c23-sft2">labels = ids.clone()</span>
+<span class="code-line" id="c23-sft1b">labels[:, :prompt_ids.size(-1)] = -100   # enmascara el prompt!</span>
+
+<span class="code-line" id="c23-sft3a">logits = model(ids[:, :-1])</span>
+<span class="code-line" id="c23-sft3b">V = logits.size(-1)</span>
+<span class="code-line" id="c23-sft3c">loss_sft = F.cross_entropy(</span>
+<span class="code-line" id="c23-sft3d">    logits.reshape(-1, V), labels[:, 1:].reshape(-1), ignore_index=-100</span>
+<span class="code-line" id="c23-sft3e">)</span></code></pre>
+<div class="aha-pill" data-step="1" style="margin-top:8px;padding:10px 14px;font-size:13.5px">
+<div class="tag">💡 SFT enseña formato, pero no preferencia</div>
+<code>SFT</code> imita demostraciones buenas, pero trata igual un error sutil que una respuesta excelente. Para que el modelo distinga <b>mejor vs. peor</b> y prefiera ser útil y honesto, pasamos a Aprendizaje por Refuerzo!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 12: POST-TRAINING PASO 2: RLHF (BRADLEY-TERRY + KL) 
+<section class="slide" data-title="¿Cómo enseñar al modelo cuál respuesta es mejor?" id="slide-12">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow" style="margin-bottom:4px">11 · Post-Training Paso 2 — Aprender de preferencias</div>
+<h2 style="margin-bottom:6px">¿Cómo entrenar con comparaciones humanas sin que haga trampa?</h2>
+<p style="font-size:13.5px;margin-bottom:6px">Es más fácil decir <i>"$y_w$ le gana a $y_l$"</i> que escribir ensayos perfectos. <b>Ejemplo:</b> si un juez le da puntaje $r_w=2$ a la buena y $r_l=0$ a la mala, la sigmoide da $\sigma(2-0)\approx \mathbf{0.88}$ ($88\%$ de chance de victoria, modelo <b>Bradley-Terry</b>). En los papers este pipeline se llama <b><code>RLHF</code></b>: entrena un <b>Reward Model</b> $r_\phi$ y optimiza $\pi_\theta$ con freno elástico <b>Reverse KL</b> (Cap. <span class="auto-cap-num" data-cap-slug="entropia">29</span>):</p>
+<div class="formula-stage" style="margin:6px 0;padding:9px 12px;font-size:13.5px">
+          $$\mathcal{L}_{\text{RM}}(\phi) = -\mathbb{E}\big[\ln \sigma(r_\phi(x,y_w)-r_\phi(x,y_l))\big], \quad \mathcal{J}(\theta) = \mathbb{E}[r_\phi(x,y)] - \beta D_{\text{KL}}(\pi_\theta \,\|\, \pi_{\text{ref}})$$
+        </div>
+<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:4px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr;margin-top:0;gap:7px">
+<div class="sym-card" data-lines="c23-rl1a,c23-rl1b" style="padding:7px 10px"><div class="sym" style="font-size:16px">$y_w \succ y_l$</div><div class="desc">Respuesta ganadora (<i>winner</i>) vs. rechazada (<i>loser</i>).</div></div>
+<div class="sym-card" data-lines="c23-rl1a,c23-rl1b" style="padding:7px 10px"><div class="sym" style="font-size:16px">$\sigma(\Delta r)$</div><div class="desc">Sigmoide (Cap. <span class="auto-cap-num" data-cap-slug="neurona">22</span>) convierte diferencia de puntaje en prob.</div></div>
+<div class="sym-card" data-lines="c23-rl2a,c23-rl2b,c23-rl2c" style="padding:7px 10px"><div class="sym" style="font-size:16px">$\beta D_{\text{KL}}$</div><div class="desc">Freno elástico hacia $\pi_{\text{ref}}$ (el modelo SFT congelado).</div></div>
+<div class="sym-card" data-lines="c23-rl2a,c23-rl2b,c23-rl2c" style="padding:7px 10px"><div class="sym" style="font-size:16px">$Z(x)$</div><div class="desc">Normalizador: el óptimo repondera $\pi^\star(y|x) \propto \pi_{\text{ref}}(y|x)e^{r(x,y)/\beta}$!</div></div>
+</div>
+</div>
+<div>
+<pre style="font-size:12px;padding:10px 14px"><code class="py"><span class="code-line" id="c23-rl1a"># 1) Loss Bradley-Terry para el Reward Model:</span>
+<span class="code-line" id="c23-rl1b">loss_rm = -F.logsigmoid(r_winner - r_loser).mean()</span>
+
+<span class="code-line" id="c23-rl2a"># 2) Objetivo de política con anclaje Reverse KL:</span>
+<span class="code-line" id="c23-rl2b">kl = logp_policy - logp_ref          # en tokens muestreados</span>
+<span class="code-line" id="c23-rl2c">reward_total = reward - beta * kl    # penaliza alejarse de SFT</span></code></pre>
+<div class="llm-pill" style="margin-top:8px;padding:9px 13px;font-size:13px">
+<div class="tag">⚠️ Símbolos sobrecargados ($\beta, r, Z$)</div>
+          Acá $\beta$ es el peso KL (distinto de Chinchilla $\beta$, AdamW $\beta_{1,2}$ o $\beta=1/\tau$ del Cap. <span class="auto-cap-num" data-cap-slug="softmax">28</span>); $r$ es recompensa (no rango LoRA $r$); y $Z(x)$ normaliza $\pi^\star(y|x) = \frac{1}{Z(x)}\pi_{\text{ref}}(y|x)e^{r/\beta}$ (no logits $\mathbf{z}$).
+        </div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:8px;padding:9px 13px;font-size:13px">
+<div class="tag">💡 Sin $\beta D_{\text{KL}}$ aparece el Reward Hacking</div>
+          Si $\beta = 0$, la política descubre fallas del Reward Model (ej. repetir palabras amables o respuestas eternas) y saca puntaje máximo diciendo basura (<i>Ley de Goodhart</i>). El anclaje KL obliga a respetar el idioma de $\pi_{\text{ref}}$.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 13: DPO Y GRPO 
+<section class="slide" data-title="¿Cómo alinear sin cargar 4 modelos gigantes en VRAM?" id="slide-13">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">12 · Post-Training Paso 3 — Eliminar modelos extra</div>
+<h2>¿Cómo eliminar las redes extra y alinear mucho más barato?</h2>
+<p>El <code>RLHF</code> clásico con PPO requiere <b>4 modelos en VRAM</b> (Actor, Crítico, Referencia y Reward Model). ¡Un 70B explota el clúster! <b>😱 ¡Oh no!</b> Dos ideas geniales eliminaron ese costo:</p>
+<ul style="font-size:13.2px;color:var(--muted);line-height:1.48;padding-left:18px;margin:6px 0">
+<li><b><code>DPO</code></b> (<i>Direct Preference Optimization</i>): despeja $r(x,y) = \beta\ln\frac{\pi^\star(y|x)}{\pi_{\text{ref}}(y|x)} + \beta\ln Z(x)$ del óptimo de RLHF; al restar $y_w - y_l$, <b>$Z(x)$ se cancela!</b> No entrenás Reward Model ni corrés RL.</li>
+<li><b><code>GRPO</code></b> (<i>Group Relative Policy Optimization</i>): samplea $G$ respuestas y usa su promedio como línea base $\hat{A}_i = \frac{r_i - \bar{r}}{\sigma_r + \varepsilon}$ — <b>cero Crítico!</b> Ej. con recompensas <code>[1, 0, 0, 0]</code> ($\bar{r}=0.25, \sigma=0.43$): la buena suma $\hat{A}=\mathbf{+1.73}$ y las malas $\mathbf{-0.58}$!</li>
+</ul>
+<pre style="font-size:12px"><code class="py"># DPO: margen implícito directo sobre log-probs
+margin = beta * ((logp_w - ref_w) - (logp_l - ref_l))
+loss_dpo = -F.logsigmoid(margin).mean()
+
+# GRPO: ventaja relativa dentro del grupo (sin Crítico)
+adv = (rewards - rewards.mean()) / (rewards.std(unbiased=False) + 1e-8)</code></pre>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Compará arquitectura en VRAM y ventaja grupal</div>
+<div class="btn-row" id="c23-s13-mode" style="margin:0 0 10px">
+<button class="btn" data-mode="rlhf">RLHF (4 modelos)</button>
+<button class="btn" data-mode="dpo">DPO (2 modelos)</button>
+<button class="btn primary" data-mode="grpo">GRPO (grupo G=6)</button>
+</div>
+<canvas id="c23-s13-canvas"></canvas>
+<div class="stat-row" id="c23-s13-out"></div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:8px">
+<div class="tag">💡 Atención al grupo degenerado en GRPO</div>
+          Si el prompt es demasiado fácil o difícil y las $G$ respuestas sacan todas $r=1$ o todas $r=0$, entonces $r_i - \bar{r} = 0$ y la ventaja $\hat{A}_i$ es cero: ese grupo no enseña nada!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 14: RLVR (ENTROPY COLLAPSE & PASS@K) 
+<section class="slide" data-title="¿Qué pasa cuando un verificador corrige el razonamiento?" id="slide-14">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow" style="margin-bottom:4px">13 · Post-Training Paso 4 (Frontera)</div>
+<h2 style="margin-bottom:8px">¿Por qué entrenar con verificadores sube el primer intento pero mata la diversidad?</h2>
+<p style="font-size:13.8px;margin-bottom:6px">En matemática o código no hace falta juez humano: un test automático da recompensa exacta $r \in \{0, 1\}$ (en los papers: <b><code>RLVR</code></b>, motor de los modelos razonadores). Si acierta con $p = 0.20$ (1 intento = 20%), en $k=10$ intentos acierta al menos una vez con $1 - 0.8^{10} = \mathbf{89.3\%}$ (métrica llamada <b><code>pass@k</code></b>). <b>😱 ¡Oh no!</b> Al afinarlo con <code>RLVR</code> aparece el dilema entre afinar el primer intento o perder variedad:</p>
+<div class="formula-stage" style="margin:6px 0;padding:10px 14px;font-size:14.5px">
+          $$\text{pass@}k \;=\; 1 - (1 - p)^k, \qquad R(H) \;\approx\; b - a \cdot e^{H}$$
+        </div>
+<div class="knob-rack" style="margin-top:6px">
+<div class="knob-unit" style="padding:8px 12px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-e">Fuerza de RLVR (baja entropía $H$)</span><output id="c23-s14-h-out">0.65</output></div>
+<input class="r-e" id="c23-s14-h" max="1" min="0" step="0.05" type="range" value="0.65"/>
+</div>
+</div>
+</div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:8px;padding:10px 13px;font-size:13px">
+<div class="tag">💡 ¡Ah, claro! Sube <code>pass@1</code> quemando entropía</div>
+          RLVR concentra masa en las cadenas de razonamiento correctas que el modelo base ya sabía explorar ($R \approx b - a e^H$). Eso dispara <code>pass@1</code>, pero si la entropía $H$ colapsa demasiado, al pedir $k=64$ intentos el modelo base diverso puede incluso alcanzar o superar al modelo RLVR!
+        </div>
+</div>
+<div class="studio-card" style="padding:14px 16px">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">pass@k: Base diverso vs. RLVR afilado</div>
+<canvas id="c23-s14-canvas"></canvas>
+<div class="stat-row" id="c23-s14-out" style="margin-top:8px"></div>
+</div>
+</div>
+</section>
+ SLIDE 15: CIERRE CINEMÁTICO 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 35" id="slide-15">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">14 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span></div>
+<h2>De 0 a un LLM entrenado, servido y alineado</h2>
+<p style="color:#cbd5e1;font-size:15px">Ya dominás el presupuesto físico (FLOPs, VRAM, KV Cache, <code>PagedAttention</code>, cuantización y múltiples GPUs) y cómo alinear un modelo base con <code>SFT → RLHF → DPO → GRPO → RLVR</code>. En el Cap. <span class="auto-cap-num" data-cap-slug="mas-alla">35</span> rompemos el techo cuadrático del Transformer:</p>
+<div class="card" style="padding:12px 16px;margin-top:10px">
+<table class="neat" style="font-size:13px">
+<tr><th>Concepto</th><th>Regla clave</th></tr>
+<tr><td><b>Scaling &amp; Chinchilla</b></td><td>$L_0 + A/N^\alpha + B/D^\beta$; $C \approx 6ND$; $D_{\text{opt}}\approx 20N$ (u overtraining).</td></tr>
+<tr><td><b>KV Cache &amp; PagedAttn</b></td><td>$2 \cdot L \cdot n_{\text{kv}} \cdot d_k \cdot T \cdot B \cdot \text{bytes}$; GQA, MLA, KV-Quant y páginas evitan OOM.</td></tr>
+<tr><td><b>BF16 / Quant + Checkpt</b></td><td><code>BF16</code> evita overflow; <code>INT8/FP8/INT4</code> + <code>STE</code>; $O(\sqrt{L})$ activaciones + <code>DDP/FSDP/TP</code>.</td></tr>
+<tr><td><b>Post-Training</b></td><td><code>SFT</code> (mask <code>-100</code>) → <code>RLHF</code> (KL) → <code>DPO</code>/<code>GRPO</code> (sin crítico) → <code>RLVR</code>.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:14px">
+<a class="btn primary" href="/c/mas-alla" data-chapter-link="mas-alla">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="mas-alla">35</span> · Más allá del Transformer →</a>
+<a class="btn ghost-dark" href="/">Mapa del Curso</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Laboratorio de arquitecturas avanzadas de IA" class="anim-kenburns parallax" src="/img/part6-lab.jpg"/>
+</div>
+</div>
+</section>

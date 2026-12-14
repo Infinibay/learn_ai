@@ -1,0 +1,285 @@
+<style>
+    .vid-card {
+      background: #fff; border: 1.5px solid var(--line); border-radius: 16px;
+      padding: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.06);
+    }
+    .vid-card video { width: 100%; border-radius: 10px; display: block; background: #faf7f2; }
+    .preset-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+    .det-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .det-card {
+      background: #fff; border: 1.5px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; text-align: center; font-size: 13px;
+    }
+    .det-card .val { font-family: var(--mono); font-size: 20px; font-weight: 800; margin: 4px 0; }
+  </style>
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: Matrices como movimiento del espacio" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span> · Parte 2 — Matrices paso a paso (3 de 7)</div>
+<h1>Matrices como movimiento del espacio</h1>
+<p class="lead">Hasta acá vimos las matrices como tablas de números. Hoy prendemos las luces geométricas: <b>una matriz agarra todo el plano como si fuera una hoja de goma y lo estira, rota o inclina de un solo golpe</b>.</p>
+<p style="color:var(--muted);font-size:15px">Y al final vas a entender en 2 minutos qué es el famoso <b>determinante</b>.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Grilla espacial transformada por una matriz lineal" class="anim-kenburns parallax" src="/img/ch08-matrices.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: PRIMERO EL PROBLEMA — VER TODOS LOS PUNTOS A LA VEZ 
+<section class="slide" data-title="¿Cómo te imaginás qué hace una matriz a millones de puntos?" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>¿Qué pasa si multiplicás <i>todos</i> los puntos del plano por la misma matriz?</h2>
+<p style="font-size:15px">Si agarrás un punto `[1, 1]` y lo multiplicás por una matriz $\mathbf{W}$, se mueve a otro lugar. Si agarrás `[2, 0]`, también se mueve. Si lo hacés con <b>toda una grilla entera</b>, las líneas rectas siguen siendo rectas y el origen `(0, 0)` no se mueve.</p>
+<div class="aha-pill" data-step="1" style="margin-top:12px">
+<div class="tag">🎬 Miralo en movimiento</div>
+          Pensá en la grilla como una <b>hoja de goma cuadriculada</b> clavada con una chinche en el centro <code>(0, 0)</code>. Una matriz nunca la rompe ni la dobla en curvas: solo la estira, la gira, la inclina o la aplasta.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">🎬 Animación continua: cómo una matriz deforma toda la grilla a la vez</div>
+<canvas id="c8c-s2-canvas"></canvas>
+<div class="btn-row" style="margin-top:8px;gap:6px">
+<button class="btn primary" id="c8c-s2-toggle">⏸ Pausar</button>
+<button class="btn" id="c8c-s2-replay">↺ Reiniciar</button>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 3: LAS DOS FLECHAS GUIA i-hat Y j-hat 
+<section class="slide" data-title="El truco: solo tenés que seguir 2 flechas guía" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · El atajo que simplifica todo</div>
+<h2>No hace falta seguir millones de puntos: solo seguí 2 flechas</h2>
+<p style="font-size:15px">Cualquier punto del plano, por ejemplo <code>x = [3, 2]</code>, se construye siempre igual:</p>
+<ul style="font-size:14.8px;line-height:1.75;margin:8px 0 12px 18px">
+<li><b>3 pasos</b> en la flecha azul horizontal: $\hat{\mathbf{i}} = [1, 0]$</li>
+<li><b>+ 2 pasos</b> en la flecha coral vertical: $\hat{\mathbf{j}} = [0, 1]$</li>
+</ul>
+<div class="aha-pill" data-step="1">
+<div class="tag">💡 La revelación</div>
+          Cuando la grilla se estira o rota, tu punto <code>[3, 2]</code> sigue estando a <b>3 pasos de la nueva flecha azul + 2 pasos de la nueva flecha coral</b>. Si sabés dónde caen $\hat{\mathbf{i}}$ y $\hat{\mathbf{j}}$, ¡ya sabés dónde cae todo el universo!
+        </div>
+</div>
+<div class="studio-card" style="text-align:center">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Todo vector es una receta con $\hat{\mathbf{i}}$ y $\hat{\mathbf{j}}$:</div>
+<div class="formula-stage" style="padding:14px;font-size:16px">
+          $$\begin{bmatrix} 3 \\ 2 \end{bmatrix} = 3\begin{bmatrix} 1 \\ 0 \end{bmatrix} + 2\begin{bmatrix} 0 \\ 1 \end{bmatrix} = 3\,\hat{\mathbf{i}} + 2\,\hat{\mathbf{j}}$$
+        </div>
+<pre style="font-size:12.5px;text-align:left;margin-top:10px"><code class="py">import torch
+i_hat = torch.tensor([1.0, 0.0])   # flecha guía azul
+j_hat = torch.tensor([0.0, 1.0])   # flecha guía coral
+x = 3 * i_hat + 2 * j_hat          # -&gt; tensor([3., 2.])</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 4: EL SECRETO MAGICO — LAS COLUMNAS DE W SON LAS NUEVAS FLECHAS 
+<section class="slide" data-title="El secreto: las columnas de W dicen dónde aterrizan las 2 flechas" id="slide-4">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">03 · Cómo leer cualquier matriz 2×2 al instante</div>
+<h2>Las columnas de $\mathbf{W}$ son el destino exacto de $\hat{\mathbf{i}}$ y $\hat{\mathbf{j}}$</h2>
+<p style="font-size:15px">¿Te acordás del Cap. <span class="auto-cap-num" data-cap-slug="que-es-una-matriz">08</span> (Slide 7) cuando vimos que <code>W @ x</code> mezcla las columnas? Mirá qué pasa cuando le metés las 2 flechas guía a $\mathbf{W} = \begin{bmatrix} 2 &amp; 1 \\ 0 &amp; 1 \end{bmatrix}$:</p>
+<ul style="font-size:14.6px;line-height:1.75;margin:8px 0 12px 18px">
+<li><code>W @ [1, 0]</code> devuelve exactamente la <b>Columna 0</b>: <code>[2, 0]</code> (la azul se estiró al doble).</li>
+<li><code>W @ [0, 1]</code> devuelve exactamente la <b>Columna 1</b>: <code>[1, 1]</code> (la coral se inclinó a la derecha).</li>
+</ul>
+<div class="aha-pill" data-step="1">
+<div class="tag">🧠 Súper poder al leer papers</div>
+          Cada vez que veas una matriz <code>2×2</code>, no la leas como 4 números sueltos: leela como <b>dos columnas</b> = <i>"a dónde manda esta matriz a la flecha azul y a la flecha coral"</i>.
+        </div>
+</div>
+<div class="studio-card">
+<div class="formula-stage" style="padding:14px;font-size:16px">
+          $$\mathbf{W} = \begin{bmatrix} {\color{#2563eb}2} &amp; {\color{#e05a47}1} \\ {\color{#2563eb}0} &amp; {\color{#e05a47}1} \end{bmatrix} \implies \begin{cases} \text{azul }\hat{\mathbf{i}} \to {\color{#2563eb}[2, 0]} \\ \text{coral }\hat{\mathbf{j}} \to {\color{#e05a47}[1, 1]} \end{cases}$$
+        </div>
+<pre style="font-size:12.5px;margin-top:10px"><code class="py">W = torch.tensor([[2.0, 1.0],
+                  [0.0, 1.0]])
+
+W @ torch.tensor([1.0, 0.0])  # -&gt; [2., 0.] (Columna 0!)
+W @ torch.tensor([0.0, 1.0])  # -&gt; [1., 1.] (Columna 1!)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 5: LABORATORIO INTERACTIVO 2D 
+<section class="slide" data-title="Laboratorio: estirá, rotá, incliná y aplastá el plano" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Laboratorio visual interactivo</div>
+<h2>Probá 5 matrices famosas y mirá cómo se mueve la grilla</h2>
+<p style="font-size:14.2px">Tocá un preset o mové los 4 números de $\mathbf{W}$ para ver cómo aterrizan la flecha azul (col 0), la coral (col 1) y el cuadradito amarillo:</p>
+<div class="preset-grid" id="c8c-presets">
+<button class="btn primary" data-m="2,0,0,1.5">Estirar</button>
+<button class="btn" data-m="0.71,-0.71,0.71,0.71">Rotar 45°</button>
+<button class="btn" data-m="1,1,0,1">Inclinar</button>
+<button class="btn" data-m="-1,0,0,1">Espejar</button>
+<button class="btn" data-m="2,4,1,2">💥 Aplastar</button>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+<div class="slider-row"><label>col0 x (<code>a</code>): <b id="c8c-va">2.0</b></label><input id="c8c-a" max="3" min="-2" step="0.1" type="range" value="2"/></div>
+<div class="slider-row"><label>col1 x (<code>b</code>): <b id="c8c-vb">0.0</b></label><input id="c8c-b" max="3" min="-2" step="0.1" type="range" value="0"/></div>
+<div class="slider-row"><label>col0 y (<code>c</code>): <b id="c8c-vc">0.0</b></label><input id="c8c-c" max="3" min="-2" step="0.1" type="range" value="0"/></div>
+<div class="slider-row"><label>col1 y (<code>d</code>): <b id="c8c-vd">1.5</b></label><input id="c8c-d" max="3" min="-2" step="0.1" type="range" value="1.5"/></div>
+</div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Grilla gris = original · Grilla azul/coral = después de multiplicar por $\mathbf{W}$</div>
+<canvas id="c8c-s5-canvas"></canvas>
+<div class="stat-row" id="c8c-s5-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 6: EL AREA DEL CUADRADITO AMARILLO -> DETERMINANTE 
+<section class="slide" data-title="¿Cuánto creció o se achicó el cuadradito amarillo?" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · Primero el problema: resumir la escala en 1 número</div>
+<h2>¿Cuánto agranda o achica el área una matriz?</h2>
+<p style="font-size:15px">En el laboratorio recién viste ese <b>cuadradito amarillo</b> de `1 × 1` (área = `1`) atrapado entre las dos flechas guía.</p>
+<ul style="font-size:14.5px;line-height:1.7;margin:8px 0 12px 18px">
+<li>Si estirás `2×` a lo ancho y `3×` a lo alto, el cuadradito pasa a tener área <b>`6`</b>.</li>
+<li>Si solo rotás `45°`, gira pero su área sigue siendo <b>`1`</b>.</li>
+<li>Si das vuelta el papel como un espejo, el área sale con signo <b>negativo</b> (ej. `-1`).</li>
+</ul>
+<div class="aha-pill" data-step="1">
+<div class="tag">📖 Cómo se llama en los papers</div>
+          A ese número único que mide <b>por cuánto multiplica el área</b> una matriz se lo llama <b>determinante</b> y se escribe $\det(\mathbf{W})$.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">3 casos obvios de factor de área:</div>
+<div class="det-grid">
+<div class="det-card">
+<div style="font-weight:700;color:#2563eb">Estirar 2× y 3×</div>
+<div class="val" style="color:#047857">× 6</div>
+<div style="color:var(--muted)">El área creció 6 veces</div>
+</div>
+<div class="det-card">
+<div style="font-weight:700;color:#2563eb">Rotar 45°</div>
+<div class="val" style="color:#047857">× 1</div>
+<div style="color:var(--muted)">Mismo tamaño exacto</div>
+</div>
+<div class="det-card">
+<div style="font-weight:700;color:#e05a47">Espejar</div>
+<div class="val" style="color:#be123c">× −1</div>
+<div style="color:var(--muted)">Dio vuelta el plano</div>
+</div>
+</div>
+<pre style="font-size:12.5px;margin-top:12px"><code class="py">import torch
+W = torch.tensor([[2.0, 0.0],
+                  [0.0, 3.0]])
+torch.linalg.det(W)   # -&gt; tensor(6.)  (área × 6!)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 7: COMO CALCULAR EL DETERMINANTE 2x2 
+<section class="slide" data-title="Cómo calcular el determinante 2×2 en 1 segundo" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · La cuenta en 2×2</div>
+<h2>Diagonal principal menos diagonal cruzada: $ad - bc$</h2>
+<p style="font-size:15px">Para una matriz `2×2`, sacar el determinante es multiplicar en cruz y restar:</p>
+<div class="formula-stage" style="padding:14px;margin:10px 0">
+          $$\det\begin{bmatrix} a &amp; b \\ c &amp; d \end{bmatrix} = a \cdot d - b \cdot c$$
+        </div>
+<p style="font-size:14.2px;color:var(--muted)">En dimensiones grandes (ej. `768×768`) nunca lo calculás a mano: llamás a <code>torch.linalg.det(W)</code> y listo.</p>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobá con los 3 ejemplos de recién:</div>
+<pre style="font-size:12.5px"><code class="py"># 1) Estirar [[2, 0], [0, 3]]
+#    ad - bc = 2*3 - 0*0 = 6  (área × 6)
+
+# 2) Inclinar (shear) [[1, 2], [0, 1]]
+#    ad - bc = 1*1 - 2*0 = 1  (se inclinó, ¡pero MISMA área!)
+
+# 3) Espejar [[-1, 0], [0, 1]]
+#    ad - bc = (-1)*1 - 0*0 = -1  (signo menos = espejado)</code></pre>
+<div class="aha-pill" data-step="1" style="margin-top:10px;font-size:13.8px">
+<div class="tag">💡 Fijate en el caso 2 (Inclinar)</div>
+          Un mazo de cartas inclinado ocupa <b>exactamente la misma área</b> que el mazo derecho. Por eso su determinante sigue siendo <code>1</code>.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 8: PELIGRO — CUANDO EL DETERMINANTE ES 0 
+<section class="slide" data-title="¡Peligro! ¿Qué pasa cuando el determinante da 0?" id="slide-8">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">07 · El caso crítico que rompe todo</div>
+<h2>Cuando $\det(\mathbf{W}) = 0$, la matriz aplasta el espacio</h2>
+<p style="font-size:15px">Mirá esta matriz: $\mathbf{W} = \begin{bmatrix} 2 &amp; 4 \\ 1 &amp; 2 \end{bmatrix}$. La columna 1 (<code>[4, 2]</code>) es simplemente <b>el doble</b> de la columna 0 (<code>[2, 1]</code>).</p>
+<p style="font-size:15px">Las dos flechas guía aterrizan <b>encima de la misma recta</b>. El cuadradito amarillo queda completamente aplastado: área = `2×2 − 4×1 = 0`.</p>
+<div class="aha-pill" data-step="1" style="background:#fff1f2;border-color:#fda4af;margin-top:10px">
+<div class="tag" style="color:#be123c">🚨 Se perdió información para siempre</div>
+          Si aplastás todo el plano 2D en una sola línea 1D, millones de puntos distintos caen en el mismo lugar. <b>Ya no hay Ctrl+Z posible</b> (en el Cap. <span class="auto-cap-num" data-cap-slug="inversa">12</span> vas a ver que por esto no existe la inversa cuando $\det = 0$).
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Dos entradas distintas dan EXACTAMENTE la misma salida:</div>
+<pre style="font-size:12.5px"><code class="py">W = torch.tensor([[2.0, 4.0],
+                  [1.0, 2.0]])
+
+torch.linalg.det(W)               # -&gt; 0.0  (¡aplastada!)
+
+W @ torch.tensor([2.0, 0.0])      # -&gt; [4., 2.]
+W @ torch.tensor([0.0, 1.0])      # -&gt; [4., 2.]  &lt;- ¡Chocaron!</code></pre>
+<p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Si te dan solo la salida <code>[4, 2]</code>, es imposible adivinar si venía de <code>[2, 0]</code> o de <code>[0, 1]</code>.</p>
+</div>
+</div>
+</section>
+ SLIDE 9: CONEXION CON REDES NEURONALES 
+<section class="slide" data-title="¿Para qué le sirve esto a una red neuronal?" id="slide-9">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">08 · Por qué nos importa en IA</div>
+<h2>Entrenar una red es ajustar cómo deforma el espacio</h2>
+<p style="font-size:15px">En una red neuronal, tus datos (palabras, fotos, audios) son una nube de puntos en el espacio. Cada capa <code>nn.Linear</code> es una matriz que <b>rota, estira e inclina esa nube</b> hasta que los ejemplos de "gato" queden de un lado y los de "perro" del otro.</p>
+<p style="font-size:15px">Y ahora entendés un problema real de entrenamiento: si una matriz de pesos se acerca a $\det \approx 0$, <b>aplasta las representaciones</b> y destruye la señal hacia las capas siguientes.</p>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Lo que pasa adentro de 1 capa lineal:</div>
+<pre style="font-size:12.5px"><code class="py">capa = nn.Linear(2, 2, bias=False)
+# 1) Los pesos iniciales rotan/estiran suavemente (det != 0)
+# 2) El descenso de gradiente ajusta las columnas de W
+#    para separar mejor los datos en el espacio.
+y = capa(x)</code></pre>
+<div class="aha-pill" data-step="1" style="margin-top:10px;font-size:13.8px">
+<div class="tag">🔮 Adelanto del Cap. <span class="auto-cap-num" data-cap-slug="ortogonales">13</span></div>
+          Por eso en LLMs modernos amamos las <b>matrices ortogonales</b> (rotaciones puras con $|\det| = 1$): mueven la información sin aplastarla ni hacerla explotar jamás.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 10: RESUMEN Y PUENTE A 08D 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 11" id="slide-10">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">09 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span></div>
+<h2>Ya ves las matrices como movimiento. Siguiente: darlas vuelta</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>08D</b>) vemos dos herramientas que aparecen en todas las páginas de cualquier paper: la <b>Transpuesta (<code>W.T</code>)</b> y la matriz <b>Identidad (<code>I</code>)</b>.</p>
+<div class="card" style="padding:12px 16px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Idea</th><th>Qué significa visualmente</th></tr>
+<tr><td>Columnas de $\mathbf{W}$</td><td>Dónde aterrizan las flechas guía $\hat{\mathbf{i}}$ (azul) y $\hat{\mathbf{j}}$ (coral).</td></tr>
+<tr><td>$\det(\mathbf{W}) = ad - bc$</td><td>Por cuánto se multiplica el área del cuadradito `1×1`.</td></tr>
+<tr><td>$\det(\mathbf{W}) &lt; 0$</td><td>La transformación dio vuelta el espacio (efecto espejo).</td></tr>
+<tr><td>$\det(\mathbf{W}) = 0$</td><td>Aplasta el espacio a menor dimensión → se pierde información.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/transpuesta-identidad" data-chapter-link="transpuesta-identidad">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="transpuesta-identidad">11</span> · Transpuesta e Identidad →</a>
+<a class="btn ghost-dark" href="/c/multiplicar-matrices" data-chapter-link="multiplicar-matrices">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="multiplicar-matrices">09</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Grilla transformada por una matriz" class="anim-kenburns parallax" src="/img/ch08-matrices.jpg"/>
+</div>
+</div>
+</section>

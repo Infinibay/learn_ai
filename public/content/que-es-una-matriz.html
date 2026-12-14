@@ -1,0 +1,326 @@
+<style>
+    .ub-table { border-collapse: separate; border-spacing: 6px; margin: 10px auto; font-family: var(--mono); font-size: 14px; }
+    .ub-table th { font-family: var(--sans); font-size: 12px; color: var(--muted); font-weight: 700; padding: 4px 10px; text-align: center; }
+    .ub-table td { padding: 8px 14px; border-radius: 8px; text-align: center; font-weight: 700; background: #fff; border: 1.5px solid var(--line); }
+    .ub-table tr.r0 td.cell { background: #fff1f0; border-color: #f4a49a; color: #b91c1c; }
+    .ub-table tr.r1 td.cell { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .ub-table tr.r2 td.cell { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+    .ub-table td.row-lbl { background: transparent; border: none; font-family: var(--sans); font-size: 12.5px; color: var(--muted); text-align: right; padding-right: 8px; }
+    .shape-grid { display: grid; gap: 6px; justify-content: center; margin: 14px auto; }
+    .shape-cell {
+      width: 62px; height: 44px; border-radius: 9px; border: 1.5px solid #cbd5e1;
+      background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink);
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+      cursor: pointer;
+    }
+    .shape-cell:hover, .shape-cell.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; transform: translateY(-2px); }
+    .shape-cell .idx { font-size: 10px; font-weight: 600; color: var(--muted); }
+    .fit-box {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 16px; border-radius: 14px; background: #fff; border: 1.5px solid var(--line);
+      font-family: var(--mono); font-size: 20px; font-weight: 800; flex-wrap: wrap;
+    }
+    .pill-dim { padding: 6px 12px; border-radius: 10px; }
+    .pill-out { background: #ecfdf5; color: #047857; border: 1.5px solid #6ee7b7; }
+    .pill-mid { background: #fef3c7; color: #b45309; border: 1.5px solid #fcd34d; }
+    .pill-err { background: #ffe4e6; color: #be123c; border: 1.5px solid #fda4af; }
+  </style>
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: ¿Qué es una matriz?" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="que-es-una-matriz">08</span> · Parte 2 — Matrices paso a paso (1 de 7)</div>
+<h1>¿Qué es una matriz?</h1>
+<p class="lead">Vamos súper despacio. Antes de rotar espacios ni ver fórmulas raras, vamos a entender lo más básico: <b>una matriz es solo una tabla de listas apiladas</b> para hacer varios productos punto al mismo tiempo.</p>
+<p style="color:var(--muted);font-size:15px">Hoy usamos el mismo ejemplo de siempre: <b>un viaje en Uber</b>, pero ahora con 3 choferes distintos.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="que-es-una-matriz">08</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Tres choferes organizados como filas de una tabla que reciben un viaje y producen tres precios" class="anim-kenburns parallax" src="/img/ch08a-cover.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: PRIMERO EL PROBLEMA (SIN LA PALABRA MATRIZ) 
+<section class="slide" data-title="Primero el problema: 1 viaje y 3 choferes" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Tenés 1 viaje y querés pedir presupuesto a 3 choferes</h2>
+<p style="font-size:15px">Imaginá un viaje de Uber de <b>4 km</b> que dura <b>10 minutos</b>. Lo guardamos en una lista de 2 números: <code>x = [4, 10]</code>.</p>
+<p style="font-size:15px">Ahora pedís precio a <b>3 choferes distintos</b>. Cada uno tiene su propia lista de tarifas <code>[tarifa/km, tarifa/min]</code>:</p>
+<ul style="font-size:14.5px;line-height:1.7;margin:8px 0 12px 18px">
+<li><b>Chofer 0</b> (barato en minutos): <code>[10, 2]</code></li>
+<li><b>Chofer 1</b> (barato en km): <code>[8, 3]</code></li>
+<li><b>Chofer 2</b> (caro en km, muy barato en min): <code>[12, 1]</code></li>
+</ul>
+<div class="aha-pill" data-step="1" style="background:#fff1f2;border-color:#fda4af">
+<div class="tag" style="color:#be123c">😱 ¡Oh no! El problema a escala</div>
+          Con 3 choferes podés hacer 3 variables sueltas (<code>c0</code>, <code>c1</code>, <code>c2</code>) y 3 productos punto. Pero una capa de una red neuronal tiene <b>4.096 "choferes"</b>. ¡No podés crear 4.096 variables a mano!
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Con lo que ya sabemos del Cap. <span class="auto-cap-num" data-cap-slug="producto-punto">07</span> (3 productos punto sueltos):</div>
+<pre style="font-size:13px"><code class="py">x = [4, 10]      # [km, min] del viaje
+
+c0 = [10, 2]     # tarifas del Chofer 0
+c1 = [ 8, 3]     # tarifas del Chofer 1
+c2 = [12, 1]     # tarifas del Chofer 2
+
+# 3 productos punto separados:
+p0 = 10*4 + 2*10   # = 40 + 20 = 60
+p1 =  8*4 + 3*10   # = 32 + 30 = 62
+p2 = 12*4 + 1*10   # = 48 + 10 = 58</code></pre>
+<div class="stat-row" style="margin-top:10px">
+<span class="stat-chip">Chofer 0: <b>60 pesos</b></span>
+<span class="stat-chip">Chofer 1: <b>62 pesos</b></span>
+<span class="stat-chip">Chofer 2: <b>58 pesos</b></span>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 3: EXISTE ESTO — APILAR LISTAS EN UNA TABLA 
+<section class="slide" data-title="Existe esto: apilar listas en una tabla" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Existe esto</div>
+<h2>Apilá todas las listas una abajo de la otra</h2>
+<p style="font-size:15px">En vez de tener 3 listas sueltas, las metés <b>todas juntas en una tabla</b>: cada chofer es una <b>fila</b> y cada dato de entrada (km, min) es una <b>columna</b>.</p>
+<div class="aha-pill" data-step="1" style="margin-top:10px">
+<div class="tag">📖 Cómo se llama en los papers</div>
+          A esta tabla de números se la llama <b>matriz</b> y se escribe con una <b>letra MAYÚSCULA en negrita</b> ($\mathbf{W}$). Una celda puntual se escribe $W_{i,j}$ (fila $i$, columna $j$).
+        </div>
+<div data-step="2" style="margin-top:12px">
+<p style="font-size:13.5px;color:var(--muted);margin-bottom:4px"><b>En PyTorch</b> (una lista de listas = array 2D):</p>
+<pre style="font-size:12.5px"><code class="py">import torch
+W = torch.tensor([
+    [10.0, 2.0],   # fila 0 (Chofer 0)
+    [ 8.0, 3.0],   # fila 1 (Chofer 1)
+    [12.0, 1.0],   # fila 2 (Chofer 2)
+])
+W[1, 0]  # -&gt; 8.0 (fila 1, columna 0)</code></pre>
+</div>
+</div>
+<div class="studio-card" style="text-align:center">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Los 3 choferes apilados en una sola tabla $\mathbf{W}$</div>
+<table class="ub-table">
+<thead>
+<tr>
+<th></th>
+<th>col 0 (tarifa/km)</th>
+<th>col 1 (tarifa/min)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="r0"><td class="row-lbl">fila 0 · Chofer 0</td><td class="cell">10</td><td class="cell">2</td></tr>
+<tr class="r1"><td class="row-lbl">fila 1 · Chofer 1</td><td class="cell">8</td><td class="cell">3</td></tr>
+<tr class="r2"><td class="row-lbl">fila 2 · Chofer 2</td><td class="cell">12</td><td class="cell">1</td></tr>
+</tbody>
+</table>
+<div class="formula-stage" style="margin-top:12px;padding:12px">
+          $$\mathbf{W} = \begin{bmatrix} 10 &amp; 2 \\ 8 &amp; 3 \\ 12 &amp; 1 \end{bmatrix} \;\in\; \mathbb{R}^{3 \times 2}$$
+        </div>
+<p style="font-size:12.8px;color:var(--muted);margin:6px 0 0">$\mathbb{R}^{3 \times 2}$ se lee: <i>"una tabla de números reales con 3 filas y 2 columnas"</i>.</p>
+</div>
+</div>
+</section>
+ SLIDE 4: COMO LEER EL SHAPE (FILAS, COLUMNAS) 
+<section class="slide" data-title="Cómo leer el tamaño (filas, columnas) sin confundirte" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Regla para nunca confundirse</div>
+<h2>Siempre <b>filas primero</b>, columnas después</h2>
+<p style="font-size:15px">Tanto en los papers ($\mathbb{R}^{m \times n}$) como en PyTorch (<code>W.shape</code>), el orden nunca cambia:</p>
+<ul style="font-size:14.5px;line-height:1.7;margin:8px 0 12px 18px">
+<li><b>Primer número ($m$):</b> cuántas <b>filas</b> hay (↓ cuántas salidas / choferes).</li>
+<li><b>Segundo número ($n$):</b> cuántas <b>columnas</b> hay (→ cuántos datos tiene cada entrada).</li>
+</ul>
+<div class="btn-row" id="c8a-s4-btns" style="margin:12px 0;gap:8px;flex-wrap:wrap">
+<button class="btn primary" data-c="2" data-r="3">(3, 2)</button>
+<button class="btn" data-c="3" data-r="2">(2, 3)</button>
+<button class="btn" data-c="4" data-r="1">(1, 4)</button>
+<button class="btn" data-c="1" data-r="4">(4, 1)</button>
+</div>
+<div class="aha-pill" style="margin-top:10px;font-size:14px">
+<div class="tag">💡 Truco de memoria</div>
+          Pensá en <b>"Fi-Co"</b> (Filas, Columnas). Igual que en Python cuando hacés <code>tabla[fila][columna]</code>.
+        </div>
+</div>
+<div class="studio-card" style="text-align:center">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Elegí un tamaño a la izquierda y tocá cualquier celda para ver su índice</div>
+<div class="shape-grid" id="c8a-s4-grid"></div>
+<div class="stat-row" id="c8a-s4-stats" style="margin-top:10px"></div>
+<pre style="font-size:12.5px;text-align:left;margin-top:10px"><code class="py" id="c8a-s4-code">W = torch.zeros(3, 2)  # 3 filas (salidas), 2 cols (entradas)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 5: ANIMACION PASO A PASO DE W @ x 
+<section class="slide" data-title="Multiplicar la tabla por el viaje paso a paso" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · La cuenta paso a paso</div>
+<h2>¿Cómo calcula <code>W @ x</code> los 3 precios de golpe?</h2>
+<p style="font-size:14.8px">Multiplicar una matriz $\mathbf{W}$ por un vector $\mathbf{x}$ no tiene magia: <b>toma cada fila de $\mathbf{W}$ y hace un producto punto con $\mathbf{x}$</b>.</p>
+<div class="btn-row" style="margin:10px 0;gap:6px;flex-wrap:wrap">
+<button class="btn primary" id="c8a-s5-play">▶ Animar las 3 filas</button>
+<button class="btn" data-row="0">Fila 0</button>
+<button class="btn" data-row="1">Fila 1</button>
+<button class="btn" data-row="2">Fila 2</button>
+</div>
+<div class="slider-row" style="margin-top:8px">
+<label>km del viaje (<code>x[0]</code>): <b id="c8a-km-val">4</b></label>
+<input id="c8a-km" max="10" min="1" step="1" type="range" value="4"/>
+</div>
+<div class="slider-row">
+<label>min del viaje (<code>x[1]</code>): <b id="c8a-min-val">10</b></label>
+<input id="c8a-min" max="15" min="1" step="1" type="range" value="10"/>
+</div>
+<pre style="font-size:12.8px;margin-top:10px"><code class="py">x = torch.tensor([4.0, 10.0])  # shape (2,)
+y = W @ x                      # shape (3,) -&gt; [60., 62., 58.]</code></pre>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Tocá <b>Animar</b> o elegí una fila para ver la cuenta en cámara lenta</div>
+<canvas id="c8a-s5-canvas"></canvas>
+<div class="stat-row" id="c8a-s5-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 6: LA REGLA DE ENCASTRE DE TAMAÑOS 
+<section class="slide" data-title="¿Cuándo funciona W @ x y cuándo tira error?" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · El error más común en PyTorch</div>
+<h2>¿Por qué a veces <code>W @ x</code> explota con error de shape?</h2>
+<p style="font-size:15px">Cada fila de $\mathbf{W}$ necesita multiplicar <b>uno por uno</b> cada número de $\mathbf{x}$. Si $\mathbf{x}$ tiene 2 números (<code>[km, min]</code>), entonces cada fila de $\mathbf{W}$ <b>tiene que tener exactamente 2 columnas</b>.</p>
+<p style="font-size:14.5px;color:var(--muted)">Si $\mathbf{x}$ tiene 3 números y $\mathbf{W}$ tiene 2 columnas, sobra un número sin pareja y PyTorch frena todo.</p>
+<div class="btn-row" id="c8a-s6-btns" style="margin:12px 0;gap:8px;flex-wrap:wrap">
+<button class="btn primary" data-case="0">(3, 2) @ (2,)</button>
+<button class="btn" data-case="1">(5, 4) @ (4,)</button>
+<button class="btn" data-case="2">💥 (3, 2) @ (3,)</button>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:8px">
+<div class="tag">🧩 Regla del encastre</div>
+          Los dos números que se tocan en el medio <b>deben ser iguales</b> (y desaparecen al sumar). El tamaño de salida es el número que quedó afuera: $(m, \mathbf{n}) \mathbin{@} (\mathbf{n},) \to (m,)$.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Probá los 3 casos de encastre:</div>
+<div class="fit-box" id="c8a-s6-fit"></div>
+<div id="c8a-s6-msg" style="margin-top:12px;font-size:14px;line-height:1.5;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46"></div>
+<pre style="font-size:12.3px;margin-top:10px"><code class="py" id="c8a-s6-code">W = torch.randn(3, 2)
+x = torch.randn(2)
+y = W @ x   # -&gt; shape (3,)  OK!</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 7: OTRA FORMA DE MIRAR LA MISMA CUENTA (COLUMNAS) 
+<section class="slide" data-title="Otra forma de ver la misma cuenta: mezclar columnas" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · Dos puntos de vista, mismo resultado</div>
+<h2>También podés leer <code>W @ x</code> como una mezcla de columnas</h2>
+<p style="font-size:15px">Hasta acá leímos la tabla <b>por filas</b> (1 fila = 1 chofer). Pero mirá qué pasa si la leés <b>por columnas</b>:</p>
+<ul style="font-size:14.5px;line-height:1.7;margin:8px 0 12px 18px">
+<li>La <b>columna 0</b> <code>[10, 8, 12]</code> es cuánto suma <b>cada km</b> a los 3 choferes. Como hicimos <b>4 km</b>, la multiplicamos por <code>4</code>.</li>
+<li>La <b>columna 1</b> <code>[2, 3, 1]</code> es cuánto suma <b>cada minuto</b> a los 3 choferes. Como tardamos <b>10 min</b>, la multiplicamos por <code>10</code>.</li>
+</ul>
+<div class="aha-pill" data-step="1">
+<div class="tag">🌟 Guardate esta idea para el Cap. <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span></div>
+          Hacer $\mathbf{W}\mathbf{x}$ es <b>mezclar las columnas de $\mathbf{W}$</b> usando los números de $\mathbf{x}$ como dosis. En los papers a esa mezcla se la llama <b>combinación lineal</b> de las columnas.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Verificación con los mismos números (¡da idéntico!):</div>
+<div class="formula-stage" style="padding:12px;font-size:15px">
+          $$4 \begin{bmatrix} 10 \\ 8 \\ 12 \end{bmatrix} + 10 \begin{bmatrix} 2 \\ 3 \\ 1 \end{bmatrix} = \begin{bmatrix} 40 \\ 32 \\ 48 \end{bmatrix} + \begin{bmatrix} 20 \\ 30 \\ 10 \end{bmatrix} = \begin{bmatrix} 60 \\ 62 \\ 58 \end{bmatrix}$$
+        </div>
+<pre style="font-size:12.3px;margin-top:10px"><code class="py"># Por columnas: x[0] * col0 + x[1] * col1
+col0 = W[:, 0]   # [10.,  8., 12.]
+col1 = W[:, 1]   # [ 2.,  3.,  1.]
+y_cols = x[0] * col0 + x[1] * col1  # -&gt; [60., 62., 58.]
+torch.allclose(y_cols, W @ x)       # -&gt; True!</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 8: DE 3 CHOFERES A nn.Linear EN PYTORCH 
+<section class="slide" data-title="De 3 choferes a tu primera capa nn.Linear" id="slide-8">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">07 · Puente directo a redes neuronales</div>
+<h2>Sumale la bajada de bandera y acabás de inventar <code>nn.Linear</code></h2>
+<p style="font-size:15px">¿Te acordás del Cap. <span class="auto-cap-num" data-cap-slug="aprender">01</span>? Además de cobrar por km y por minuto, cada chofer cobra una <b>bajada de bandera fija</b> (el sesgo <code>b</code>): <code>b = [5, 1, 10]</code>.</p>
+<p style="font-size:15px">Entonces el precio final de los 3 choferes es simplemente:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{y} = \mathbf{W}\mathbf{x} + \mathbf{b} = \begin{bmatrix} 60 \\ 62 \\ 58 \end{bmatrix} + \begin{bmatrix} 5 \\ 1 \\ 10 \end{bmatrix} = \begin{bmatrix} 65 \\ 63 \\ 68 \end{bmatrix}$$
+        </div>
+<div class="aha-pill" data-step="1">
+<div class="tag">💡 ¡Eso es toda una capa lineal!</div>
+          Cada vez que en PyTorch escribís <code>nn.Linear(2, 3)</code>, por adentro solo guarda una matriz <code>weight</code> de tamaño <code>(3, 2)</code> y un vector <code>bias</code> de tamaño <code>(3,)</code>.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Mapeo 1-a-1 con PyTorch real:</div>
+<pre style="font-size:12.5px"><code class="py">import torch, torch.nn as nn
+
+# 2 datos de entrada (km, min) -&gt; 3 salidas (3 choferes)
+capa = nn.Linear(in_features=2, out_features=3)
+
+capa.weight.shape   # -&gt; torch.Size([3, 2])  (nuestra W)
+capa.bias.shape     # -&gt; torch.Size([3])     (nuestro b)
+
+# Cargar nuestras tarifas exactas:
+with torch.no_grad():
+    capa.weight.copy_(W)
+    capa.bias.copy_(torch.tensor([5.0, 1.0, 10.0]))
+
+capa(torch.tensor([4.0, 10.0]))  # -&gt; tensor([65., 63., 68.])</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 9: POR QUE LAS GPUS AMAN LAS MATRICES 
+<section class="slide" data-title="¿Por qué las GPUs son tan rápidas con matrices?" id="slide-9">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">08 · Por qué la IA vive en GPUs</div>
+<h2>Ningún chofer tiene que esperar al otro</h2>
+<p style="font-size:15px">Fijate en algo enorme: para calcular el precio del <b>Chofer 2</b>, no necesitás saber cuánto dio el Chofer 0 ni el Chofer 1. Cada fila de $\mathbf{W}$ hace su producto punto por su cuenta.</p>
+<p style="font-size:15px">En una CPU con un <code>for</code>, calculás una fila detrás de la otra. En una <b>GPU</b>, hay miles de núcleos chiquitos: le pasás la matriz $\mathbf{W}$ entera y calcula <b>4.096 filas al mismo tiempo</b> en una sola tacada.</p>
+<div class="aha-pill" data-step="1" style="margin-top:12px">
+<div class="tag">🚀 La razón real del boom de la IA</div>
+          Meter todo en matrices no es por gusto matemático: es el formato exacto que permite aprovechar los miles de núcleos paralelos de una GPU.
+        </div>
+</div>
+<div class="art-frame">
+<img alt="Comparación visual entre una cola secuencial lenta y miles de carriles paralelos disparando a la vez" class="anim-kenburns parallax" src="/img/ch08a-gpu-parallel.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 10: CIERRE Y PUENTE A 08B 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 09" id="slide-10">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">09 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="que-es-una-matriz">08</span></div>
+<h2>Ya sabés qué es una matriz. Ahora: ¿y si llegan varios viajes?</h2>
+<p style="color:#cbd5e1;font-size:15.5px">Hoy calculamos <b>3 choferes × 1 viaje</b> (<code>W @ x</code>). En el próximo capítulo entran <b>varios viajes a la vez</b> y multiplicamos <b>matriz × matriz</b> (<code>A @ B</code>), paso a paso y con números chiquitos.</p>
+<div class="card" style="padding:12px 16px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Símbolo / Código</th><th>Lo que significa en la práctica</th></tr>
+<tr><td>$\mathbf{W} \in \mathbb{R}^{m \times n}$</td><td>Tabla de $m$ filas (salidas) y $n$ columnas (entradas).</td></tr>
+<tr><td><code>W @ x</code></td><td>Un producto punto con cada fila de <code>W</code> (o mezcla de columnas).</td></tr>
+<tr><td>$(m, n) \mathbin{@} (n,) \to (m,)$</td><td>Los números del medio deben coincidir y desaparecen.</td></tr>
+<tr><td><code>nn.Linear(n, m)</code></td><td>Exactamente <code>W @ x + b</code> con <code>weight (m, n)</code> y <code>bias (m,)</code>.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/multiplicar-matrices" data-chapter-link="multiplicar-matrices">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="multiplicar-matrices">09</span> · Multiplicar dos matrices →</a>
+<a class="btn ghost-dark" href="/c/producto-punto" data-chapter-link="producto-punto">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="producto-punto">07</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Tabla de pesos multiplicando un viaje de Uber" class="anim-kenburns parallax" src="/img/ch08a-cover.jpg"/>
+</div>
+</div>
+</section>

@@ -1,0 +1,230 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: La Inversa (Ctrl+Z de una matriz)" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="inversa">12</span> · Parte 2 — Matrices paso a paso (5 de 7)</div>
+<h1>La Inversa: el Ctrl+Z de una matriz</h1>
+<p class="lead">Si una matriz $\mathbf{W}$ estiró e inclinó el espacio moviendo $\mathbf{x} \to \mathbf{y}$, <b>¿podemos deshacer exactamente ese movimiento y volver a $\mathbf{x}$?</b></p>
+<p style="color:var(--muted);font-size:15px">Hoy vemos cuándo existe el <i>Ctrl+Z</i>, cómo se verifica con números chiquitos y cuándo es imposible volver atrás.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="inversa">12</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Una grilla transformándose en paralelogramo y una flecha de deshacer devolviéndola a su forma original" class="anim-kenburns parallax" src="/img/ch08e-cover.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: PRIMERO EL PROBLEMA — VOLVER ATRAS 
+<section class="slide" data-title="Primero el problema: tenés el resultado y querés el original" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Sabés cuánto salió <code>y = W @ x</code>, pero perdiste el <code>x</code> original</h2>
+<p style="font-size:15px">Con un solo número es obvio: si multiplicaste por <code>5</code> y te dio <code>35</code>, para volver atrás multiplicás por <code>1/5</code> (o $5^{-1}$) y recuperás el <code>7</code>.</p>
+<p style="font-size:15px">Pero con una matriz $\mathbf{W}$ no existe "dividir por una matriz". Necesitamos <b>otra matriz</b> que deshaga exactamente lo que hizo $\mathbf{W}$.</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">📖 Cómo se llama en los papers</div>
+          A la matriz que deshace a $\mathbf{W}$ se la llama <b>matriz inversa</b> y se escribe $\mathbf{W}^{-1}$. Su definición entera es esta: aplicar $\mathbf{W}$ y después $\mathbf{W}^{-1}$ te deja en la Identidad ("no hacer nada"):
+          $$\mathbf{W}^{-1}\mathbf{W} = \mathbf{I}$$
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">El caso más obvio de todos (matriz diagonal):</div>
+<p style="font-size:14px">Si $\mathbf{W}$ estira `2×` en X y `4×` en Y, su *Ctrl+Z* solo tiene que dividir por `2` en X y por `4` en Y:</p>
+<div class="formula-stage" style="padding:12px;font-size:15px">
+          $$\mathbf{W} = \begin{bmatrix} 2 &amp; 0 \\ 0 &amp; 4 \end{bmatrix} \implies \mathbf{W}^{-1} = \begin{bmatrix} 0.5 &amp; 0 \\ 0 &amp; 0.25 \end{bmatrix}$$
+        </div>
+<pre style="font-size:12.4px;margin-top:8px"><code class="py">W = torch.tensor([[2.0, 0.0], [0.0, 4.0]])
+W_inv = torch.tensor([[0.5, 0.0], [0.0, 0.25]])
+W_inv @ W   # -&gt; [[1., 0.], [0., 1.]] = I  ✅</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 3: EJEMPLO 2x2 CON NUMEROS ENTEROS 
+<section class="slide" data-title="Un ejemplo 2×2 mezclado con números enteros" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Cuando los ejes se mezclan</div>
+<h2>¿Y si la matriz no es diagonal, sino que mezcla X e Y?</h2>
+<p style="font-size:15px">Probemos con una matriz `2×2` que mezcla ambos ejes: $\mathbf{W} = \begin{bmatrix} 2 &amp; 1 \\ 1 &amp; 1 \end{bmatrix}$.</p>
+<p style="font-size:15px">Metemos el viaje <code>x = [4, 10]</code>:</p>
+<ul style="font-size:14.5px;line-height:1.7;margin:6px 0 10px 18px">
+<li><code>y = W @ [4, 10] = [2×4 + 1×10, 1×4 + 1×10] = <b>[18, 14]</b></code>.</li>
+</ul>
+<p style="font-size:15px">Ahora le aplicamos su inversa $\mathbf{W}^{-1} = \begin{bmatrix} 1 &amp; -1 \\ -1 &amp; 2 \end{bmatrix}$ a <code>[18, 14]</code>:</p>
+<ul style="font-size:14.5px;line-height:1.7;margin:6px 0 10px 18px">
+<li><code>1×18 + (-1)×14 = <b>4</b></code></li>
+<li><code>(-1)×18 + 2×14 = -18 + 28 = <b>10</b></code> → ¡Volvió exacto a <code>[4, 10]</code>!</li>
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Verificación en PyTorch:</div>
+<pre style="font-size:12.5px"><code class="py">import torch
+W = torch.tensor([[2.0, 1.0],
+                  [1.0, 1.0]])
+W_inv = torch.linalg.inv(W)   # [[ 1., -1.],
+                              #  [-1.,  2.]]
+
+x = torch.tensor([4.0, 10.0])
+y = W @ x                     # [18., 14.]
+x_recuperado = W_inv @ y      # [ 4., 10.]  ¡Exacto!</code></pre>
+<div class="aha-pill" data-step="1" style="margin-top:10px;font-size:13.8px">
+<div class="tag">✅ Comprobación de oro</div>
+          Si multiplicás <code>W_inv @ W</code>, te devuelve <code>[[1, 0], [0, 1]]</code> (la Identidad $\mathbf{I}$).
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 4: LABORATORIO INTERACTIVO IDA Y VUELTA 
+<section class="slide" data-title="Laboratorio: aplicá W y después apretá Ctrl+Z (W⁻¹)" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Miralo en vivo</div>
+<h2>Transformá la grilla y después apretá <b>Ctrl+Z</b></h2>
+<p style="font-size:14.8px">Usá los 3 botones para ver cómo $\mathbf{W}$ inclina la grilla llevando el punto <code>x</code> a <code>y</code>, y cómo $\mathbf{W}^{-1}$ la desarma devolviéndola al milímetro original:</p>
+<div class="btn-row" style="margin:12px 0;gap:6px;flex-wrap:wrap">
+<button class="btn primary" id="c8e-s4-fwd">1. Aplicar W (x → y)</button>
+<button class="btn" id="c8e-s4-undo">2. Ctrl+Z: Aplicar W⁻¹ (y → x)</button>
+<button class="btn" id="c8e-s4-reset">↺ Origen</button>
+</div>
+<div class="aha-pill" style="margin-top:10px;font-size:14px">
+<div class="tag">🔍 Fijate en el área</div>
+          Si $\mathbf{W}$ multiplicó el área por `2`, entonces $\mathbf{W}^{-1}$ la divide por `2` (multiplica por `0.5`). Siempre se cumple: $\det(\mathbf{W}^{-1}) = \frac{1}{\det(\mathbf{W})}$.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Estado actual de la grilla y del punto verde:</div>
+<canvas id="c8e-s4-canvas"></canvas>
+<div class="stat-row" id="c8e-s4-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 5: CUANDO NO EXISTE LA INVERSA 
+<section class="slide" data-title="¿Cuándo NO existe el Ctrl+Z? (det = 0)" id="slide-5">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">04 · El límite infranqueable</div>
+<h2>Si aplastaste el espacio ($\det = 0$), <b>no existe Ctrl+Z</b></h2>
+<p style="font-size:15px">Volvé por un segundo a la fórmula de recién: $\det(\mathbf{W}^{-1}) = \frac{1}{\det(\mathbf{W})}$. Si $\det(\mathbf{W}) = 0$, tendrías que <b>dividir por cero</b> — ¡imposible!</p>
+<p style="font-size:15px">Geométricamente ya lo viste en el Cap. <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span>: si aplastás una foto 2D en una línea de 1 pixel de ancho, ninguna matriz puede "des-aplastarla" porque no sabe de dónde vino cada punto.</p>
+<div class="aha-pill" data-step="1" style="background:#fff1f2;border-color:#fda4af">
+<div class="tag" style="color:#be123c">📖 Palabras de paper</div>
+          Si $\det(\mathbf{W}) \neq 0$, la matriz se llama <b>invertible</b>. Si $\det(\mathbf{W}) = 0$, se llama <b>singular</b> (no invertible).
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Qué pasa si intentás invertir una matriz aplastada en PyTorch:</div>
+<pre style="font-size:12.5px"><code class="py">W_aplastada = torch.tensor([[2.0, 4.0],
+                            [1.0, 2.0]])
+
+torch.linalg.det(W_aplastada)   # -&gt; 0.0
+
+# torch.linalg.inv(W_aplastada)
+# -&gt; 💥 LinAlgError: The diagonal element 2 is zero,
+#    the inversion could not be completed!</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 6: DESHACER DOS PASOS SEGUIDOS 
+<section class="slide" data-title="Cómo deshacer dos pasos seguidos: (BA)⁻¹ = A⁻¹B⁻¹" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · Medias y zapatillas… para sacárselas</div>
+<h2>Para deshacer dos pasos, tenés que deshacerlos <b>en orden inverso</b></h2>
+<p style="font-size:15px">A la mañana te pusiste primero las <b>medias ($\mathbf{A}$)</b> y después las <b>zapatillas ($\mathbf{B}$)</b>.</p>
+<p style="font-size:15px">A la noche, cuando llegás a casa y querés deshacer todo, ¿qué te sacás primero? ¡Las <b>zapatillas ($\mathbf{B}^{-1}$)</b> y recién después las <b>medias ($\mathbf{A}^{-1}$)</b>!</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$(\mathbf{B}\mathbf{A})^{-1} = \mathbf{A}^{-1}\mathbf{B}^{-1}$$
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Mirá cómo se cancelan desde el centro hacia afuera:</div>
+<div class="formula-stage" style="padding:12px;font-size:15px">
+          $$\mathbf{A}^{-1} \underbrace{\mathbf{B}^{-1} \mathbf{B}}_{\mathbf{I}} \mathbf{A} = \mathbf{A}^{-1} \mathbf{A} = \mathbf{I}$$
+        </div>
+<pre style="font-size:12.4px;margin-top:10px"><code class="py">A = torch.tensor([[1., 2.], [0., 1.]])
+B = torch.tensor([[2., 0.], [0., 3.]])
+torch.allclose(
+    torch.linalg.inv(B @ A),
+    torch.linalg.inv(A) @ torch.linalg.inv(B)
+)   # -&gt; True!</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 7: FORMULA 2x2 RAPIDA 
+<section class="slide" data-title="¿Hace falta memorizar la fórmula de la inversa?" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · Regla práctica de programador</div>
+<h2>Para 2×2 existe un atajo; para todo lo demás, usá PyTorch</h2>
+<p style="font-size:15px">En `2×2` solo intercambiás `a` con `d`, le cambiás el signo a `b` y `c`, y dividís todo por el determinante:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\begin{bmatrix} a &amp; b \\ c &amp; d \end{bmatrix}^{-1} = \frac{1}{ad - bc}\begin{bmatrix} d &amp; -b \\ -c &amp; a \end{bmatrix}$$
+        </div>
+<p style="font-size:14.2px;color:var(--muted)">No hace falta memorizarla: lo único que tenés que saber de memoria es <b>qué significa</b> ($\mathbf{W}^{-1}\mathbf{W} = \mathbf{I}$) y <b>cuándo falla</b> ($\det = 0$).</p>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Por qué en código real casi nunca escribimos <code>inv(W) @ y</code>:</div>
+<pre style="font-size:12.4px"><code class="py"># ❌ Lento y menos preciso numéricamente:
+x_lento = torch.linalg.inv(W) @ y
+
+# ✅ Más rápido y estable en GPU/CPU (resuelve W x = y directo):
+x_pro = torch.linalg.solve(W, y)</code></pre>
+<div class="aha-pill" data-step="1" style="margin-top:10px;font-size:13.8px">
+<div class="tag">⚡ Tip de ingeniería</div>
+          Invertir una matriz de <code>4096×4096</code> cuesta $O(n^3)$ operaciones (~68 mil millones!). Por eso en redes neuronales evitamos invertir matrices durante el entrenamiento.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 8: PUENTE AL PROBLEMA QUE RESUELVE 08F 
+<section class="slide" data-title="El sueño de todo ingeniero de IA: una matriz con Ctrl+Z gratis" id="slide-8">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">07 · Pregunta millonaria</div>
+<h2>¿Y si existiera una matriz cuyo <i>Ctrl+Z</i> fuera simplemente <code>Q.T</code>?</h2>
+<p style="font-size:15px">Acabamos de ver que calcular $\mathbf{W}^{-1}$ es lentísimo ($O(n^3)$) y puede explotar si $\det \approx 0$.</p>
+<p style="font-size:15px">En cambio, calcular la transpuesta <code>Q.T</code> (Cap. <span class="auto-cap-num" data-cap-slug="transpuesta-identidad">11</span>) es <b>instantáneo y gratis</b> (solo intercambia índices en memoria).</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">🔮 ¡Sí existen! Son las protagonistas del Cap. <span class="auto-cap-num" data-cap-slug="ortogonales">13</span></div>
+          Las matrices que <b>solo rotan</b> el espacio sin deformarlo tienen un súper poder increíble: su inversa es exactamente su transpuesta ($\mathbf{Q}^{-1} = \mathbf{Q}^\top$).
+        </div>
+</div>
+<div class="studio-card" style="text-align:center">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Un adelanto de lo que viene en el Cap. <span class="auto-cap-num" data-cap-slug="ortogonales">13</span>:</div>
+<div class="formula-stage" style="padding:14px;font-size:16px">
+          $$\mathbf{Q}^{-1} = \mathbf{Q}^\top \quad\Longleftrightarrow\quad \mathbf{Q}^\top \mathbf{Q} = \mathbf{I}$$
+        </div>
+<p style="font-size:13.5px;color:var(--muted);margin:10px 0 0">Si rotás `30°` hacia la derecha, el *Ctrl+Z* es rotar `30°` hacia la izquierda… ¡y eso es literalmente dar vuelta la matriz con `.T`!</p>
+</div>
+</div>
+</section>
+ SLIDE 9: RESUMEN Y PUENTE A 08F 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 13" id="slide-9">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">08 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="inversa">12</span></div>
+<h2>Ya entendés la Inversa. Siguiente: las matrices con <i>Ctrl+Z</i> gratis</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>08F</b>) conocemos a las matrices favoritas de los LLMs modernos: las <b>matrices ortogonales ($\mathbf{Q}$)</b>.</p>
+<div class="card" style="padding:12px 16px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Idea</th><th>Qué significa en la práctica</th></tr>
+<tr><td>$\mathbf{W}^{-1}\mathbf{W} = \mathbf{I}$</td><td>Deshace exactamente el movimiento de $\mathbf{W}$ (Ctrl+Z).</td></tr>
+<tr><td>$\det(\mathbf{W}) = 0$</td><td>Matriz singular (aplastada) → <b>no tiene inversa</b>.</td></tr>
+<tr><td>$(\mathbf{B}\mathbf{A})^{-1} = \mathbf{A}^{-1}\mathbf{B}^{-1}$</td><td>Se deshace en orden inverso (zapatillas antes que medias).</td></tr>
+<tr><td><code>linalg.solve(W, y)</code></td><td>Mejor que <code>inv(W) @ y</code> en código real.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/ortogonales" data-chapter-link="ortogonales">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="ortogonales">13</span> · Matrices ortogonales →</a>
+<a class="btn ghost-dark" href="/c/transpuesta-identidad" data-chapter-link="transpuesta-identidad">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="transpuesta-identidad">11</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Transformación e inversa" class="anim-kenburns parallax" src="/img/ch08e-cover.jpg"/>
+</div>
+</div>
+</section>

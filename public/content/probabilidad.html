@@ -1,0 +1,382 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: probabilidad sin urnas ni bolillas" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="probabilidad">27</span> · Parte 4 — Probabilidad e Información</div>
+<h1>Probabilidad para programadores</h1>
+<p class="lead">Olvidate de las urnas con bolillas de colores. En IA, una distribución de probabilidad es simplemente <b>un array de floats $\ge 0$ que suman <code>1.0</code></b>.</p>
+<p style="color:var(--muted);font-size:15px">Además de condicionales, esperanza y varianza, vas a ver el <b>Teorema de Bayes</b>, la diferencia entre duda aleatoria y epistémica, la parada geométrica (<code>PonderNet</code>) y cómo balancear datasets con $N^\alpha$.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="probabilidad">27</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Arte editorial de probabilidad para programadores" class="anim-kenburns parallax" src="/img/part4-prob.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: DISTRIBUCIÓN = ARRAY QUE SUMA 1 
+<section class="slide" data-title="Una distribución es un array que suma 1.0" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Las dos únicas reglas</div>
+<h2>¿Cuándo un vector es una distribución?</h2>
+<p>Un modelo mira las posibles palabras siguientes y asigna un número a cada una. Para ser una <b>distribución de probabilidad</b> válida solo tiene que cumplir dos <code>assert</code>:</p>
+<div class="formula-stage" style="margin:14px 0">
+          $$P(x_i) \ge 0 \qquad \text{y} \qquad \sum_{i=1}^{V} P(x_i) = 1$$
+        </div>
+<pre><code class="py"><span class="code-line" id="c16-l1">vocab = ["techo", "árbol", "sillón", "auto"]</span><span class="code-line" id="c16-l2">probs = [0.58,    0.24,    0.13,     0.05]</span><span class="code-line" id="c16-l3">assert all(p &gt;= 0 for p in probs)        # sin negativos</span><span class="code-line" id="c16-l4">assert abs(sum(probs) - 1.0) &lt; 1e-6      # suma 100%</span></code></pre>
+</div>
+<div>
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Pasá el mouse para traducir los símbolos</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr">
+<div class="sym-card" data-lines="c16-l1"><div class="sym">$x_i$</div><div class="desc">El resultado $i$ (ej. la palabra <code>"techo"</code>).</div></div>
+<div class="sym-card" data-lines="c16-l2"><div class="sym">$P(x_i)$</div><div class="desc">Probabilidad de $x_i$ (entre $0$ y $1$).</div></div>
+<div class="sym-card" data-lines="c16-l3"><div class="sym">$P(x_i) \ge 0$</div><div class="desc">Nunca hay probabilidades negativas.</div></div>
+<div class="sym-card" data-lines="c16-l4"><div class="sym">$\sum_i P(x_i) = 1$</div><div class="desc">Entre todas las opciones suman exactamente 100%.</div></div>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:14px">
+<div class="tag">💡 ¡Ah, claro!</div>
+          En un LLM de vocabulario $V = 50{,}000$, la salida final es literalmente un array de $50{,}000$ floats positivos que suman <code>1.0</code>. Ni más ni menos.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 3: PROBABILIDAD CONDICIONAL P(A | B) 
+<section class="slide" data-title="¿Cómo cambia la probabilidad con el contexto?" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · La barrita mágica "|"</div>
+<h2>¿Cómo cambian las probabilidades cuando ya sabés el contexto?</h2>
+<p>Sin contexto, cualquier palabra puede venir. Pero apenas te doy una frase previa $B$, las chances cambian por completo. En los papers, a la probabilidad de $A$ <b>"dado que ya vi $B$"</b> se la llama <b>probabilidad condicional</b> y se escribe con una barrita vertical: <b>$P(A \mid B)$</b>.</p>
+<div class="formula-stage" style="margin:12px 0;font-size:1.0em">
+          $$P(\text{"techo"} \mid \text{"El gato subió al"})$$
+        </div>
+<p style="font-size:14px;color:var(--muted)">Cambiá el contexto (lo que está a la derecha de <code>|</code>) y mirá cómo se reacomoda la distribución:</p>
+<div class="btn-row">
+<button class="btn primary" data-ctx="0">🐱 "El gato subió al..."</button>
+<button class="btn" data-ctx="1">🚗 "El auto dobló en el..."</button>
+<button class="btn" data-ctx="2">🚀 "La nave aterrizó en..."</button>
+</div>
+</div>
+<div class="studio-card">
+<div id="c16-s3-title" style="font-size:12.5px;font-weight:700;color:var(--accent);margin-bottom:6px">P(siguiente | "El gato subió al")</div>
+<canvas id="c16-s3-canvas"></canvas>
+<div class="stat-row" id="c16-s3-out"></div>
+</div>
+</div>
+</section>
+ SLIDE 4: REGLA DE LA CADENA 
+<section class="slide" data-title="De 1 palabra a una frase entera: así genera texto un LLM" id="slide-4">
+<div class="slide-inner">
+<div class="eyebrow">03 · De 1 palabra a un libro entero</div>
+<h2>Un LLM es solo probabilidad condicional en un <code>for</code></h2>
+<p class="lead">Ya sabés predecir <b>1 palabra</b> dado un contexto. ¿Cómo calculás la probabilidad de una <b>frase entera</b> $(x_1, x_2, \dots, x_T)$? Multiplicando cada token <b>dado todos los anteriores</b> (en los papers se la llama <b>regla de la cadena de probabilidad</b>):</p>
+<div class="formula-stage" style="margin:14px 0">
+        $$P(x_1, x_2, \dots, x_T) \;=\; \prod_{t=1}^{T} P(x_t \mid x_1, \dots, x_{t-1})$$
+      </div>
+<div class="split even" style="gap:18px;margin-top:14px">
+<div class="card">
+<h3>En espacio de probabilidades (con números)</h3>
+<p style="font-size:13.8px;color:var(--muted);margin-top:6px">
+            $P(\text{"El"}) = 0.20,\; P(\text{"gato"}\mid\text{"El"}) = 0.10,\; P(\text{"duerme"}\mid\text{"El gato"}) = 0.50$<br/>
+            $\Rightarrow P(\text{"El gato duerme"}) = 0.20 \times 0.10 \times 0.50 = \mathbf{0.01}$ (1%).
+          </p>
+<p style="font-size:13.2px;color:var(--c-e);margin-top:6px">⚠️ Si la frase tiene 500 tokens, multiplicar todo da <code>0.0</code> (Cap. <span class="auto-cap-num" data-cap-slug="exp-log">26</span>).</p>
+</div>
+<div class="card" style="border-color:rgba(5,150,105,0.35)">
+<h3 style="color:var(--c-y)">En log-space (como se entrena)</h3>
+<p style="font-size:13.8px;color:var(--muted);margin-top:6px">
+            $\ln P(x_{1:T}) = \sum_{t=1}^{T} \ln P(x_t \mid x_{&lt;t})$<br/>
+            $\ln(0.20) + \ln(0.10) + \ln(0.50) = -1.61 - 2.30 - 0.69 = \mathbf{-4.60}$ nats.
+          </p>
+<p style="font-size:13.2px;color:var(--c-y);margin-top:6px">✅ El símbolo $x_{&lt;t}$ es la abreviatura de papers para <i>"todos los tokens anteriores a $t$"</i>.</p>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 5: VALOR ESPERADO E[X] 
+<section class="slide" data-title="El promedio ponderado según cada probabilidad" id="slide-5">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">04 · Promediar cuando cada caso pesa distinto</div>
+<h2>¿Cuánto esperás en promedio si cada resultado tiene distinta chance?</h2>
+<p>Tu servidor tarda <code>10 ms</code> el 70% de las veces, <code>50 ms</code> el 25% y <code>200 ms</code> el 5%. El promedio real no es <code>(10+50+200)/3</code>: tenés que multiplicar cada valor por su probabilidad y sumar. En los papers, a este promedio ponderado se lo llama <b>valor esperado</b> (o <b>esperanza</b>) y se escribe <b>$\mathbb{E}[X]$</b>:</p>
+<div class="formula-stage" style="margin:14px 0">
+          $$\mathbb{E}[X] \;=\; \sum_{i} x_i \cdot P(x_i)$$
+        </div>
+<pre><code class="py"><span class="code-line" id="c16-e1">latencias_ms = [10,   50,   200]    # posibles tiempos</span><span class="code-line" id="c16-e2">probs        = [0.70, 0.25, 0.05]   # qué tan frecuentes</span><span class="code-line" id="c16-e3">esperado = sum(x * p for x, p in zip(latencias_ms, probs))</span><span class="code-line" id="c16-e4"># esperado = 10*0.7 + 50*0.25 + 200*0.05 = 29.5 ms</span></code></pre>
+</div>
+<div>
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Notación de papers traducida</div>
+<div class="sym-grid" style="grid-template-columns:1fr">
+<div class="sym-card" data-lines="c16-e3"><div class="sym">$\mathbb{E}[X]$</div><div class="desc"><b>Valor esperado</b> (<i>expected value</i>): el promedio si repitieras el experimento infinitas veces.</div></div>
+<div class="sym-card" data-lines="c16-e2,c16-e3"><div class="sym">$x \sim P$</div><div class="desc">La virgulilla $\sim$ se lee <i>"$x$ muestreado de la distribución $P$"</i>.</div></div>
+<div class="sym-card" data-lines="c16-e3"><div class="sym">$\mathbb{E}_{x \sim \mathcal{D}}[L(x)]$</div><div class="desc">Loss promedio sobre el dataset $\mathcal{D}$ — literalmente <code>loss.mean()</code> en tu batch.</div></div>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 6: MEDIA, VARIANZA Y DESVÍO ESTÁNDAR 
+<section class="slide" data-title="¿Cómo medir qué tan desparramados están los datos?" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · Primero el problema: el promedio miente</div>
+<h2>¿Cómo medimos qué tan desparramados están los datos?</h2>
+<p style="font-size:14px;margin-bottom:8px">Dos servidores promedian <code>30 ms</code>: uno mide <code>[28, 32]</code> (desvíos <code>-2</code> y <code>+2</code>) y otro <code>[5, 55]</code> (desvíos <code>-25</code> y <code>+25</code>). <b>😱 ¡Oh no!</b> Si promediás los desvíos directo, $(-2+2)/2 = \mathbf{0}$ y $(-25+25)/2 = \mathbf{0}$: ¡se cancelan!</p>
+<p style="font-size:14px;margin-bottom:8px"><b>Existe ESTO:</b> elevá los desvíos al cuadrado antes de promediar: $((-2)^2 + 2^2)/2 = \mathbf{4}\text{ ms}^2$, y sacá raíz para volver a ms: $\sqrt{4} = \mathbf{2\text{ ms}}$ (contra $\mathbf{25\text{ ms}}$ del otro servidor). En los papers, al promedio se lo llama <b>media $\mu$</b>, al promedio cuadrado <b>varianza $\sigma^2$</b>, y a su raíz <b>desvío estándar $\sigma$</b>:</p>
+<div class="formula-stage" style="margin:8px 0;font-size:0.95em">
+          $$\mu = \mathbb{E}[X], \quad \sigma^2 = \mathbb{E}\big[(X-\mu)^2\big], \quad \sigma = \sqrt{\sigma^2}$$
+        </div>
+</div>
+<div>
+<pre style="font-size:12.5px;line-height:1.5"><code class="py">import torch
+s1 = torch.tensor([28.0, 32.0])   # media 30, desvío 2 ms
+s2 = torch.tensor([5.0,  55.0])   # media 30, desvío 25 ms
+
+mu  = s2.mean()                   # 30.0
+var = ((s2 - mu) ** 2).mean()     # 625.0 (varianza σ²)
+std = var.sqrt()                  # 25.0  (desvío σ)</code></pre>
+<div class="llm-pill" data-step="1" style="margin-top:12px;padding:10px 14px;font-size:13.4px">
+<div class="tag">⚠️ Símbolo sobrecargado $\sigma$ (guía de lectura de papers)</div>
+          ¡Ojo con $\sigma$! En el Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span> $\sigma_i$ era un <b>valor singular</b>; en el Cap. <span class="auto-cap-num" data-cap-slug="neurona">22</span> $\sigma(z)$ era la <b>sigmoide</b>; y acá $\sigma$ es el <b>desvío estándar</b> ($\sigma^2$ = varianza). Además, estandarizar con $(x-\mu)/\sigma$ centra en $0$ con desvío $1$ (base de las normalizaciones del Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span>).
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 7: SUMA DE VARIANZAS INDEPENDIENTES 
+<section class="slide" data-title="¿Cómo crece la dispersión al sumar variables?" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · Por qué la varianza (y no el desvío) es aditiva</div>
+<h2>¿Qué pasa con la dispersión cuando sumás variables independientes?</h2>
+<p style="font-size:14px"><b>El problema:</b> en una capa lineal sumás $n_{\text{in}} = 100$ términos independientes $w_i x_i$. Si cada término tiene desvío $0.1$, ¿el desvío total es $100 \times 0.1 = 10$? ¡No, porque unos suman positivo y otros negativo!</p>
+<p style="font-size:14px"><b>Existe ESTO:</b> cuando las variables son independientes, lo que se suma linealmente es la <b>varianza $\sigma^2$</b> (y multiplicar por una constante $c$ escala la varianza por $c^2$):</p>
+<div class="formula-stage" style="margin:10px 0;font-size:0.95em">
+          $$\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y), \qquad \operatorname{Var}(cX) = c^2\operatorname{Var}(X)$$
+        </div>
+</div>
+<div>
+<div class="card" style="padding:14px 16px;border-color:rgba(217,119,6,0.35)">
+<h3 style="color:var(--c-w);font-size:17px">🎯 Cierre numérico (Caps. 24, 14 y 15)</h3>
+<p style="font-size:13.8px;color:var(--muted);margin-top:6px">Al sumar $n_{\text{in}} = 100$ términos con $\sigma_x = 1$ y $\sigma_w = 0.1$ ($\sigma_w^2 = 0.01$), la varianza total es $100 \times 0.01 = \mathbf{1.0}$ (desvío $\sqrt{1.0} = \mathbf{1.0}$).</p>
+<p style="font-size:13.8px;color:var(--muted);margin-top:6px">¡De ahí sale exactamente <b>Xavier</b> ($\sigma_w = 1/\sqrt{n_{\text{in}}}$ en Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>), la escala $1/\sqrt{K}$ de bucles iterativos (Cap. <span class="auto-cap-num" data-cap-slug="exp-log">26</span>), y la <b>varianza</b> del dilema Sesgo-Varianza (Cap. <span class="auto-cap-num" data-cap-slug="generalizar">25</span>)!</p>
+</div>
+<pre style="font-size:12.2px;margin-top:12px"><code class="py">x = torch.randn(10_000, 100)            # 100 entradas N(0, 1)
+w = torch.randn(100) * (1 / 100**0.5)   # desvío 0.1 (var = 0.01)
+y = x @ w                               # suma de 100 términos
+print(y.var().item())                   # ≈ 1.00 (100 * 0.01)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 8: LABORATORIO GAUSSIANA Y CDF PHI(z) 
+<section class="slide" data-title="Laboratorio: la campana que aparece al sumar efectos" id="slide-8">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">07 · La reina de las distribuciones</div>
+<h2>¿Por qué casi todo en la naturaleza forma una campana?</h2>
+<p>Cuando sumás muchos efectos pequeños e independientes, aparece una curva con forma de campana. En los papers se la llama <b>distribución Normal (o Gaussiana)</b> y se escribe <b>$\mathcal{N}(\mu, \sigma^2)$</b>. Mové <span class="c-x">$\mu$</span> y <span class="c-w">$\sigma$</span>, y apretá <b>Muestrear</b> para tirar 300 puntos con <code>randn</code>:</p>
+<div class="btn-row">
+<button class="btn primary" id="c16-s7-sample">🎲 Muestrear 300 puntos</button>
+<button class="btn" id="c16-s7-std">↺ Normal estándar $\mathcal{N}(0, 1)$</button>
+</div>
+<div class="step-collapse aha-pill" data-step="1">
+<div class="tag">💡 Regla 68–95 y cierre de <code>GELU</code> (Cap. <span class="auto-cap-num" data-cap-slug="neurona">22</span>)</div>
+          El <b>68%</b> cae en $\mu \pm 1\sigma$ y el <b>95%</b> en $\mu \pm 2\sigma$. Al área acumulada a la izquierda de $z$ se la llama <b>función acumulada (CDF)</b> y se escribe $\Phi(z) = P(Z \le z) = \frac{1}{\sqrt{2\pi}}\int_{-\infty}^z e^{-t^2/2}\,dt$ (<code>torch.special.ndtr(z)</code>) — ¡justo la compuerta suave de $\text{GELU}(z) = z \cdot \Phi(z)$ del Cap. <span class="auto-cap-num" data-cap-slug="neurona">22</span>!
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="c16-s7-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Media $\mu$</span><output id="c16-s7-mu-out">0.00</output></div>
+<input class="r-x" id="c16-s7-mu" max="2.5" min="-2.5" step="0.1" type="range" value="0.0"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Desvío $\sigma$</span><output id="c16-s7-sd-out">1.00</output></div>
+<input class="r-w" id="c16-s7-sd" max="2.2" min="0.35" step="0.05" type="range" value="1.0"/>
+</div>
+</div>
+</div>
+<div class="stat-row" id="c16-s7-out"></div>
+</div>
+</div>
+</section>
+ SLIDE 9: TEOREMA DE BAYES 
+<section class="slide" data-title="¿Cómo actualizar una probabilidad con evidencia nueva?" id="slide-9">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">08 · Dar vuelta la condicional</div>
+<h2>Un test acierta el 99%: si da positivo, ¿hay 99% de chance de bug?</h2>
+<p style="font-size:13.5px">Un test de bugs acierta el <code>99%</code> si hay bug, y da <code>5%</code> de falsos positivos si el código está sano. Solo el <code>2%</code> de los commits tiene bug. <b>Contá sobre 1.000 commits:</b> <b>20</b> tienen bug ($\approx \mathbf{20}$ alarmas reales), y de los <b>980</b> sanos el 5% ($\mathbf{49}$) también dispara falsa alarma! De 69 alarmas totales, solo $20 / 69 \approx \mathbf{29\%}$ son bugs reales. En los papers, a esta fórmula exacta para dar vuelta $P(D \mid H)$ en $P(H \mid D)$ se la llama <b>Teorema de Bayes</b>:</p>
+<div class="formula-stage" style="margin:8px 0;font-size:0.95em">
+          $$P(H \mid D) \;=\; \frac{P(D \mid H)\,P(H)}{P(D)}, \qquad P(D) = \sum_{h} P(D \mid h)\,P(h)$$
+        </div>
+<pre style="font-size:12.4px"><code class="py"><span class="code-line" id="c16-b1">prior = 0.02                         # P(H): 2% de commits con bug</span><span class="code-line" id="c16-b2">like  = 0.99                         # P(D|H): test positivo si hay bug</span><span class="code-line" id="c16-b3">evid  = like*prior + 0.05*(1-prior)  # P(D): todos los positivos</span><span class="code-line" id="c16-b4">post  = (like * prior) / evid        # P(H|D) ≈ 0.288 (¡29%, no 99%!)</span></code></pre>
+</div>
+<div>
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr">
+<div class="sym-card" data-lines="c16-b1"><div class="sym">$P(H)$</div><div class="desc"><b>Prior</b>: qué tan probable era la hipótesis $H$ antes de mirar el dato.</div></div>
+<div class="sym-card" data-lines="c16-b2"><div class="sym">$P(D \mid H)$</div><div class="desc"><b>Verosimilitud</b> (<i>likelihood</i>): qué tan compatible es el dato $D$ con $H$.</div></div>
+<div class="sym-card" data-lines="c16-b3"><div class="sym">$P(D)$</div><div class="desc"><b>Evidencia</b>: probabilidad total de observar $D$ bajo todas las hipótesis.</div></div>
+<div class="sym-card" data-lines="c16-b4"><div class="sym">$P(H \mid D)$</div><div class="desc"><b>Posterior</b>: creencia actualizada ($\propto \text{Likelihood}\times\text{Prior}$).</div></div>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:12px">
+<div class="tag">💡 Trampa de tasa base (<i>base-rate fallacy</i>)</div>
+          Aunque el test acierte al 99%, cuando la falla es rara ($P(H)=2\%$), la mayoría de las alarmas siguen viniendo del 98% de casos sanos. Ignorar el <b>prior</b> es el error estadístico número 1.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 10: INCERTIDUMBRE ALEATORIA VS EPISTÉMICA 
+<section class="slide" data-title="¿Qué dudas se curan con más datos y cuáles no?" id="slide-10">
+<div class="slide-inner">
+<div class="eyebrow">09 · Primero el problema: no todas las dudas son iguales</div>
+<h2>¿Cuándo una duda se cura con más datos y cuándo no?</h2>
+<p class="lead">Un modelo dice <code>50% / 50%</code> en dos casos muy distintos: (A) tirás una moneda justa, (B) le preguntás por una librería que salió ayer. <b>😱 ¡Oh no!</b> En (B) más datos curan la duda; en (A) es imposible mejorar. En los papers distinguen estos dos tipos de incertidumbre:</p>
+<div class="split even" style="gap:18px;margin-top:12px">
+<div class="card" style="padding:13px 16px;border-color:rgba(217,119,6,0.35)">
+<h3 style="color:var(--c-w);font-size:17px">🎲 Del dato → Aleatoria (<i>Aleatoric</i>)</h3>
+<p style="font-size:13.8px;color:var(--muted);margin-top:4px">Azar propio de la realidad (moneda justa o próxima palabra libre). Si entrenás 3 modelos distintos, <b>los 3 coinciden</b> en decir <code>[50%, 50%]</code>. Ni con 100× más datos desaparece.</p>
+</div>
+<div class="card" style="padding:13px 16px;border-color:rgba(37,99,235,0.35)">
+<h3 style="color:var(--c-x);font-size:17px">🧭 Del modelo → Epistémica (<i>Epistemic</i>)</h3>
+<p style="font-size:13.8px;color:var(--muted);margin-top:4px">Ignorancia por falta de ejemplos: 3 modelos distintos <b>discrepan fuerte</b> (uno dice <code>90%</code>, otro <code>10%</code>, otro <code>50%</code>). Se achica con más datos o consultando memoria externa (base de <code>unc_head</code> en Cap. <span class="auto-cap-num" data-cap-slug="nuestra-red">39</span>).</p>
+</div>
+</div>
+<div class="formula-stage" data-step="1" style="margin-top:12px;font-size:0.94em">
+        $$\mathbb{V}[y \mid x] \;=\; \underbrace{\mathbb{E}_\theta\big[\mathbb{V}[y \mid f_\theta(x)]\big]}_{\text{aleatoria (ruido del dato)}} \;+\; \underbrace{\mathbb{V}_\theta\big[\mathbb{E}[y \mid f_\theta(x)]\big]}_{\text{epistémica (desacuerdo entre modelos)}}$$
+      </div>
+</div>
+</section>
+ SLIDE 11: REPONDERACIÓN DE CORPUS N^alpha 
+<section class="slide" data-title="Mezclar un dataset gigante con uno chico y valioso" id="slide-11">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">10 · Primero el problema: mezclar datasets gigantes y chicos</div>
+<h2>¿Cómo mezclamos un dataset gigante con uno chico pero valioso?</h2>
+<p style="font-size:14.2px">Querés entrenar un LLM mezclando web ($N_1 = 10{,}000\text{ MB}$) con código de altísima calidad ($N_2 = 100\text{ MB}$). <b>😱 ¡Oh no!</b></p>
+<ul style="font-size:13.8px;color:var(--muted);padding-left:18px;margin:8px 0">
+<li>Si muestreás proporcional al tamaño ($\alpha = 1$), el código queda en <b>1%</b> (aplastado!).</li>
+<li>Si muestreás 50/50 ($\alpha = 0$), repetís el código <b>100 veces</b> y lo memoriza (overfitting!).</li>
+</ul>
+<p style="font-size:14px"><b>Existe ESTO:</b> tomar la raíz cuadrada ($\alpha = 0.5$): $\sqrt{10{,}000} = \mathbf{100}$ vs. $\sqrt{100} = \mathbf{10} \implies 10 / 110 \approx \mathbf{9.1\%}$ para código (ni aplastado ni memorizado). En los papers se la llama <b>reponderación de corpus $N^\alpha$</b>:</p>
+</div>
+<div>
+<div class="formula-stage" style="margin:0 0 14px;font-size:1.0em">
+          $$P(i) \;=\; \frac{N_i^\alpha}{\sum_j N_j^\alpha}, \qquad \alpha = 0.5 \implies N_i^{0.5} = \sqrt{N_i}$$
+        </div>
+<div class="card" style="padding:12px 16px">
+<table class="neat" style="font-size:13.5px">
+<tr><th>Exponente $\alpha$</th><th>Peso $10{,}000$ vs $100$</th><th>Efecto en el entrenamiento</th></tr>
+<tr><td>$\alpha = 1.0$ (lineal)</td><td>$99.0\%$ vs $1.0\%$</td><td>El código queda aplastado.</td></tr>
+<tr><td>$\alpha = 0.0$ (uniforme)</td><td>$50.0\%$ vs $50.0\%$</td><td>Sobreajusta el shard chico.</td></tr>
+<tr><td><b>$\alpha = 0.5$ ($\sqrt{N_i}$)</b></td><td>$100$ vs $10$ ($\approx 9.1\%$)</td><td>Equilibrio real usado en <code>red/</code>.</td></tr>
+</table>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 12: PARADA GEOMÉTRICA PONDERNET + LAB INTERACTIVO 
+<section class="slide" data-title="Pensar pocos pasos en lo fácil y más en lo difícil" id="slide-12">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">11 · Primero el problema: ¿cuánto pensar cada pregunta?</div>
+<h2>¿Cómo hace una red para pensar 1 paso en <code>2+2</code> y 8 en un bug difícil?</h2>
+<p style="font-size:13.8px">Responder <code>2+2</code> lleva 1 paso, pero un bug difícil lleva 8. <b>😱 ¡Oh no!</b> Si fijamos $K=10$ pasos para todo, tiramos 90% de GPU; si dejamos elegir sin regla, o frena siempre en 1 o piensa siempre 10.</p>
+<p style="font-size:13.6px;color:var(--muted)"><b>Existe ESTO:</b> en cada paso $k &lt; K$ la red decide frenar con probabilidad $p_k$. Con $p_k = 0.5$: frena en $k=1$ con <code>0.50</code>; sobrevive y frena en $k=2$ con $0.5\times 0.5 = \mathbf{0.25}$; en $k=3$ con $\mathbf{0.125}$. En los papers a esto se lo llama <b>parada geométrica</b> (usada en <b><code>PonderNet</code></b>):</p>
+<div class="formula-stage" style="margin:8px 0;font-size:0.9em">
+          $$P(k) = p_k \prod_{j=1}^{k-1}(1 - p_j) \;\;(k &lt; K), \qquad P(K) = \prod_{j=1}^{K-1}(1 - p_j)$$
+        </div>
+<div class="step-collapse aha-pill" data-step="1" style="padding:10px 13px;font-size:13.2px">
+<div class="tag">💡 Controlar el presupuesto con un prior geométrico</div>
+          Empujamos $P(k)$ hacia un <b>prior geométrico</b> $P_{\text{prior}}(k) \propto (1-\lambda_p)^{k-1}\lambda_p$ (en <code>red/</code>, <code>ponder_prior_p = 0.25</code>, $\mathbb{E}[k]\approx 4$) usando una divergencia entre distribuciones que vas a formalizar en el Cap. <span class="auto-cap-num" data-cap-slug="entropia">29</span>.
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="c16-s10-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Prob. de parar por paso $p_k$</span><output id="c16-s10-h-out">0.30</output></div>
+<input class="r-x" id="c16-s10-h" max="0.90" min="0.05" step="0.05" type="range" value="0.30"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Prior geométrico $\lambda_p$</span><output id="c16-s10-p0-out">0.25</output></div>
+<input class="r-w" id="c16-s10-p0" max="0.60" min="0.05" step="0.05" type="range" value="0.25"/>
+</div>
+</div>
+</div>
+<div class="stat-row" id="c16-s10-out"></div>
+</div>
+</div>
+</section>
+ SLIDE 13: EN PYTORCH 
+<section class="slide" data-title="Probabilidad en PyTorch: randn, multinomial y N^0.5" id="slide-13">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">12 · Código real</div>
+<h2>Las llamadas clave de probabilidad en PyTorch</h2>
+<p>Todo lo que vimos en este capítulo se implementa en pocas líneas limpias:</p>
+<ul style="margin:10px 0 0 18px;font-size:14px;color:var(--muted);line-height:1.6">
+<li><code>torch.randn</code> + escala $\sigma$ para pesos y ruido Gaussiano, y <code>torch.special.ndtr</code> para $\Phi(z)$.</li>
+<li><code>torch.multinomial</code> para sortear un índice según un array que suma $1$.</li>
+<li><code>sizes.pow(0.5)</code> para reponderación $N^\alpha$ de datasets y bucle de supervivencia para <code>PonderNet</code>.</li>
+</ul>
+<div class="aha-pill" style="margin-top:12px">
+<div class="tag">💡 ¿Y cómo pasamos de la red neuronal a ese array <code>probs</code>?</div>
+          La red saca puntajes crudos (positivos y negativos) que todavía no suman 1. El traductor que los convierte en probabilidades válidas llega justo en el Capítulo <span class="auto-cap-num" data-cap-slug="softmax">28</span>.
+        </div>
+</div>
+<div>
+<pre style="font-size:13px"><code class="py">import math, torch
+
+# 1) Normal N(0, 0.02^2) y CDF Phi(z) (compuerta de GELU)
+W = torch.randn(512, 512) * 0.02
+phi = torch.special.ndtr(torch.tensor([-1.0, 0.0, 1.0]))  # [0.159, 0.5, 0.841]
+
+# 2) Muestreo discreto desde una distribución
+probs = torch.tensor([0.58, 0.24, 0.13, 0.05])
+idx = torch.multinomial(probs, num_samples=1).item()
+
+# 3) Reponderación de corpus N^0.5 (alpha = 0.5)
+sizes = torch.tensor([100.0, 10_000.0])
+src_probs = sizes.pow(0.5) / sizes.pow(0.5).sum()         # [0.091, 0.909]</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 14: CIERRE CINEMÁTICO 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 28" id="slide-14">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">13 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="probabilidad">27</span></div>
+<h2>Ya pensás en distribuciones. Ahora: de puntajes a probabilidades</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (Cap. <span class="auto-cap-num" data-cap-slug="softmax">28</span>) vamos a ver la función que transforma los puntajes crudos de una red neuronal en distribuciones válidas, y qué hace realmente la perilla de <b>Temperatura</b>:</p>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Concepto / Símbolo</th><th>Significado real</th></tr>
+<tr><td>$P(A \mid B)$ y regla de la cadena</td><td>Probabilidad dado contexto y producto de pasos ($\sum\ln$ en código).</td></tr>
+<tr><td>$\mathbb{E}[X]$, $\sigma^2$, $\sigma$</td><td>Esperanza, varianza (aditiva en sumas indep.) y desvío estándar.</td></tr>
+<tr><td>$\mathcal{N}(\mu, \sigma^2)$ y $\Phi(z)$</td><td>Campana Normal y su acumulada (cierra <code>GELU</code> del Cap. <span class="auto-cap-num" data-cap-slug="neurona">22</span>).</td></tr>
+<tr><td><b>Bayes</b> &amp; <b>Incertidumbre</b></td><td>Posterior $\propto$ Likelihood $\times$ Prior; duda aleatoria vs. epistémica.</td></tr>
+<tr><td><b><code>PonderNet</code></b> &amp; <b>$N^\alpha$</b></td><td>Parada geométrica ($p=0.25$) y mezcla de corpus con $\sqrt{N_i}$.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/softmax" data-chapter-link="softmax">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="softmax">28</span> · Puntajes a probabilidades →</a>
+<a class="btn ghost-dark" href="/c/exp-log" data-chapter-link="exp-log">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="exp-log">26</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Transición al capítulo 17" class="anim-kenburns parallax" src="/img/part4-prob.jpg"/>
+</div>
+</div>
+</section>

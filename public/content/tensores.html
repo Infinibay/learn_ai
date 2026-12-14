@@ -1,0 +1,503 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: tensores, shapes y batches" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="tensores">15</span> · Parte 2 — Álgebra lineal</div>
+<h1>Tensores, shapes y batches</h1>
+<p class="lead">Si alguna vez te trabaste con un <code>RuntimeError: shape mismatch</code> en PyTorch, este capítulo te va a ahorrar horas de debugging.</p>
+<p style="color:var(--muted);font-size:15px">Vamos a desarmar el misterio de los tensores, entender por qué todo en un LLM tiene forma <code>(B, T, D)</code> y dominar el <i>broadcasting</i>, <code>einsum</code> y la multiplicación de bloques.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="tensores">15</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Bloques geométricos y grillas multidimensionales representando tensores" class="anim-kenburns parallax" src="/img/ch09-tensores.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: ESCALAR, VECTOR, MATRIZ, TENSOR 
+<section class="slide" data-title="¿Qué es un tensor? Solo arrays anidados (0D a 3D+)" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Desmitificando la palabra "tensor"</div>
+<h2>Un tensor es simplemente un array anidado</h2>
+<p style="font-size:14.2px">Un escalar $x$ ($0\text{D}$), un vector $\mathbf{x}$ ($1\text{D}$) y una matriz $\mathbf{W}$ ($2\text{D}$) son todos casos particulares. A partir de 3 o más ejes (orden $k \ge 3$), los papers pasan a letra <b>caligráfica mayúscula</b> ($\mathcal{T} \in \mathbb{R}^{d_1 \times \dots \times d_k}$, con entrada $\mathcal{T}_{i,j,k}$):</p>
+<div class="btn-row" id="c9-s2-btns" style="gap:6px">
+<button class="btn" data-dim="0">0D · Escalar $x$</button>
+<button class="btn" data-dim="1">1D · Vector $\mathbf{x}$</button>
+<button class="btn" data-dim="2">2D · Matriz $\mathbf{W}$</button>
+<button class="btn primary" data-dim="3">3D · Tensor $\mathcal{T}$</button>
+</div>
+<pre style="margin-top:12px"><code class="py" id="c9-s2-code">t = torch.zeros(2, 3, 4)  # 2 matrices de 3x4
+t.ndim   # -&gt; 3 (orden del tensor)
+t.shape  # -&gt; (2, 3, 4)</code></pre>
+<div class="aha-pill" data-step="1">
+<div class="tag">💡 ¡Ah, claro!</div>
+<code>shape</code> es simplemente la tupla con cuántos elementos hay en cada eje, de afuera hacia adentro. Y <code>ndim</code> (o <i>orden</i>) es cuántos ejes tiene.
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="c9-s2-canvas"></canvas>
+<div class="stat-row" id="c9-s2-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 3: POR QUÉ TODO ES (B, T, D) 
+<section class="slide" data-title="¿Cómo le pasás muchas frases a la vez a una GPU?" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · La firma de los LLMs</div>
+<h2>¿Cómo le pasás 32 frases a la vez a una GPU?</h2>
+<p style="font-size:14.2px">Una GPU procesa <b>32 frases a la vez</b> casi tan rápido como 1 sola. Por eso nunca le pasamos un solo <b>token</b> (pedacito de texto o byte, como vemos en el Cap. <span class="auto-cap-num" data-cap-slug="tokens-embeddings">30</span>) suelto, sino un bloque 3D cuya convención estándar se escribe <b><code>(B, T, D)</code></b>:</p>
+<div class="formula-stage" style="margin:12px 0;padding:12px">
+          $$\mathcal{T} \in \mathbb{R}^{{\color{#d97706}B} \times {\color{#2563eb}T} \times {\color{#059669}D}}$$
+        </div>
+<pre style="font-size:12.4px"><code class="py"><span class="code-line" id="c9-l1">B = 8      # batch: 8 frases en paralelo</span><span class="code-line" id="c9-l2">T = 512    # seq_len: 512 tokens por frase</span><span class="code-line" id="c9-l3">D = 768    # dim: vector de 768 números por token</span><span class="code-line" id="c9-l4">t = torch.randn(B, T, D)  # shape: (8, 512, 768)</span></code></pre>
+</div>
+<div>
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Traductor letra → código</div>
+<div class="sym-grid" style="grid-template-columns:1fr">
+<div class="sym-card" data-lines="c9-l1,c9-l4">
+<div class="sym"><span class="c-w">$B$</span> — Batch size</div>
+<div class="desc">Cuántos ejemplos independientes procesás juntos en paralelo en la GPU.</div>
+</div>
+<div class="sym-card" data-lines="c9-l2,c9-l4">
+<div class="sym"><span class="c-x">$T$</span> (o $L$, $S$) — Sequence length</div>
+<div class="desc">Cuántos tokens (o bytes) tiene cada frase. Se llama $T$ por "tiempo" (<i>time steps</i>).</div>
+</div>
+<div class="sym-card" data-lines="c9-l3,c9-l4">
+<div class="sym"><span class="c-y">$D$</span> (o $d_{\text{model}}$, $C$) — Hidden dim</div>
+<div class="desc">Largo del vector (<i>embedding</i>) que representa a cada token.</div>
+</div>
+</div>
+<div class="llm-pill" data-step="1" style="margin-top:12px;font-size:13.8px">
+<div class="tag">🧠 Convención de orden (y ⚠️ caligráfica $\mathcal{T}$)</div>
+          A veces en papers cambian las letras: <code>(B, L, C)</code> o <code>(N, S, E)</code>, pero el orden es <b>(frases, pasos/tokens, features)</b>. <i>Ojo:</i> $\mathcal{T} \in \mathbb{R}^{\dots}$ en caligráfica es un tensor (a diferencia de $\mathcal{L}$ que era Loss en Cap. <span class="auto-cap-num" data-cap-slug="aprender">01</span>).
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 4: EXPLORADOR INTERACTIVO DE (B, T, D) Y MEMORIA 
+<section class="slide" data-title="Laboratorio: explorador de (B, T, D) y memoria VRAM" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Sentir el tamaño real</div>
+<h2>¿Cuánta memoria VRAM ocupa un bloque <code>(B, T, D)</code>?</h2>
+<p style="font-size:14px">La memoria total es $\text{VRAM} = \left(\prod_{j=1}^k d_j\right) \times \text{bytes}_{\text{dtype}}$ (<code>t.numel() * t.element_size()</code>). En precisión estándar de 32 bits (<code>float32</code>) cada número ocupa <b>4 bytes</b>; en media precisión de 16 bits (estándar para entrenar LLMs — abrimos sus formatos de bits en el Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span>) ocupa <b>2 bytes</b> (y <code>int8</code> solo 1 byte):</p>
+<div class="knob-rack" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:8px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Batch <code>B</code> (frases)</span><output id="c9-s4-b-out">4</output></div>
+<input class="r-w" id="c9-s4-b" max="32" min="1" step="1" type="range" value="4"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Seq len <code>T</code> (tokens)</span><output id="c9-s4-t-out">512</output></div>
+<input id="c9-s4-t" max="4096" min="64" step="64" style="accent-color:var(--c-x)" type="range" value="512"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-y">Dim <code>D</code> (features)</span><output id="c9-s4-d-out">1024</output></div>
+<input id="c9-s4-d" max="4096" min="128" step="128" style="accent-color:var(--c-y)" type="range" value="1024"/>
+</div>
+</div>
+</div>
+<div class="btn-row" style="gap:6px">
+<button class="btn primary" id="c9-s4-b4">float32 (4 B)</button>
+<button class="btn" id="c9-s4-b2">16-bit (2 B)</button>
+<button class="btn" id="c9-s4-preset">⚡ Preset LLM (8, 2048, 4096)</button>
+</div>
+</div>
+<div class="studio-card">
+<canvas id="c9-s4-canvas"></canvas>
+<div class="stat-row" id="c9-s4-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 5: REBANAR Y REORDENAR EJES 
+<section class="slide" data-title="¿Cómo rebanás y reordenás ejes sin copiar memoria?" id="slide-5">
+<div class="slide-inner">
+<div class="eyebrow">04 · Leer código PyTorch sin dudar</div>
+<h2>Rebanar y reorganizar ejes en PyTorch</h2>
+<p class="lead">Cada índice que fijás achica un eje; <code>:</code> toma todo ese eje. Y cambiar la forma sin copiar RAM usa <code>view</code>, <code>transpose</code>, <code>permute</code> y <code>unsqueeze</code>:</p>
+<div class="split even" style="gap:18px;margin-top:10px">
+<div class="card" style="padding:14px 16px">
+<h3>🔪 Slicing + <code>unsqueeze</code> / <code>squeeze</code></h3>
+<pre style="margin-top:8px;font-size:12px"><code class="py">x = torch.randn(4, 128, 768)  # (B, T, D)
+x[0]          # -&gt; (128, 768)   frase 0 entera
+x[:, -1, :]   # -&gt; (4, 768)     último token de cada frase
+
+b = torch.tensor([1., 2., 3.])   # shape (3,)
+b.unsqueeze(1)                   # -&gt; (3, 1) inserta eje de largo 1
+b.unsqueeze(1).squeeze(1)        # -&gt; (3,)   quita ejes de largo 1</code></pre>
+</div>
+<div class="card" style="padding:14px 16px">
+<h3>🧩 Partir en $H$ cabezas paralelas (Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span>)</h3>
+<pre style="margin-top:8px;font-size:12px"><code class="py"># Partimos D=768 en H=12 sub-espacios de d_k=64:
+q = x.view(4, 128, 12, 64)       # (B, T, H, d_k) sin copiar
+q = q.transpose(1, 2)            # -&gt; (B, H, T, d_k)
+# O con varios ejes de golpe: x.permute(0, 2, 1)
+
+# ⚠️ Trampa: tras transpose(), la memoria no es contigua:
+# q.view(4, -1) -&gt; RuntimeError! Usá:
+q_flat = q.contiguous().view(4, -1)  # o bien: q.reshape(4, -1)</code></pre>
+</div>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:12px;font-size:13.8px">
+<div class="tag">💡 ¡Ah, claro! Por qué ves <code>x[:, -1, :]</code> y <code>.reshape()</code></div>
+        Para predecir el próximo token, al final solo mirás el último paso (<code>-1</code>) de cada frase. Y si hacés <code>transpose()</code> o <code>permute()</code>, <code>.view()</code> exige que llames antes a <code>.contiguous()</code> (o uses <code>.reshape()</code>, que copia solo si hace falta).
+      </div>
+</div>
+</section>
+ SLIDE 6: BROADCASTING INTUICIÓN EN 2D 
+<section class="slide" data-title="¿Cómo suma PyTorch una tabla con una sola fila?" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · Primero el problema, después el truco</div>
+<h2>¿Cómo suma PyTorch una tabla con una sola fila?</h2>
+<p style="font-size:14.2px">Tenés una tabla <code>X</code> de <b>3 filas × 4 columnas</b> y querés sumarle la <b>misma fila</b> <span class="c-b"><code>b = [10, 20, 30, 40]</code></span> a cada una de las 3 filas.</p>
+<p style="font-size:14.2px"><b>😱 ¡Oh no!</b> Si copiaras <code>b</code> 4.096 veces en un LLM para igualar el tamaño de <code>X</code>, desperdiciarías gigas de VRAM.</p>
+<div class="aha-pill" style="padding:10px 14px;font-size:13.8px;margin-top:10px">
+<div class="tag">💡 Existe ESTO: Broadcasting (como arrastrar una fórmula en Excel)</div>
+          PyTorch <b>finge que estiró <code>b</code> hacia abajo</b> sin copiar un solo byte en memoria, y suma fila por fila en GPU.
+        </div>
+</div>
+<div class="studio-card" style="padding:16px 18px">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c-yh);margin-bottom:8px">📊 Qué hace <code>X + b</code> con números concretos</div>
+<pre style="font-size:12px;padding:12px 14px;margin:0 0 10px"><code class="py"># X tiene shape (3, 4)  y  b tiene shape (4,):
+# fila 0: [1, 2, 3, 4] + [10, 20, 30, 40] = [11, 22, 33, 44]
+# fila 1: [5, 6, 7, 8] + [10, 20, 30, 40] = [15, 26, 37, 48]
+# fila 2: [9, 0, 1, 2] + [10, 20, 30, 40] = [19, 20, 31, 42]</code></pre>
+<p style="font-size:13.4px;color:var(--muted);margin:0">Ahora bien: ¿cómo sabe PyTorch <b>qué eje estirar</b> cuando tenés 3 dimensiones como <code>(8, 512, 768) + (768,)</code>? Lo vemos en la próxima diapositiva 👉</p>
+</div>
+</div>
+</section>
+ SLIDE 7: POR QUÉ SE ALINEA A LA DERECHA 
+<section class="slide" data-title="¿Por qué PyTorch alinea las shapes por la derecha?" id="slide-7">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">06 · La regla mecánica del Broadcasting</div>
+<h2>¿Por qué se "alinea por la derecha"?</h2>
+<p style="font-size:13.8px;margin-bottom:6px">Pensá <code>X</code> de shape <code>(8, 512, 768)</code> como listas anidadas en Python: <b>8 frases</b>, cada una con <b>512 palabras</b>, y cada palabra (<code>X[frase][palabra]</code>) es una <b>lista interna de 768 floats</b>. El tamaño de esa lista interna siempre está <b>a la derecha de todo</b>.</p>
+<p style="font-size:13.8px;margin-bottom:6px">Cuando sumás <code>b</code> de shape <code>(768,)</code> (1 vector de palabra), PyTorch apila las shapes <b>empezando por la derecha</b> (como al sumar en columna en el colegio) y rellena con <code>1</code> lo que falta a la izquierda:</p>
+<pre style="font-size:11.6px;padding:9px 12px;margin:6px 0"><code class="py">X :  ( 8, 512, 768 )   # 8 frases × 512 palabras × 768 floats
+b :  ( 1,   1, 768 )   # era (768,); rellena 1s a la izquierda
+     ───────────────
+OK:  ( 8, 512, 768 )   # suma el mismo b a TODAS las palabras!
+
+# Y por qué (3, 4) + (3,) explota:
+# X : (3, 4)  vs  b : (1, 3)  -&gt; ¡a la derecha choca 4 con 3! 💥</code></pre>
+<div class="btn-row" id="c9-s6-btns" style="gap:6px;margin-top:8px">
+<button class="btn primary" data-bc="row">(3, 4) + (4,)</button>
+<button class="btn" data-bc="col">(3, 4) + (3, 1)</button>
+<button class="btn" data-bc="llm">(B, T, D) + (D,)</button>
+<button class="btn" data-bc="err">💥 (3, 4) + (3,)</button>
+</div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.4px;color:var(--muted);margin-bottom:6px">👆 Probá los 4 casos: mirá qué ejes coinciden a la derecha y cuáles se estiran desde <code>1</code></div>
+<canvas id="c9-s6-canvas"></canvas>
+<div class="stat-row" id="c9-s6-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 8: REGLA DE ORO DEL MATMUL (@) 
+<section class="slide" data-title="¿Cómo multiplicás bloques 3D y 4D con @?" id="slide-8">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">07 · Multiplicación de bloques</div>
+<h2>La regla de oro de <code>@</code> en 2D, 3D y 4D</h2>
+<p style="font-size:13.8px;margin-bottom:6px"><b>Recordatorio clave:</b> <code>@</code> siempre hace <b>productos punto</b> — en 1D hace <b>1</b>; en 2D hace <b>una tabla</b> (cada fila de la izquierda · cada columna de la derecha); en 3D+ hace <b>varias tablas en paralelo</b>.</p>
+<p style="font-size:13.8px;margin-bottom:6px"><b>¿Qué pasa con los ejes de adelante?</b> <b>NO se multiplican</b>: son un <code>for</code> en paralelo (tienen que coincidir o ser <code>1</code>). <b>Solo los últimos 2 ejes</b> hacen la multiplicación de matrices:</p>
+<div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:0.9em">
+          $$(\underbrace{\color{#7c3aed}\dots}_{\text{igual}},\, {\color{#2563eb}X}, {\color{#e11d48}K}) \;\texttt{@}\; (\underbrace{\color{#7c3aed}\dots}_{\text{igual}},\, {\color{#e11d48}K}, {\color{#059669}M}) \;\longrightarrow\; ({\color{#7c3aed}\dots},\, {\color{#2563eb}X}, {\color{#059669}M})$$
+        </div>
+<pre style="font-size:11.6px;padding:9px 12px"><code class="py"># (3, 5, 2) @ (3, 2, 1) es LITERALMENTE este for de 3 autos:
+for auto in range(3):              # &lt;- el 3 viaja intacto!
+    # Adentro son matrices 2D: (5, 2) @ (2, 1) -&gt; (5, 1)
+    precios[auto] = viajes[auto] @ tarifas[auto]</code></pre>
+</div>
+<div>
+<div class="card" style="border-color:rgba(5,150,105,0.3);padding:13px 16px">
+<h3 style="margin-bottom:6px">🚀 Funciona igual con 2, 3, 4 o 6 dimensiones</h3>
+<p style="font-size:13.2px;color:var(--muted);margin:0 0 8px">Todo lo de adelante viaja intacto (o hace broadcasting si es <code>1</code> o falta); solo los <b>últimos 2 ejes</b> chocan en el medio:</p>
+<pre style="margin:0;font-size:11.6px;padding:10px 12px"><code class="py"><span class="code-line" id="c9-m1"># 2D: (32, 768) @ (768, 3072)         -&gt; (32, 3072) ✓</span><span class="code-line" id="c9-m2"># 3D: (3, 5, 2) @ (3, 2, 1)           -&gt; (3, 5, 1)  ✓</span><span class="code-line" id="c9-m3"># 4D: (B, H, T, d) @ (B, H, d, T)     -&gt; (B, H, T, T) ✓</span># ND: (A, B, C, X, K) @ (A, B, C, K, M) -&gt; (A, B, C, X, M) ✓
+
+# Y con broadcasting en los ejes de adelante:
+X = torch.randn(8, 512, 768)   # (B, T, D)
+W = torch.randn(768, 3072)     # (D, H) -&gt; se aplica a cada frase!
+Y = X @ W                      # -&gt; (8, 512, 3072) ✓</code></pre>
+</div>
+<div class="llm-pill" style="margin-top:10px;padding:9px 13px;font-size:13.2px">
+<div class="tag">🧠 Truco de oro para debuggear</div>
+          Escribí <code># (B, T, D)</code> al costado de cada línea. Chequeá dos cosas: <b>1)</b> ejes de adelante iguales (o <code>1</code>); <b>2)</b> en los últimos dos, el de la derecha de A == el de la izquierda de B.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 9: SI @ YA HACE TODO, PARA QUÉ EXISTE torch.bmm 
+<section class="slide" data-title="Si @ ya hace todo, ¿para qué existe torch.bmm?" id="slide-9">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">08 · Primero el problema: un bug silencioso</div>
+<h2>Si <code>@</code> ya hace todo, ¿para qué existe <code>torch.bmm</code>?</h2>
+<p style="font-size:13.8px">Volvamos al <b>Uber</b>: tenés <b>3 autos</b> (<code>Auto 0</code>, <code>Auto 1</code>, <code>Auto 2</code>), cada uno con sus viajes (<code>(3, 5, 2)</code>). Querés cobrarle a cada auto con <b>su propia tarifa</b> (<code>(3, 2, 1)</code>).</p>
+<p style="font-size:13.8px"><b>😱 El bug:</b> por un error en tu código, cargaste solo <b>1 tarifa</b> (<code>(1, 2, 1)</code>, la del Auto 0) en vez de las 3:</p>
+<pre style="margin:6px 0 8px;font-size:11.6px;padding:9px 12px"><code class="py">viajes  = torch.randn(3, 5, 2)   # 3 autos distintos
+tarifas = torch.randn(1, 2, 1)   # 😱 bug: solo cargaste 1!
+
+precios = viajes @ tarifas       # -&gt; (3, 5, 1) ⚠️ ¡no avisa!
+torch.bmm(viajes, tarifas)       # -&gt; 💥 RuntimeError (3 != 1)</code></pre>
+<div class="card" style="padding:9px 12px">
+<table class="neat" style="font-size:12.2px">
+<tr><th></th><th><code>@</code> (flexible)</th><th><code>torch.bmm</code> (estricto)</th></tr>
+<tr><td><b>Dimensiones</b></td><td>2D, 3D, 4D… ✓</td><td><b>Solo 3D</b> <code>(Lote, A, K)</code></td></tr>
+<tr><td><b>Broadcasting</b></td><td><b>Sí</b> (clona <code>1 → 3</code>)</td><td><b>No</b> (funciona como <code>assert</code>)</td></tr>
+</table>
+</div>
+</div>
+<div class="studio-card" style="padding:14px 16px">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px">👀 Comparación visual del mismo bug (3 autos vs. 1 tarifa)</div>
+<svg style="width:100%;height:auto;display:block;border-radius:10px;background:#fff;border:1px solid var(--line)" viewbox="0 0 520 305" xmlns="http://www.w3.org/2000/svg">
+<!-- TOP PANEL: @ (SILENT BUG) -->
+<rect fill="#fff7ed" height="136" rx="10" stroke="#f59e0b" stroke-width="1.5" width="500" x="10" y="10"></rect>
+<text fill="#b45309" font-size="13" font-weight="800" x="24" y="30">⚠️ Con @ (hace broadcasting en silencio)</text>
+<!-- 3 cars left -->
+<rect fill="#eff6ff" height="26" rx="6" stroke="#2563eb" stroke-width="1.3" width="110" x="24" y="42"></rect>
+<text fill="#1d4ed8" font-size="11.5" font-weight="700" text-anchor="middle" x="79" y="59">🚕 Auto 0</text>
+<rect fill="#eff6ff" height="26" rx="6" stroke="#2563eb" stroke-width="1.3" width="110" x="24" y="74"></rect>
+<text fill="#1d4ed8" font-size="11.5" font-weight="700" text-anchor="middle" x="79" y="91">🚙 Auto 1</text>
+<rect fill="#eff6ff" height="26" rx="6" stroke="#2563eb" stroke-width="1.3" width="110" x="24" y="106"></rect>
+<text fill="#1d4ed8" font-size="11.5" font-weight="700" text-anchor="middle" x="79" y="123">🚗 Auto 2</text>
+<!-- 1 real + 2 ghost tariffs -->
+<rect fill="#ecfdf5" height="26" rx="6" stroke="#059669" stroke-width="1.4" width="128" x="200" y="42"></rect>
+<text fill="#047857" font-size="11.5" font-weight="700" text-anchor="middle" x="264" y="59">💵 Tarifa 0</text>
+<rect fill="#fef2f2" height="26" rx="6" stroke="#e11d48" stroke-dasharray="4 3" stroke-width="1.3" width="128" x="200" y="74"></rect>
+<text fill="#be123c" font-size="11" font-weight="700" text-anchor="middle" x="264" y="91">👻 copia Tarifa 0</text>
+<rect fill="#fef2f2" height="26" rx="6" stroke="#e11d48" stroke-dasharray="4 3" stroke-width="1.3" width="128" x="200" y="106"></rect>
+<text fill="#be123c" font-size="11" font-weight="700" text-anchor="middle" x="264" y="123">👻 copia Tarifa 0</text>
+<!-- Arrows -->
+<line stroke="#059669" stroke-width="1.8" x1="134" x2="198" y1="55" y2="55"></line>
+<line stroke="#e11d48" stroke-dasharray="4 3" stroke-width="1.8" x1="134" x2="198" y1="87" y2="87"></line>
+<line stroke="#e11d48" stroke-dasharray="4 3" stroke-width="1.8" x1="134" x2="198" y1="119" y2="119"></line>
+<!-- Outcome box -->
+<rect fill="#ffffff" height="78" rx="8" stroke="#f59e0b" stroke-width="1.2" width="150" x="346" y="48"></rect>
+<text fill="#b45309" font-size="11.5" font-weight="800" text-anchor="middle" x="421" y="70">Cobra MAL a</text>
+<text fill="#b45309" font-size="11.5" font-weight="800" text-anchor="middle" x="421" y="87">Auto 1 y Auto 2</text>
+<text fill="#52525b" font-size="10.5" text-anchor="middle" x="421" y="108">¡sin tirar ningún error!</text>
+<!-- BOTTOM PANEL: torch.bmm (STRICT CATCH) -->
+<rect fill="#f0fdfa" height="136" rx="10" stroke="#0d9488" stroke-width="1.5" width="500" x="10" y="158"></rect>
+<text fill="#0f766e" font-size="13" font-weight="800" x="24" y="178">🛡️ Con torch.bmm (estricto: cero copias fantasma)</text>
+<!-- 3 cars left -->
+<rect fill="#eff6ff" height="26" rx="6" stroke="#2563eb" stroke-width="1.3" width="110" x="24" y="190"></rect>
+<text fill="#1d4ed8" font-size="11.5" font-weight="700" text-anchor="middle" x="79" y="207">🚕 Auto 0</text>
+<rect fill="#eff6ff" height="26" rx="6" stroke="#2563eb" stroke-width="1.3" width="110" x="24" y="222"></rect>
+<text fill="#1d4ed8" font-size="11.5" font-weight="700" text-anchor="middle" x="79" y="239">🚙 Auto 1</text>
+<rect fill="#eff6ff" height="26" rx="6" stroke="#2563eb" stroke-width="1.3" width="110" x="24" y="254"></rect>
+<text fill="#1d4ed8" font-size="11.5" font-weight="700" text-anchor="middle" x="79" y="271">🚗 Auto 2</text>
+<!-- 1 real + 2 missing -->
+<rect fill="#ecfdf5" height="26" rx="6" stroke="#059669" stroke-width="1.4" width="128" x="200" y="190"></rect>
+<text fill="#047857" font-size="11.5" font-weight="700" text-anchor="middle" x="264" y="207">💵 Tarifa 0</text>
+<rect fill="#fff1f2" height="26" rx="6" stroke="#e11d48" stroke-width="1.5" width="128" x="200" y="222"></rect>
+<text fill="#be123c" font-size="11" font-weight="800" text-anchor="middle" x="264" y="239">❌ ¡Falta Tarifa 1!</text>
+<rect fill="#fff1f2" height="26" rx="6" stroke="#e11d48" stroke-width="1.5" width="128" x="200" y="254"></rect>
+<text fill="#be123c" font-size="11" font-weight="800" text-anchor="middle" x="264" y="271">❌ ¡Falta Tarifa 2!</text>
+<line stroke="#059669" stroke-width="1.8" x1="134" x2="198" y1="203" y2="203"></line>
+<line stroke="#e11d48" stroke-width="1.8" x1="134" x2="198" y1="235" y2="235"></line>
+<line stroke="#e11d48" stroke-width="1.8" x1="134" x2="198" y1="267" y2="267"></line>
+<!-- Outcome box -->
+<rect fill="#ffffff" height="78" rx="8" stroke="#0d9488" stroke-width="1.3" width="150" x="346" y="196"></rect>
+<text fill="#be123c" font-size="11.5" font-weight="800" text-anchor="middle" x="421" y="218">💥 RuntimeError</text>
+<text fill="#18181b" font-size="10.8" text-anchor="middle" x="421" y="236">"esperaba 3 tarifas,</text>
+<text fill="#18181b" font-size="10.8" text-anchor="middle" x="421" y="251">llegó solo 1"</text>
+<text fill="#0f766e" font-size="10" font-weight="700" text-anchor="middle" x="421" y="267">¡Bug atrapado al toque! ✓</text>
+</svg>
+<p style="font-size:12.4px;color:var(--muted);margin:8px 0 0">En velocidad GPU son iguales para 3D. Usás <code>@</code> en el 95% de tu código, y <code>torch.bmm</code> cuando querés blindar un bloque 3D contra copias fantasma.</p>
+</div>
+</div>
+</section>
+ SLIDE 10: EINSUM DESDE CERO EN 1D Y 2D 
+<section class="slide" data-title="Un truco para no perderte con los ejes: ponerles nombre" id="slide-10">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">09 · Primero en chiquito (1D y 2D)</div>
+<h2>¿Y si en vez de números de eje les pusieras 1 letra?</h2>
+<p style="font-size:13.8px"><b><code>torch.einsum</code> no es magia:</b> es un atajo para escribir <b><code>for</code> anidados en GPU</b> usando 1 letra por eje:</p>
+<div class="aha-pill" style="padding:10px 14px;font-size:13.4px;margin:8px 0">
+<div class="tag">🔑 Qué hace exactamente (2 cosas nada más)</div>
+<b>1.</b> Con 1 tensor y las mismas letras (<code>"ij-&gt;ji"</code>): solo <b>reordena</b> los valores (<code>out[j][i] = M[i][j]</code>).<br/>
+<b>2.</b> Con 2 tensores: <b>multiplica</b> los elementos y <b>suma (<code>+=</code>)</b> sobre toda letra que <b>desaparece</b> después de <code>-&gt;</code>.
+        </div>
+<pre style="margin:0;font-size:11.4px;padding:9px 12px"><code class="py"># torch.einsum("ik,kj-&gt;ij", A, B) es LITERALMENTE esto:
+for i in range(2):
+    for j in range(4):
+        for k in range(3):          # &lt;- 'k' desaparece = +=
+            out[i][j] += A[i][k] * B[k][j]</code></pre>
+</div>
+<div class="studio-card" style="padding:14px 16px">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--c-yh);margin-bottom:8px">🔢 3 ejemplos traducidos a <code>einsum</code></div>
+<pre style="margin:0;font-size:11.6px;padding:11px 13px;line-height:1.55"><code class="py"># 1) Producto punto 1D: desaparece 'i' -&gt; for i: total += a[i]*b[i]
+a = torch.tensor([2, 3]);  b = torch.tensor([4, 5])
+torch.einsum("i,i-&gt;", a, b)        # -&gt; 2*4 + 3*5 = 23 ✓
+
+# 2) Transponer 2D: no desaparece nada -&gt; out[j][i] = M[i][j]
+M = torch.ones(2, 3)               # ejes (i, j)
+torch.einsum("ij-&gt;ji", M).shape    # -&gt; (3, 2) ✓
+
+# 3) Multiplicar matrices 2D: desaparece 'k' -&gt; suma sobre k
+A = torch.ones(2, 3)               # ejes (i, k)
+B = torch.ones(3, 4)               # ejes (k, j)
+torch.einsum("ik,kj-&gt;ij", A, B)    # -&gt; shape (2, 4) ✓</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 11: AHORA SÍ — EL PROBLEMA 4D RESUELTO EN 1 LÍNEA 
+<section class="slide" data-title="Cómo einsum resuelve un tensor 4D sin 3 transpose()" id="slide-11">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">10 · Ahora sí: el problema real en 4D</div>
+<h2>¿Por qué <code>@</code> falla acá y <code>einsum</code> funciona directo?</h2>
+<p style="font-size:13.6px">Tenés <b>2 frases</b> (<code>b=2</code>), <b>16 preguntas</b> (<code>m=16</code>), <b>64 recuerdos</b> (<code>n=64</code>) y <b>4 lupas</b> (<code>h=4</code>, cada una de <code>d=32</code> números):</p>
+<pre style="font-size:11.4px;margin:6px 0;padding:8px 12px"><code class="py">Q: (2, 16, 4, 32)  # letras: b, m, h, d
+K: (2, 64, 4, 32)  # letras: b, n, h, d
+
+# 😱 Si hacés Q @ K directo: ¡EXPLOTA!
+# Delante: (2, 16) != (2, 64)  y  atrás: (4, 32) vs (4, 32)</code></pre>
+<p style="font-size:13.4px">Con <code>@</code> tenés que mover <code>h=4</code> al frente, girar <code>(64, 32) → (32, 64)</code>, multiplicar, y devolver <code>h</code> al medio (<b>3 <code>.transpose()</code></b>):</p>
+<pre style="font-size:11.2px;margin:5px 0 0;padding:8px 12px"><code class="py"># ❌ 3 transposes solo para acomodar los ejes a @:
+s = (q.transpose(1, 2)
+     @ k.transpose(1, 2).transpose(-2, -1)
+    ).transpose(1, 2)</code></pre>
+</div>
+<div>
+<div class="card" style="border-color:rgba(5,150,105,0.35);padding:13px 15px">
+<h3 style="color:var(--c-y);margin-bottom:6px">✅ Por qué <code>einsum</code> funciona sin mover nada</h3>
+<p style="font-size:13.2px;color:var(--muted);margin:0 0 8px">Porque <b>no le importa en qué posición está <code>h</code></b>: indexa cada casilla por su <b>letra</b> y arma literalmente este <code>for</code>:</p>
+<pre style="margin:0;font-size:11.4px;padding:10px 12px;line-height:1.48"><code class="py">s = torch.einsum("bmhd,bnhd-&gt;bmhn", q, k)  # (2, 16, 4, 64)
+
+# Es LITERALMENTE este for (misma frase b, misma lupa h):
+for b in range(2):
+  for h in range(4):
+    for m in range(16):
+      for n in range(64):
+        for d in range(32):        # 'd' desaparece -&gt; += !
+          s[b][m][h][n] += q[b][m][h][d] * k[b][n][h][d]</code></pre>
+</div>
+<div class="formula-stage" style="padding:8px 12px;margin-top:8px;font-size:0.9em">
+          $$S_{b,m,h,n} \;=\; \sum_{d} Q_{b,m,h,d}\,K_{b,n,h,d}$$
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 12: TENSORES 3D DE EXPERTOS (E, D, H) EN RED/ 
+<section class="slide" data-title="¿Cómo corrés 16 sub-redes a la vez sin un for lento?" id="slide-12">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">11 · Tensores de frontera (nuestra red en red/)</div>
+<h2>¿Cómo corrés 16 sub-redes a la vez sin un <code>for</code> lento?</h2>
+<p style="font-size:14px">En nuestra red tenemos $E=16$ sub-redes especializadas (llamadas <b>expertos</b>, que vemos en el Cap. <span class="auto-cap-num" data-cap-slug="mas-alla">35</span>), cada una con su propia matriz de pesos $(D, 2H)$.</p>
+<div class="step-collapse card" data-step="1" style="padding:10px 14px;font-size:13.8px;margin:10px 0">
+<b>😱 ¡Oh no!</b> Si corrés 16 capas sueltas dentro de un <code>for exp in range(16):</code> en Python, lanzás 16 operaciones chiquitas una atrás de otra y la GPU desperdicia tiempo esperando.
+        </div>
+<div class="step-collapse aha-pill" data-step="2" style="padding:10px 14px;font-size:13.6px">
+<div class="tag">💡 Existe ESTO: Banco 3D $\mathcal{W}_{\text{exp}} \in \mathbb{R}^{E \times D \times H}$</div>
+          Apilás las 16 matrices en un <b>solo tensor 3D</b> (<code>w_gate_up: (16, 512, 1024)</code> en <code>reasoning_core.py</code>) y multiplicás todos los grupos de tokens en un disparo en GPU con <code>F.grouped_mm</code>.
+        </div>
+</div>
+<div>
+<div class="card" style="padding:14px 16px">
+<h3>⚡ Código verificado de nuestra red (<code>red/</code>)</h3>
+<pre style="margin-top:8px;font-size:12px"><code class="py"># 1) Banco 3D de E=16 expertos (SparseReasoningMoEBlock):
+w_gate_up = torch.randn(16, 512, 1024)  # (E, D, 2*H)
+w_down    = torch.randn(16, 512, 512)   # (E, H, D)
+
+# 2) Similitud por cabezas sin transponer (episodic_l2.py):
+q_h = torch.randn(2, 16, 4, 32)         # (b, m, h, d)
+k_h = torch.randn(2, 64, 4, 32)         # (b, n, h, d)
+scores = torch.einsum("bmhd,bnhd-&gt;bmhn", q_h, k_h)  # -&gt; (2, 16, 4, 64)
+
+# 3) Mezclar pesos de átomos (p3_hypercartridge.py):
+fire = torch.randn(2, 16, 4, 2)         # (b, m, k, p)
+val  = torch.randn(2, 16, 4, 2, 256)    # (b, m, k, p, d)
+out  = torch.einsum("bmkp,bmkpd-&gt;bmd", fire, val)   # -&gt; (2, 16, 256)</code></pre>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 9: VERIFICADOR INTERACTIVO DE SHAPES 
+<section class="slide" data-title="Laboratorio: verificador de shapes en PyTorch" id="slide-13">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">09 · Probá antes de correr</div>
+<h2>¿PyTorch lo acepta o tira <code>RuntimeError</code>?</h2>
+<p>Elegí los shapes de dos matrices (o probá los presets) y mirá al instante si <code>A @ B</code> compila o explota:</p>
+<div class="knob-rack" style="gap:10px">
+<div class="knob-unit" style="min-width:150px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Matriz 1: filas <code>A</code></span><output id="c9-s9-a-out">4</output></div>
+<input id="c9-s9-a" max="8" min="1" step="1" style="accent-color:var(--c-x)" type="range" value="4"/>
+</div>
+</div>
+<div class="knob-unit" style="min-width:150px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-e">Matriz 1: cols <code>K1</code></span><output id="c9-s9-k1-out">6</output></div>
+<input id="c9-s9-k1" max="8" min="1" step="1" style="accent-color:var(--c-e)" type="range" value="6"/>
+</div>
+</div>
+<div class="knob-unit" style="min-width:150px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-e">Matriz 2: filas <code>K2</code></span><output id="c9-s9-k2-out">6</output></div>
+<input id="c9-s9-k2" max="8" min="1" step="1" style="accent-color:var(--c-e)" type="range" value="6"/>
+</div>
+</div>
+<div class="knob-unit" style="min-width:150px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-y">Matriz 2: cols <code>B</code></span><output id="c9-s9-b-out">3</output></div>
+<input id="c9-s9-b" max="8" min="1" step="1" style="accent-color:var(--c-y)" type="range" value="3"/>
+</div>
+</div>
+</div>
+<div class="btn-row" id="c9-s9-presets" style="gap:6px">
+<button class="btn" data-m="4,6,6,3">✅ Capa lineal</button>
+<button class="btn" data-m="5,4,4,5">✅ Similitud (5,4) @ (4,5)</button>
+<button class="btn" data-m="4,6,3,6">💥 Olvidé transponer</button>
+</div>
+</div>
+<div class="studio-card">
+<canvas id="c9-s9-canvas"></canvas>
+<div class="stat-row" id="c9-s9-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 10: CIERRE CINEMÁTICO 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 16" id="slide-14">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">10 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="tensores">15</span></div>
+<h2>Ya pensás en shapes. Ahora: abramos la matriz</h2>
+<p style="color:#cbd5e1;font-size:15.5px">Ya sabés mover bloques de números de cualquier dimensión. En el próximo capítulo miramos <b>qué esconde una matriz por dentro</b>: direcciones invariantes, cómo descomponer una matriz en rotaciones y estiramientos, estabilidad y cómo adaptar modelos grandes entrenando menos del 1% de sus pesos.</p>
+<div class="card" style="padding:12px 16px;margin-top:12px">
+<table class="neat" style="font-size:12.8px">
+<tr><th>Concepto</th><th>Idea clave</th></tr>
+<tr><td>$\mathcal{T} \in \mathbb{R}^{d_1 \times \dots \times d_k}$</td><td>Tensor de orden $k \ge 3$ en caligráfica (<code>.ndim</code>, <code>.shape</code>).</td></tr>
+<tr><td><code>(B, T, D)</code> &amp; <b>4 B / 2 B</b></td><td>Batch × tokens × dim; <code>float32</code> (4 B) vs. 16 bits (2 B) en VRAM.</td></tr>
+<tr><td><code>view</code> / <code>permute</code> / <code>unsqueeze</code></td><td>Partir en cabezas <code>(B, H, T, d_k)</code> y usar <code>.contiguous()</code>.</td></tr>
+<tr><td><b>Broadcasting</b> &amp; <code>@</code>/<code>bmm</code></td><td>Alinear a la derecha (iguales o 1); <code>(A,K)@(K,B)→(A,B)</code>.</td></tr>
+<tr><td><code>(E, D, H)</code> &amp; <code>einsum</code></td><td>Bancos de expertos 3D y contracción por índices explícitos.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/autovectores" data-chapter-link="autovectores">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span> — Lo que hay dentro de una matriz →</a>
+<a class="btn ghost-dark" href="/c/proyecciones" data-chapter-link="proyecciones">← Cap. <span class="auto-cap-num" data-cap-slug="proyecciones">14</span></a>
+<a class="btn ghost-dark" href="/">Mapa</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Red neuronal luminosa conectando capas y tensores" class="anim-kenburns parallax" src="/img/part3-nn.jpg"/>
+</div>
+</div>
+</section>

@@ -1,0 +1,193 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: Matrices ortogonales" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="ortogonales">13</span> · Parte 2 — Matrices paso a paso (6 de 7)</div>
+<h1>Matrices ortogonales: rotaciones sin deformar</h1>
+<p class="lead">Si apilás 100 capas de una red neuronal, casi cualquier matriz termina haciendo que tus números <b>exploten a infinito</b> o <b>se aplasten a cero</b>. ¿Existe una familia de matrices que nunca deforma nada?</p>
+<p style="color:var(--muted);font-size:15px">Sí: las rotaciones rígidas. Y además traen un regalo: <b>su Ctrl+Z es gratis</b>.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="ortogonales">13</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Dos flechas perpendiculares de igual largo girando sobre una brújula circular sin deformarse" class="anim-kenburns parallax" src="/img/ch08f-cover.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: PRIMERO EL PROBLEMA — 100 CAPAS SEGUIDAS 
+<section class="slide" data-title="Primero el problema: multiplicar 100 veces seguidas" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Si estirás un poquito en cada capa, en 100 capas todo explota</h2>
+<p style="font-size:15px">Imaginá una red profunda de 100 capas. Si cada matriz estira tu vector apenas un <b>+10%</b> (`× 1.1`), después de 100 capas tu señal se multiplicó por $1.1^{100} \approx \mathbf{13.780}$ (¡explota en <code>NaN</code>!).</p>
+<p style="font-size:15px">Y si lo achica apenas un <b>−10%</b> (`× 0.9`), después de 100 capas queda $0.9^{100} \approx \mathbf{0.000026}$ (¡la señal desapareció!).</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">💡 Lo que necesitamos</div>
+          Matrices que puedan mover y mezclar los datos, pero manteniendo el <b>largo exacto</b> de cada vector (`× 1.0000`) en cada capa.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación brutal en 4 líneas de Python:</div>
+<pre style="font-size:12.5px"><code class="py">1.1 ** 100   # -&gt; 13780.61   (explosión!)
+0.9 ** 100   # -&gt; 0.0000265  (desaparición!)
+1.0 ** 100   # -&gt; 1.0        (estable para siempre!)</code></pre>
+<p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Si girás un objeto rígido (como una hoja de cartón), sus medidas no crecen ni se achican aunque lo gires 10.000 veces.</p>
+</div>
+</div>
+</section>
+ SLIDE 3: EXISTE ESTO — MATRICES ORTOGONALES 
+<section class="slide" data-title="Existe esto: columnas de largo 1 y a 90° entre sí" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Existe esto</div>
+<h2>Columnas de largo 1 y perpendiculares entre sí (90°)</h2>
+<p style="font-size:15px">¿Te acordás del Cap. <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span>? Las columnas de una matriz dicen dónde caen las flechas guía $\hat{\mathbf{i}}$ y $\hat{\mathbf{j}}$.</p>
+<p style="font-size:15px">Si ambas columnas siguen midiendo exactamente <b>largo `1`</b> y siguen formando exactamente <b>`90°`</b> entre sí (producto punto = `0`), entonces la matriz <b>solo rotó o espejó el plano rígidamente</b>.</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">📖 Cómo se llama en los papers</div>
+          A una matriz cuadrada así se la llama <b>matriz ortogonal</b> y suele escribirse con la letra $\mathbf{Q}$ (o $\mathbf{U}, \mathbf{V}$). Cumple dos reglas en una sola ecuación:
+          $$\mathbf{Q}^\top \mathbf{Q} = \mathbf{I}$$
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Ejemplo concreto: matriz de rotación 2D por ángulo $\theta$:</div>
+<div class="formula-stage" style="padding:12px;font-size:15px">
+          $$\mathbf{Q}(\theta) = \begin{bmatrix} \cos\theta &amp; -\sin\theta \\ \sin\theta &amp; \cos\theta \end{bmatrix}$$
+        </div>
+<pre style="font-size:12.3px;margin-top:8px"><code class="py">import math, torch
+th = math.radians(30)
+Q = torch.tensor([[math.cos(th), -math.sin(th)],
+                  [math.sin(th),  math.cos(th)]])
+Q.T @ Q   # -&gt; [[1., 0.], [0., 1.]] = Identidad I!</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 4: LABORATORIO INTERACTIVO DE ROTACION 
+<section class="slide" data-title="Laboratorio: girá el plano y comprobá que nada se deforma" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Laboratorio visual interactivo</div>
+<h2>Girá la rueda y vigilá los 3 números que <b>nunca cambian</b></h2>
+<p style="font-size:14.8px">Mové el ángulo $\theta$ de la matriz ortogonal $\mathbf{Q}(\theta)$ y fijate qué pasa con dos flechas cualquiera $\mathbf{x}$ (azul) y $\mathbf{y}$ (verde):</p>
+<div class="slider-row" style="margin:12px 0">
+<label>Ángulo de rotación $\theta$: <b id="c8f-ang-val">35°</b></label>
+<input id="c8f-ang" max="180" min="-180" step="1" type="range" value="35"/>
+</div>
+<div class="aha-pill" style="font-size:14px">
+<div class="tag">✅ 3 invariantes mágicos</div>
+          1) Largo de $\mathbf{Q}\mathbf{x}$ = largo de $\mathbf{x}$.<br/>
+          2) Producto punto $(\mathbf{Q}\mathbf{x})\cdot(\mathbf{Q}\mathbf{y}) = \mathbf{x}\cdot\mathbf{y}$.<br/>
+          3) Determinante $|\det(\mathbf{Q})| = 1$.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Mové el slider de ángulo para rotar todo el espacio rígidamente</div>
+<canvas id="c8f-s4-canvas"></canvas>
+<div class="stat-row" id="c8f-s4-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 5: POR QUE EL CTRL+Z ES GRATIS 
+<section class="slide" data-title="Por qué el Ctrl+Z de una ortogonal es gratis: Q⁻¹ = Qᵀ" id="slide-5">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">04 · El regalo de ingeniería</div>
+<h2>Para deshacer una rotación, solo hacés <code>Q.T</code></h2>
+<p style="font-size:15px">En el Cap. <span class="auto-cap-num" data-cap-slug="inversa">12</span> vimos que calcular $\mathbf{W}^{-1}$ en general cuesta $O(n^3)$ (carísimo). Pero mirá la ecuación de una matriz ortogonal:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{Q}^\top \mathbf{Q} = \mathbf{I} \quad\Longrightarrow\quad \mathbf{Q}^{-1} = \mathbf{Q}^\top$$
+        </div>
+<div class="aha-pill" data-step="1">
+<div class="tag">⚡ ¡Cero cuentas!</div>
+          Dar vuelta las filas y columnas (<code>Q.T</code>) ya te da la inversa exacta. No hay que resolver sistemas ni dividir por determinantes.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Por qué ocurre (pensalo con productos punto):</div>
+<p style="font-size:14px">En $\mathbf{Q}^\top \mathbf{Q}$, la celda `[i, j]` es el producto punto entre la <b>columna `i`</b> y la <b>columna `j`</b> de $\mathbf{Q}$:</p>
+<ul style="font-size:14px;line-height:1.7;margin:6px 0 10px 18px">
+<li>Si `i == j` (diagonal): una columna consigo misma → largo² = <b>`1`</b>.</li>
+<li>Si `i != j` (afuera): dos columnas a `90°` → producto punto = <b>`0`</b>.</li>
+</ul>
+<p style="font-size:14px;margin:0">Resultado: `1` en la diagonal y `0` afuera = <b>¡la Identidad $\mathbf{I}$!</b></p>
+</div>
+</div>
+</section>
+ SLIDE 6: DONDE APARECEN EN IA MODERNA 
+<section class="slide" data-title="¿Dónde aparecen las matrices ortogonales en LLMs modernos?" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · En la vida real de PyTorch y LLMs</div>
+<h2>4 lugares donde vas a encontrarte con $\mathbf{Q}$</h2>
+<ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+<li><b>Inicialización ortogonal:</b> <code>nn.init.orthogonal_(capa.weight)</code> para arrancar redes profundas sin explosión.</li>
+<li><b>RoPE (Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span>):</b> la posición de cada palabra en Llama/Qwen/Gemini se codifica <b>rotando</b> pares de números con $\mathbf{Q}(\theta)$!</li>
+<li><b>SVD (Cap. <span class="auto-cap-num" data-cap-slug="svd">18</span>):</b> toda matriz se descompone en 2 rotaciones ortogonales ($\mathbf{U}, \mathbf{V}^\top$) y un estiramiento.</li>
+<li><b>Optimizador Muon / FastPolar-4 (Cap. <span class="auto-cap-num" data-cap-slug="algebra-nuestra-red">21</span> y 13):</b> ortogonaliza los gradientes en cada paso para entrenar más rápido y estable.</li>
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Crear una matriz ortogonal de cualquier tamaño en PyTorch:</div>
+<pre style="font-size:12.5px"><code class="py">import torch, torch.nn as nn
+
+W = torch.empty(512, 512)
+nn.init.orthogonal_(W)
+
+# Verificamos que W.T @ W == I:
+err = (W.T @ W - torch.eye(512)).abs().max()
+print(f"Error máximo: {err:.2e}")   # -&gt; ~1e-06 ✅</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 7: DETALLE UTIL — ORTOGONAL vs ORTONORMAL 
+<section class="slide" data-title="Pequeña aclaración de vocabulario: ortogonal vs. ortonormal" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · Aclaración para leer papers sin trabarse</div>
+<h2>¿Por qué dicen "matriz ortogonal" si sus columnas son "ortonormales"?</h2>
+<p style="font-size:15px">Es una pequeña rareza histórica de la matemática (conviene saberla para no dudar leyendo papers):</p>
+<ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+<li>Dos <b>vectores ortogonales</b> solo significa que están a <b>`90°`</b> (pueden tener cualquier largo).</li>
+<li>Dos <b>vectores ortonormales</b> están a <b>`90°`</b> <i>y además</i> ambos tienen <b>largo `1`</b>.</li>
+<li>Pero a una <b>matriz</b> hecha de columnas ortonormales, por tradición histórica, se la llama <b>matriz ortogonal</b> (¡no "ortonormal"!).</li>
+</ul>
+</div>
+<div class="studio-card" style="text-align:center">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Resumen de bolsillo:</div>
+<div class="formula-stage" style="padding:14px;font-size:15px">
+          $$\text{Columnas ortonormales} \;\Longleftrightarrow\; \mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$$
+        </div>
+<p style="font-size:13.5px;color:var(--muted);margin:10px 0 0">Si en un paper leés <i>"let $\mathbf{Q}$ be an orthogonal matrix"</i>, siempre significa que sus columnas tienen largo `1`, están a `90°`, y $\mathbf{Q}^{-1} = \mathbf{Q}^\top$.</p>
+</div>
+</div>
+</section>
+ SLIDE 8: RESUMEN Y PUENTE A 08G 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 14" id="slide-8">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">07 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="ortogonales">13</span></div>
+<h2>Ya dominás las rotaciones puras. Último paso del bloque: la sombra</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>08G</b>) cerramos el bloque de Matrices con una operación que parece mágica pero es obvia cuando la ves con una linterna: <b>las proyecciones ortogonales</b>.</p>
+<div class="card" style="padding:12px 16px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Propiedad de $\mathbf{Q}$</th><th>Por qué importa en IA</th></tr>
+<tr><td>$\mathbf{Q}^\top \mathbf{Q} = \mathbf{I}$</td><td>Columnas de largo `1` y a `90°` entre sí.</td></tr>
+<tr><td>$\|\mathbf{Q}\mathbf{x}\|_2 = \|\mathbf{x}\|_2$</td><td>Conserva largos y ángulos → cero explosión en 100 capas.</td></tr>
+<tr><td>$\mathbf{Q}^{-1} = \mathbf{Q}^\top$</td><td>El *Ctrl+Z* es gratis (solo trasponer).</td></tr>
+<tr><td><code>nn.init.orthogonal_</code></td><td>Usado en inicialización, RoPE, SVD y Muon.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/proyecciones" data-chapter-link="proyecciones">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="proyecciones">14</span> · Proyecciones (la sombra) →</a>
+<a class="btn ghost-dark" href="/c/inversa" data-chapter-link="inversa">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="inversa">12</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Brújula ortogonal" class="anim-kenburns parallax" src="/img/ch08f-cover.jpg"/>
+</div>
+</div>
+</section>

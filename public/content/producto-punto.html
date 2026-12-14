@@ -1,0 +1,349 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: producto punto y similitud" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="producto-punto">07</span> · Parte 2 — Álgebra lineal visual</div>
+<h1>Producto punto y similitud</h1>
+<p class="lead">Si hay una sola operación que corre <b>billones de veces por segundo</b> adentro de ChatGPT, Gemini o cualquier red neuronal, es esta: agarrar dos vectores y devolver <b>un solo número</b> que mide cuánto se alinean.</p>
+<p style="color:var(--muted);font-size:15px">Multiplicar pares, sumar todo, y de golpe obtenés un detector universal de similitud.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="producto-punto">07</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Vectores geométricos midiendo su alineación angular" class="anim-kenburns parallax" src="/img/ch07-dot.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: LA FÓRMULA Y SU CÓDIGO 
+<section class="slide" data-title="¿Cómo medís afinidad entre dos listas en un solo número?" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero con números: medir afinidad</div>
+<h2>Multiplicás de a pares y sumás</h2>
+<p style="font-size:14px;margin-bottom:8px">Una peli tiene rasgos <code>[acción, comedia] = [3, 1]</code>. A Ana le gusta <code>[2, 4]</code> y a Bruno <code>[-3, 1]</code> (odia la acción). ¿Cómo sacás <b>un solo puntaje</b> de afinidad? Multiplicás posición a posición y sumás: Ana = $3\cdot 2 + 1\cdot 4 = \mathbf{+10}$ (¡match!), Bruno = $3\cdot(-3) + 1\cdot 1 = \mathbf{-8}$ (opuestos). En los papers, a esta cuenta se la llama <b>producto punto</b> ($\mathbf{a}\cdot\mathbf{b}$) o <b>producto interno</b> ($\langle\mathbf{a},\mathbf{b}\rangle$):</p>
+<div class="formula-stage" style="margin:8px 0;padding:11px">
+          $$\mathbf{a} \cdot \mathbf{b} \;=\; \langle \mathbf{a}, \mathbf{b} \rangle \;=\; \sum_{i=1}^{d} a_i b_i$$
+        </div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:6px"><b>Leer la fórmula símbolo a símbolo</b> (pasá el mouse):</p>
+<pre style="font-size:12.4px"><code class="py"><span class="code-line" id="c7-l1"># Python puro:</span><span class="code-line" id="c7-l2">dot = sum(x * y for x, y in zip(a, b))</span><span class="code-line" id="c7-l3"># PyTorch (solo tensores 1D) / NumPy (@):</span><span class="code-line" id="c7-l4">dot = torch.dot(a, b)   # o bien: a @ b</span></code></pre>
+</div>
+<div>
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 Traductor símbolo → código</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr">
+<div class="sym-card" data-lines="c7-l4"><div class="sym">$\mathbf{a} \cdot \mathbf{b}$</div><div class="desc">Producto punto (<i>dot product</i>) entre dos vectores de largo $d$.</div></div>
+<div class="sym-card" data-lines="c7-l4"><div class="sym">$\langle \mathbf{a}, \mathbf{b} \rangle$</div><div class="desc"><b>Producto interno</b> (notación de libros teóricos = mismo cálculo).</div></div>
+<div class="sym-card" data-lines="c7-l2"><div class="sym">$\sum_{i=1}^{d}$</div><div class="desc">Un <code>sum(...)</code> recorriendo todos los índices $1 \dots d$.</div></div>
+<div class="sym-card" data-lines="c7-l2"><div class="sym">$a_i b_i$</div><div class="desc">Multiplicar cada par <code>x * y</code> del mismo índice (<code>zip</code>).</div></div>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:12px;font-size:13.8px">
+<div class="tag">💡 ⚠️ Nota de lectura y símbolo $\cdot$ sobrecargado</div>
+<code>[3, 1] @ [2, 4]</code> = $3\cdot 2 + 1\cdot 4 = \mathbf{10}$. Ojo con el punto: $\mathbf{a}\cdot\mathbf{b}$ (dos vectores) da un escalar, mientras $k\cdot\mathbf{x}$ (escalar por vector) estira $\mathbf{x}$. <i>Puente al Cap. <span class="auto-cap-num" data-cap-slug="que-es-una-matriz">08</span>:</i> cuando veamos matrices y transpuesta, vas a ver la tercera forma de escribirlo.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 3: LABORATORIO 360° 
+<section class="slide" data-title="¿Qué dice el signo del producto punto al girar una flecha?" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Intuición geométrica</div>
+<h2>Girá $\mathbf{b}$ 360° y mirá el signo de $\mathbf{a} \cdot \mathbf{b}$</h2>
+<p>Dejamos fija la flecha azul <span class="c-x">$\mathbf{a}$</span> y rotamos la violeta <span class="c-b">$\mathbf{b}$</span>. Fijate la <b>sombra</b> que proyecta $\mathbf{b}$ sobre $\mathbf{a}$:</p>
+<div class="btn-row" style="margin-bottom:10px;gap:6px">
+<button class="btn" data-ang="0">0° Alineados</button>
+<button class="btn" data-ang="45">45° Parecidos</button>
+<button class="btn primary" data-ang="90">90° Perpendiculares</button>
+<button class="btn" data-ang="180">180° Opuestos</button>
+</div>
+<div class="card" style="padding:10px 14px;font-size:14px">
+<div>🟢 <b>Positivo ($&gt; 0$):</b> apuntan al mismo lado ($\cos 0^\circ = +1$).</div>
+<div style="margin-top:3px">🟡 <b>Cero ($= 0$):</b> perpendiculares ($\cos 90^\circ = 0$).</div>
+<div style="margin-top:3px">🔴 <b>Negativo ($&lt; 0$):</b> direcciones opuestas ($\cos 180^\circ = -1$).</div>
+</div>
+<div class="step-collapse aha-pill" data-step="1">
+<div class="tag">💡 La identidad secreta (y ⚠️ $\theta$ sobrecargado)</div>
+          $$\mathbf{a} \cdot \mathbf{b} = \|\mathbf{a}\|_2 \, \|\mathbf{b}\|_2 \, \cos(\theta)$$
+          El producto punto sabe el ángulo $\theta$ sin llamar a <code>math.atan2</code>. <i>Ojo:</i> en los Caps. 01–05 $\theta$ era el paquete de parámetros; en geometría $\theta$ suele usarse para el ángulo.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Arrastrá la punta de <span class="c-b">b</span> o mové el ángulo</div>
+<canvas id="c7-s3-canvas" style="cursor:grab"></canvas>
+<div class="knob-rack" style="margin-top:8px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-b">Ángulo $\theta$</span><output id="c7-s3-ang-out">90°</output></div>
+<input class="r-b" id="c7-s3-ang" max="360" min="0" step="1" type="range" value="90"/>
+</div>
+</div>
+</div>
+<div class="stat-row" id="c7-s3-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 4: ORTOGONALIDAD 
+<section class="slide" data-title="¿Qué pasa cuando dos flechas están a 90°?" id="slide-4">
+<div class="slide-inner">
+<div class="eyebrow">03 · Independencia geométrica</div>
+<h2>¿Qué significa que el producto punto dé cero exacto?</h2>
+<p class="lead">En lenguaje cotidiano: dos flechas a $90^\circ$ son <b>totalmente independientes</b> — moverte a lo largo de una no te acerca ni te aleja de la otra.</p>
+<div class="pill-grid" style="margin:20px 0 0">
+<div class="pill-card">
+<div class="ico">🧭</div>
+<h4>En 2D: Norte y Este</h4>
+<p><code>[1, 0] @ [0, 1] = 0</code>. Caminar 10 cuadras hacia el Este no cambia ni un milímetro tu coordenada Norte.</p>
+</div>
+<div class="pill-card">
+<div class="ico">🧬</div>
+<h4>En IA: rasgos independientes</h4>
+<p>En un embedding, el eje "género" y el eje "realeza" pueden ser casi perpendiculares: cambiar uno no rompe el otro.</p>
+</div>
+<div class="pill-card">
+<div class="ico">🌌</div>
+<h4>¿Cuántos entran en $\mathbb{R}^d$?</h4>
+<p>En 2D entran solo $2$ a $90^\circ$ exactos; en $\mathbb{R}^{d}$ entran $d$. Pero si aceptamos que sean <i>casi</i> perpendiculares, ¡entran miles! (Lo vemos en 2 slides.)</p>
+</div>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:18px">
+<div class="tag">💡 Bautismo en papers: <b>ortogonales</b> ($\mathbf{a} \perp \mathbf{b}$)</div>
+        Cuando $\mathbf{a} \cdot \mathbf{b} = 0$, los papers dicen que son <b>ortogonales</b> y lo escriben <b>$\mathbf{a} \perp \mathbf{b}$</b>. Si además cada vector tiene largo 1 ($\|\mathbf{a}\|_2 = 1$), se llaman <b>ortonormales</b>.
+      </div>
+</div>
+</section>
+ SLIDE 5: SIMILITUD COSENO Y CAUCHY-SCHWARZ 
+<section class="slide" data-title="¿Cómo comparás direcciones sin que el largo haga trampa?" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Primero el problema</div>
+<h2>Cuando el largo hace trampa</h2>
+<p style="font-size:14px;margin-bottom:8px">Buscás <code>a = [1, 1]</code> ("pizza"). Tenés dos textos: una receta exacta <code>b = [1, 1]</code> (<code>a·b = 2</code>) y un libro larguísimo <code>c = [10, 0]</code> apenas relacionado (<code>a·c = 10</code>). Probá estirar <span class="c-b">$\mathbf{b}$</span> a la derecha sin cambiar el ángulo 👉</p>
+<div class="step-collapse card" data-step="1" style="padding:10px 14px;font-size:13.8px">
+<b>😱 ¡Oh no!</b> Ganó <code>c</code> (<code>10 &gt; 2</code>) <b>solo por ser más largo</b>, aunque <code>b</code> apunta en la dirección exacta de <code>a</code>. Necesitamos un puntaje que mida <b>solo el ángulo</b> e ignore el largo.
+        </div>
+<div class="step-collapse" data-step="2">
+<div class="formula-stage" style="margin:8px 0;padding:10px">
+            $$\cos(\theta) \;=\; \frac{\mathbf{a} \cdot \mathbf{b}}{\|\mathbf{a}\|_2 \, \|\mathbf{b}\|_2} \;\in\; [-1, +1]$$
+          </div>
+<pre style="font-size:12px;padding:8px 12px;margin:0 0 8px"><code class="py">import torch.nn.functional as F
+sim = F.cosine_similarity(a, b, dim=0)  # b -&gt; 1.00, c -&gt; 0.71!</code></pre>
+<div class="aha-pill" style="padding:9px 13px;font-size:13.2px">
+<div class="tag">💡 Similitud coseno y Cauchy-Schwarz</div>
+            Dividir por los largos normaliza ambos vectores: por <b>Cauchy-Schwarz</b> ($|\langle\mathbf{a},\mathbf{b}\rangle| \le \|\mathbf{a}\|_2\|\mathbf{b}\|_2$), el resultado nunca sale de $[-1, +1]$. Por eso los buscadores vectoriales (<b>RAG</b>) usan <i>cosine similarity</i>.
+          </div>
+</div>
+</div>
+<div class="studio-card">
+<canvas id="c7-s5-canvas"></canvas>
+<div class="knob-rack" style="margin-top:10px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-b">Largo de $\mathbf{b}$</span><output id="c7-s5-len-out">1.5×</output></div>
+<input class="r-b" id="c7-s5-len" max="3.5" min="0.5" step="0.1" type="range" value="1.5"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Ángulo $\theta$</span><output id="c7-s5-ang-out">30°</output></div>
+<input class="r-w" id="c7-s5-ang" max="180" min="0" step="2" type="range" value="30"/>
+</div>
+</div>
+</div>
+<div class="stat-row" id="c7-s5-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 6: COTA DE WELCH 
+<section class="slide" data-title="¿Cuántas claves caben antes de pisarse?" id="slide-6">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">05 · Límite físico en alta dimensión</div>
+<h2>¿Cuántas claves caben antes de pisarse?</h2>
+<p style="font-size:14.2px">En el Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span> vimos que podés meter <b>$N=256$ claves</b> en solo <b>$d=32$ dimensiones</b>. Pero si $N &gt; d$, <b>😱 es físicamente imposible</b> que todas queden a $90^\circ$ exactos: por más que las acomodes perfecto, algún par va a interferir. ¿Cuál es el piso inevitable?</p>
+<div class="step-collapse" data-step="1">
+<div class="formula-stage" style="padding:10px 12px;margin:8px 0;font-size:0.94em">
+            $$\max_{i \ne j} |\langle \mathbf{u}_i, \mathbf{u}_j \rangle| \;\ge\; \sqrt{\frac{N - d}{d(N - 1)}} \;\approx\; \frac{1}{\sqrt{d}} \qquad (N &gt; d,\; \|\mathbf{u}_i\|_2=1)$$
+          </div>
+<div class="aha-pill" style="padding:10px 14px;font-size:13.6px">
+<div class="tag">💡 Existe ESTO: la Cota de Welch (con números)</div>
+            Con <b>$d = 32$</b> y <b>$N = 256$</b> (como una tabla de sub-claves en nuestra red, Cap. <span class="auto-cap-num" data-cap-slug="nuestra-red">39</span>):
+            $$\sqrt{\frac{256 - 32}{32 \times 255}} = \mathbf{0.1657}$$
+            Ningún entrenamiento puede bajar ese piso de interferencia: la única forma de achicarlo es subir $d$ (probá los sliders 👉).
+          </div>
+</div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Cota de Welch: interferencia mínima inevitable al meter $N$ claves en $\mathbb{R}^d$</div>
+<canvas id="c7-s6-welch-canvas"></canvas>
+<div class="btn-row" id="c7-s6-presets" style="margin-top:8px;gap:6px">
+<button class="btn" data-d="32" data-n="32">N = d (0 interferencia)</button>
+<button class="btn primary" data-d="32" data-n="256">Sub-claves: d=32, N=256</button>
+<button class="btn" data-d="128" data-n="512">Memoria externa: d=128, N=512</button>
+</div>
+<div class="knob-rack" style="margin-top:8px;gap:8px">
+<div class="knob-unit" style="min-width:140px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Dimensión $d$</span><output id="c7-s6-d-out">32</output></div>
+<input id="c7-s6-d" max="128" min="4" step="2" style="accent-color:var(--c-x)" type="range" value="32"/>
+</div>
+</div>
+<div class="knob-unit" style="min-width:140px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Claves $N$</span><output id="c7-s6-n-out">256</output></div>
+<input class="r-w" id="c7-s6-n" max="512" min="4" step="4" type="range" value="256"/>
+</div>
+</div>
+</div>
+<div class="stat-row" id="c7-s6-welch-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 6B: MEMORIA DIRECCIONABLE POR CONTENIDO (NTM) 
+<section class="slide" data-title="¿Cómo leés una memoria sin saber el índice?" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · Aplicación directa de la similitud coseno</div>
+<h2>Leer una memoria sin saber la dirección</h2>
+<p style="font-size:14.2px">En Python leés una tabla diciendo el índice exacto: <code>mem[42]</code>. <b>😱 ¡Oh no!</b> Una red neuronal no recuerda "en qué casillero" guardó un dato: solo tiene una consulta $\mathbf{k}_t$ (ej. <i>"receta italiana"</i>) y necesita encontrar el recuerdo más parecido.</p>
+<div class="step-collapse aha-pill" data-step="1" style="padding:11px 14px;font-size:13.8px">
+<div class="tag">💡 Existe ESTO: Direccionamiento por Contenido (NTM)</div>
+          En una <b>NTM</b> (<i>Neural Turing Machine</i>, memoria externa neuronal), comparás tu clave $\mathbf{k}_t$ contra cada fila $\mathbf{m}_i$ por similitud coseno y te quedás con la más alta:
+          $$s_i = \frac{\mathbf{k}_t \cdot \mathbf{m}_i}{\|\mathbf{k}_t\|_2\,\|\mathbf{m}_i\|_2}, \qquad i^* = \arg\max_i s_i$$
+        </div>
+<div class="step-collapse llm-pill" data-step="2" style="margin-top:10px;padding:10px 14px;font-size:13.4px">
+<div class="tag">⚠️ Trampa real (y cómo la arreglamos en el Cap. <span class="auto-cap-num" data-cap-slug="nuestra-red">39</span>)</div>
+          ¿Qué pasa si preguntás algo irrelevante (ej. <code>"álgebra"</code>) y los puntajes dan <code>[0.12, 0.08, 0.05]</code>? ¡<code>argmax</code> <b>igual devuelve el 0</b> (<code>"pasta"</code>)! Por eso en nuestra red sumamos un <b>umbral mínimo de rechazo</b> (Caps. 28 y 28).
+        </div>
+</div>
+<div>
+<div class="card" style="padding:14px 16px">
+<h3 style="margin-bottom:8px;font-size:16px">🧪 Ejemplo concreto en PyTorch</h3>
+<pre style="font-size:12.2px;margin:0"><code class="py">import torch, torch.nn.functional as F
+
+recuerdos = ["pasta", "perro", "auto"]
+# Columnas = rasgos [comida, animal, vehículo]
+M = torch.tensor([
+    [0.95, 0.30, 0.00],  # fila 0: pasta
+    [0.10, 0.95, 0.20],  # fila 1: perro
+    [0.05, 0.15, 0.98],  # fila 2: auto
+])
+k_t = torch.tensor([0.90, 0.40, 0.05])  # consulta: "receta italiana"
+
+# Similitud coseno contra cada fila m_i:
+s = F.cosine_similarity(k_t.unsqueeze(0), M, dim=1)
+# -&gt; tensor([0.992, 0.487, 0.156])
+
+ganador = recuerdos[s.argmax()]  # -&gt; "pasta" (s = 0.992)</code></pre>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 7: ANALOGÍAS DE PALABRAS 
+<section class="slide" data-title="Analogías: rey − hombre + mujer ≈ reina" id="slide-8">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">07 · Aritmética del significado</div>
+<h2><code>rey − hombre + mujer ≈ reina</code></h2>
+<p>Como las palabras son vectores y la similitud coseno mide cercanía de dirección, ¡podemos hacer <b>sumas y restas de conceptos</b>!</p>
+<p>Elegí una analogía y mirá el vector resultante (naranja) buscando a su vecino más parecido por similitud coseno:</p>
+<div class="btn-row" style="margin:12px 0">
+<button class="btn primary" data-ana="0">👑 rey − hombre + mujer</button>
+<button class="btn" data-ana="1">🗺️ París − Francia + Argentina</button>
+<button class="btn" data-ana="2">🎨 programar − código + pincel</button>
+</div>
+<div class="aha-pill" data-step="1">
+<div class="tag">💡 ¿Por qué funciona?</div>
+          La resta <code>mujer − hombre</code> captura el vector "cambio de género". Cuando se lo sumás a <code>rey</code>, aterrizás en la zona exacta donde el modelo guardó a <b><code>reina</code></b>.
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="c7-s7-canvas"></canvas>
+<div class="stat-row" id="c7-s7-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 8: PREVIEW DE ATTENTION EN LLMS 
+<section class="slide" data-title="¿Cómo conecta un LLM palabras lejanas en una frase?" id="slide-9">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">08 · Spoiler de los Caps. 32–22</div>
+<h2>¿Cómo sabe un LLM a quién se refiere "estaba"?</h2>
+<p style="font-size:14px">En <i>"El gato negro durmió en la alfombra porque <b>estaba</b> cansado"</i>, cada palabra arma una consulta $\mathbf{q}_i$ y una etiqueta $\mathbf{k}_j$, y las compara con $\mathbf{q}_i \cdot \mathbf{k}_j$.</p>
+<p style="font-size:13.8px;color:var(--muted)"><b>😱 ¡Un problema al escalar!</b> Si sumás $d$ productos al azar de $\pm 1$, con <code>d = 4</code> la suma ronda <code>±2</code>, pero con <code>d = 512</code> se dispara a <code>±22.6</code> (crece como $\sqrt{d}$), saturando las capas siguientes.</p>
+<div class="step-collapse" data-step="1">
+<div class="formula-stage" style="margin:8px 0;padding:10px">
+            $$\text{puntaje}(i, j) \;=\; \frac{\mathbf{q}_i \cdot \mathbf{k}_j}{\sqrt{d}}$$
+          </div>
+<div class="llm-pill" style="margin-top:8px;padding:10px 14px;font-size:13.5px">
+<div class="tag">💡 En papers esto se llama <b>Atención (Attention)</b></div>
+            Dividir por $\sqrt{d}$ mantiene el puntaje en orden $\pm 1$. Hacé clic en <b>"estaba"</b> o <b>"negro"</b> a la derecha: el gráfico muestra esos puntajes ya convertidos en porcentajes que suman 100% (Caps. 28 y 21–22).
+          </div>
+</div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">👆 Elegí qué palabra consulta ($\mathbf{q}_i$):</div>
+<div class="btn-row" id="c7-s8-words" style="margin-bottom:10px;gap:6px"></div>
+<canvas id="c7-s8-canvas"></canvas>
+<div class="stat-row" id="c7-s8-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 9: CÓDIGO REAL EN PYTHON, NUMPY Y PYTORCH 
+<section class="slide" data-title="Código real: mini buscador semántico en PyTorch" id="slide-10">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">09 · Código real</div>
+<h2>Un buscador semántico en 12 líneas</h2>
+<p>Esto que ves acá es literalmente el corazón de cualquier base de datos vectorial o sistema <b>RAG</b> (búsqueda aumentada por recuperación de contexto):</p>
+<div class="aha-pill" style="margin-top:14px">
+<div class="tag">💡 Truco de producción</div>
+          Si guardás todos tus embeddings ya normalizados ($\|\mathbf{v}\|_2 = 1$ con <code>F.normalize</code>), entonces la similitud coseno contra todos a la vez es <b>directamente <code>docs @ query</code></b>, sin dividir nunca más.
+        </div>
+</div>
+<div>
+<pre style="font-size:12.6px"><code class="py">import torch, torch.nn.functional as F
+
+nombres = ["receta_pizza", "futbol_arg", "pasta_casera"]
+docs = F.normalize(torch.tensor([
+    [0.92, 0.39, 0.00],
+    [0.05, 0.10, 0.99],
+    [0.88, 0.47, 0.05],
+]), dim=-1)
+
+query = F.normalize(torch.tensor([0.90, 0.43, 0.02]), dim=0)
+
+# Todas las similitudes coseno en 1 paso (o torch.dot de a uno):
+scores = docs @ query              # -&gt; [0.9988, 0.1085, 0.9985]
+mejor = nombres[scores.argmax()]   # -&gt; "receta_pizza"</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 10: CIERRE CINEMÁTICO 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 08" id="slide-11">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">10 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="producto-punto">07</span></div>
+<h2>Un producto punto mide 1 pregunta. ¿Y 1000 a la vez?</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo apilamos muchos vectores adentro de una <b>matriz</b> para hacer cientos de productos punto en paralelo — y vemos cómo una matriz deforma todo el espacio.</p>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Símbolo / Código</th><th>Significado real</th></tr>
+<tr><td>$\mathbf{a} \cdot \mathbf{b} = \langle \mathbf{a}, \mathbf{b} \rangle$</td><td>Producto punto: <code>torch.dot(a, b)</code> / <code>a @ b</code>.</td></tr>
+<tr><td>$\mathbf{a} \perp \mathbf{b}$</td><td>Ortogonales ($\mathbf{a}\cdot\mathbf{b} = 0$, independientes).</td></tr>
+<tr><td>$\cos(\theta) = \frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|_2\|\mathbf{b}\|_2}$</td><td>Similitud coseno en $[-1, 1]$ (<code>F.cosine_similarity</code>).</td></tr>
+<tr><td><b>Cota de Welch / NTM</b> (<i>Neural Turing Machine</i>)</td><td>Piso de solapamiento $\ge \sqrt{\frac{N-d}{d(N-1)}}$ y lectura por contenido.</td></tr>
+<tr><td>$\frac{\mathbf{q}_i \cdot \mathbf{k}_j}{\sqrt{d}}$</td><td>Puntaje escalado para que la suma no crezca con $\sqrt{d}$.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/que-es-una-matriz" data-chapter-link="que-es-una-matriz">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="que-es-una-matriz">08</span> · ¿Qué es una matriz? →</a>
+<a class="btn ghost-dark" href="/c/vectores" data-chapter-link="vectores">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Red de conexiones luminosas representando atención entre palabras" class="anim-kenburns parallax" src="/img/part5-attn.jpg"/>
+</div>
+</div>
+</section>

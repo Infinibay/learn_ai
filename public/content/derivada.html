@@ -1,0 +1,352 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: la brújula en la niebla" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="derivada">02</span> · Parte 1 — Cálculo para aprender</div>
+<h1>La derivada: hacia dónde es cuesta abajo</h1>
+<p class="lead">En el capítulo anterior dejamos a la computadora en la niebla, dando pasos al azar. Hoy le damos una <b>brújula</b> para saber exactamente hacia dónde girar cada perilla.</p>
+<p style="color:var(--muted);font-size:15px">No vamos a memorizar tablas de cálculo de la facultad. Solo la intuición exacta que usa toda red neuronal.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="derivada">02</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Brújula de pendiente sobre una colina" class="anim-kenburns parallax" src="/img/ch02-hero.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: EL TRUCO DEL EMPUJONCITO (SENSIBILIDAD) 
+<section class="slide" data-title="El truco del empujoncito (sensibilidad)" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Antes de cualquier fórmula</div>
+<h2>Empujá un poquito y mirá qué pasa</h2>
+<p>Volvamos a nuestra curva de error $L(\cw)$ del Uber (con <span class="c-b">b = 2.5</span> fija). Estás parado en un valor de <span class="c-w">w</span>, sin ver el gráfico entero.</p>
+<p>¿Cómo sabés si mover <span class="c-w">w</span> a la derecha mejora o empeora el error? <b>La empujás un poquito</b> (<code>+0.01</code>) y mirás cuánto se movió <code>L</code>:</p>
+<div class="btn-row">
+<button class="btn primary" id="c2-s2-nudge">👉 Empujar w (+0.01)</button>
+</div>
+<div class="step-collapse aha-pill" data-step="1">
+<div class="tag">💡 ¡Ah, claro!</div>
+<b>La derivada es la sensibilidad:</b> cuánto cambia la salida por cada unidad que empujás la entrada. Si empujás <code>w</code> un <code>+0.01</code> y el error baja <code>−0.30</code>, la sensibilidad es <code>−0.30 / 0.01 = −30</code>.
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="c2-s2-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<svg class="dial-svg" viewbox="0 0 48 48">
+<circle cx="24" cy="24" fill="#fffbeb" r="21" stroke="#d97706" stroke-width="2.5"></circle>
+<g class="dial-needle" id="c2-s2-dial"><line stroke="#d97706" stroke-linecap="round" stroke-width="3.5" x1="24" x2="24" y1="24" y2="7"></line><circle cx="24" cy="24" fill="#d97706" r="4"></circle></g>
+</svg>
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Posición actual de w</span><output id="c2-s2-w-out">0.50</output></div>
+<input class="r-w" id="c2-s2-w" max="2.3" min="0.1" step="0.02" type="range" value="0.5"/>
+</div>
+</div>
+</div>
+<div class="stat-row" id="c2-s2-out"></div>
+</div>
+</div>
+</section>
+ SLIDE 3: ZOOM INFINITO — TODA CURVA ES UNA RECTA DE CERCA 
+<section class="slide" data-title="Zoom infinito: toda curva se endereza" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · La intuición geométrica</div>
+<h2>Si hacés suficiente zoom, toda curva es una recta</h2>
+<p>Pensá en la Tierra: es redonda, pero cuando mirás el piso bajo tus pies <b>se ve plano</b>.</p>
+<p>Con una función curva pasa exactamente lo mismo. Arrastrá el control de <b>Zoom</b> en el gráfico y mirá qué le pasa a nuestra parábola azul en el punto <span class="c-w">w = 0.60</span>:</p>
+<div class="art-frame" style="margin-top:14px;border-radius:16px">
+<img alt="Lupa sobre una curva mostrando una línea recta" class="anim-kenburns" src="/img/ch02-zoom.jpg" style="max-height:175px"/>
+</div>
+<div class="step-collapse aha-pill" data-step="1">
+<div class="tag">💡 ¡Ah, claro!</div>
+          Una recta tiene una sola pendiente. Una curva tiene una pendiente distinta en cada punto — y esa pendiente es la recta en la que se convierte cuando hacés zoom infinito. <b>Esa pendiente es la derivada.</b>
+</div>
+</div>
+<div class="studio-card">
+<canvas id="c2-s3-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">🔍 Nivel de Zoom</span><output id="c2-s3-z-out">1.0×</output></div>
+<input id="c2-s3-zoom" max="2.3" min="0" step="0.02" type="range" value="0"/>
+</div>
+</div>
+</div>
+<div id="c2-s3-info" style="font-size:13.5px;color:var(--muted);margin-top:10px"></div>
+</div>
+</div>
+</section>
+ SLIDE 4: DE SECANTE A TANGENTE (ACHICAR h -> 0) 
+<section class="slide" data-title="Achicar el paso h hasta tocar la curva" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Cómo se calcula</div>
+<h2>De dos puntos a uno solo</h2>
+<p>Para medir la pendiente de una recta necesitás dos puntos: donde estás ($\cw$) y un paso más allá ($\cw + h$).</p>
+<p>La pendiente entre esos dos puntos es "cuánto subió" dividido "cuánto avanzó":</p>
+<div class="formula-stage" style="padding:12px;margin:12px 0">
+          $$\frac{L(\cw + h) - L(\cw)}{h}$$
+        </div>
+<p style="font-size:15px;color:var(--muted)">Mové el slider de <span class="c-x"><b>h</b></span> hacia la izquierda (hacia cero) y mirá cómo la recta naranja se pega a la <b>tangente</b> punteada:</p>
+<div class="step-collapse aha-pill" data-step="1">
+<div class="tag">💡 ¿Por qué no ponemos h = 0 directo?</div>
+          Porque dividirías <code>0 / 0</code> (explota!). Por eso en matemática se hace <b>h cada vez más chico</b> sin llegar a tocar cero: $0.1 \to 0.01 \to 0.00001$.
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="c2-s4-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Tamaño del paso h (achicalo → 0)</span><output id="c2-s4-h-out">1.00</output></div>
+<input id="c2-s4-h" max="1.2" min="0.01" step="0.01" type="range" value="1.0"/>
+</div>
+</div>
+</div>
+<div class="stat-row" id="c2-s4-out"></div>
+</div>
+</div>
+</section>
+ SLIDE 5: LA FÓRMULA OFICIAL + CÓMO SE LEE EN PAPERS 
+<section class="slide" data-title="Leer derivadas en papers y en Python" id="slide-5">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">04 · Notación de libros y papers</div>
+<h2>La fórmula famosa, en 2 líneas de Python</h2>
+<div class="formula-stage" style="margin:12px 0">
+          $$f'(\cx) = \lim_{h \to 0}\frac{f(\cx + h) - f(\cx)}{h}$$
+        </div>
+<pre><code class="py"><span class="code-line" id="c2-l1">def derivada(f, x, h=1e-5):       # lim h -&gt; 0</span><span class="code-line" id="c2-l2">    cambio_y = f(x + h) - f(x)    # cuánto cambió la salida</span><span class="code-line" id="c2-l3">    return cambio_y / h           # dividido el empujoncito</span></code></pre>
+<div class="sym-grid">
+<div class="sym-card" data-lines="c2-l1"><div class="sym">$\lim_{h \to 0}$</div><div class="desc">Hacer <code>h</code> diminuto (ej. <code>1e-5</code>)</div></div>
+<div class="sym-card" data-lines="c2-l2"><div class="sym">$f(x+h)-f(x)$</div><div class="desc">Cuánto se movió la salida</div></div>
+<div class="sym-card" data-lines="c2-l3"><div class="sym">$\div\, h$</div><div class="desc">Por unidad de cambio en <code>x</code></div></div>
+</div>
+</div>
+<div>
+<div class="card">
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 Las formas de escribir lo mismo en un paper</div>
+<table class="neat" style="font-size:13.5px">
+<tr>
+<td style="width:92px;text-align:center">$f'(\cx)$</td>
+<td><b>Lagrange ("f prima de x"):</b> corta y cómoda cuando hay una sola variable.</td>
+</tr>
+<tr>
+<td style="text-align:center">$\dfrac{df}{dx}$ / $\dfrac{dL}{d\cw}$</td>
+<td><b>Leibniz (favorita en IA):</b> <i>"cambio diminuto en $L$ dividido cambio diminuto en $\cw$"</i>.</td>
+</tr>
+<tr>
+<td style="text-align:center">$\left.\dfrac{df}{dx}\right|_{x=3}$</td>
+<td><b>Barra de evaluación:</b> la derivada calculada justo en el punto $x = 3$.</td>
+</tr>
+<tr>
+<td style="text-align:center">$\dot{x}$</td>
+<td><b>Punto de Newton:</b> en física o dinámica, derivada respecto al tiempo $t$.</td>
+</tr>
+</table>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:12px">
+<div class="tag">💡 Tip clave para leer papers</div>
+          La <b>d</b> en $\frac{dL}{dw}$ viene de <b>$\Delta$ ("delta" = cambio)</b>, solo que diminuto. ¡Ojo! No es multiplicación: <b>nunca "canceles" las letras $d$</b> como si fuera $(d\cdot L)/(d\cdot w)$ — el símbolo $\frac{d}{dw}$ es un bloque entero. En el próximo slide vemos cómo se usa el número que da.
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 6: QUÉ SIGNIFICA QUE dL/dw = -30 
+<section class="slide" data-title="¿Qué significa que dL/dw = −30?" id="slide-6">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">05 · Sensibilidad, con números reales</div>
+<h2>¿Qué significa que $\dfrac{dL}{dw} = -30$?</h2>
+<p>Una confusión súper común es pensar: <i>"¿entonces $L$ se multiplica por $-30$?"</i> <b>¡No!</b></p>
+<p>La derivada <b>NO</b> multiplica al valor actual de $L$. Multiplica al <b>pasito</b> ($\Delta w$) que diste en la perilla:</p>
+<div class="formula-stage" style="padding:14px;margin:14px 0">
+          $$\Delta L \;\approx\; -30 \times \Delta w$$
+        </div>
+<div class="card" data-step="1" style="margin-top:14px">
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--c-x);margin-bottom:6px">🚗 Analogía del velocímetro</div>
+<p style="font-size:14.5px;margin:0">Si tu auto marca <b>60 km/h</b> ($\frac{d\,\text{km}}{d\,\text{hora}} = 60$), en <code>0.1</code> horas avanzás <b><code>60 × 0.1 = 6 km</code></b>. La velocidad no multiplica cuántos kilómetros tenía tu odómetro: multiplica el <b>tiempo que pasó</b>.</p>
+</div>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Probá dar distintos pasitos cuando L = 25.00 y dL/dw = −30</div>
+<div class="knob-rack" style="margin-top:0">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Tamaño del pasito $\Delta w$</span><output id="c2-s5b-dw-out">+0.01</output></div>
+<input class="r-w" id="c2-s5b-dw" max="0.05" min="-0.05" step="0.005" type="range" value="0.01"/>
+</div>
+</div>
+</div>
+<pre style="margin-top:14px;font-size:13.5px"><code class="py" id="c2-s5b-code"></code></pre>
+<div class="stat-row" id="c2-s5b-out" style="margin-top:14px"></div>
+<p style="font-size:13px;color:var(--muted);margin-top:10px"><b>¿Por qué dice $\approx$ ("aproximado")?</b> Porque esto supone que el piso es recto; en una curva, solo es exacto para pasitos chiquitos.</p>
+</div>
+</div>
+</section>
+ SLIDE 7: EL SIGNO ES TU BRÚJULA 
+<section class="slide" data-title="El signo de la derivada es tu brújula" id="slide-7">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">06 · Volvemos a la montaña en la niebla</div>
+<h2>Sentir la inclinación del piso bajo tus pies</h2>
+<p>Imaginá que estás parado sobre esta curva, con niebla. No ves el valle, pero <b>sentís con tus botas para qué lado cae el piso</b>:</p>
+<div class="card" style="margin-top:12px;font-size:14.5px">
+<ul style="margin:0;padding-left:18px">
+<li style="margin-bottom:6px"><b>Piso cae hacia la derecha</b> ($\frac{dL}{dw} &lt; 0$) → bajada a la derecha → <b>sumale</b> a $\cw$.</li>
+<li style="margin-bottom:6px"><b>Piso sube hacia la derecha</b> ($\frac{dL}{dw} &gt; 0$) → la bajada está atrás → <b>restale</b> a $\cw$.</li>
+<li><b>Piso completamente plano</b> ($\frac{dL}{dw} = 0$) → ¡tocaste el fondo del valle!</li>
+</ul>
+</div>
+<div class="step-collapse aha-pill" data-step="1">
+<div class="tag">💡 ¡Ah, claro! El famoso signo MENOS</div>
+          Siempre caminás <b>en sentido contrario a la pendiente</b> (si sube a la derecha, vas a la izquierda). Por eso en todo código de IA vas a ver un signo menos:
+          <pre style="margin-top:8px;font-size:13px"><code class="py">w = w - 0.01 * pendiente   # restar la derivada = caminar cuesta abajo</code></pre>
+</div>
+</div>
+<div class="studio-card">
+<canvas id="c2-s6-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<svg class="dial-svg" viewbox="0 0 48 48">
+<circle cx="24" cy="24" fill="#fffbeb" r="21" stroke="#d97706" stroke-width="2.5"></circle>
+<g class="dial-needle" id="c2-s6-dial"><line stroke="#d97706" stroke-linecap="round" stroke-width="3.5" x1="24" x2="24" y1="24" y2="7"></line><circle cx="24" cy="24" fill="#d97706" r="4"></circle></g>
+</svg>
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Mové w por el valle</span><output id="c2-s6-w-out">0.40</output></div>
+<input class="r-w" id="c2-s6-w" max="2.35" min="0.1" step="0.01" type="range" value="0.4"/>
+</div>
+</div>
+</div>
+<div class="stat-row"><span class="stat-chip" id="c2-s6-badge"></span></div>
+</div>
+</div>
+</section>
+ SLIDE 8: LA DERIVADA ES UNA FUNCIÓN + LAS 3 REGLAS 
+<section class="slide" data-title="Las 3 reglas que de verdad vas a usar" id="slide-8">
+<div class="slide-inner split wide-left">
+<div class="studio-card" style="padding:12px 15px">
+<div class="btn-row" style="margin-top:0;margin-bottom:6px">
+<button class="btn primary" data-fn="sq">$x^2$</button>
+<button class="btn" data-fn="cube">$0.3x^3$</button>
+<button class="btn" data-fn="lin">$1.5x + 1$</button>
+<button class="btn" data-fn="ramp">max(0, x)</button>
+</div>
+<canvas id="c2-s7-f"></canvas>
+<canvas id="c2-s7-df" style="margin-top:6px"></canvas>
+<div class="knob-rack" style="margin-top:6px">
+<div class="knob-unit" style="padding:6px 10px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Recorré x</span><output id="c2-s7-x-out">1.00</output></div>
+<input class="r-w" id="c2-s7-x" max="2.6" min="-2.6" step="0.02" type="range" value="1.0"/>
+</div>
+</div>
+</div>
+<div id="c2-s7-lbl" style="font-size:13px;color:var(--muted);margin-top:5px;text-align:center"></div>
+</div>
+<div>
+<div class="eyebrow">07 · Atajos exactos</div>
+<h2>Las únicas 3 reglas que necesitás recordar</h2>
+<p style="font-size:15px">En vez de calcular el límite cada vez, para funciones simples ya sabemos el resultado de memoria:</p>
+<div class="card" style="padding:14px 16px">
+<table class="neat" style="font-size:14px">
+<tr><td><b>1. Constante</b></td><td>$(5)' = 0$</td><td style="color:var(--muted)">Un número fijo nunca cambia → pendiente 0.</td></tr>
+<tr><td><b>2. Potencia</b></td><td>$(x^n)' = n\,x^{n-1}$</td><td style="color:var(--muted)">Bajás el exponente multiplicando y le restás 1:<br/>$(x^2)' = 2x^{2-1} = \mathbf{2x}$<br/>$(x^3)' = 3x^{3-1} = \mathbf{3x^2}$</td></tr>
+<tr><td><b>3. Suma / escala</b></td><td>$(a f + b g)' = a f' + b g'$</td><td style="color:var(--muted)">Derivás cada término aparte y conservás el número que multiplica.</td></tr>
+</table>
+</div>
+<p style="font-size:13.5px;color:var(--muted);margin-top:10px"><b>Comprobación rápida:</b> para $x^2$ en $x = 3$, da $2 \cdot 3 = \mathbf{6}$, igual que $(3.001^2 - 3^2) / 0.001 = 6.001$. Y probá el botón <code>max(0, x)</code> (bisagra / rampa): en el Cap. <span class="auto-cap-num" data-cap-slug="neurona">22</span> la vas a ver como pieza central de las redes neuronales.</p>
+</div>
+</div>
+</section>
+ SLIDE 9: CUÁNDO NO EXISTE LA DERIVADA Y TRUCO STE 
+<section class="slide" data-title="¿Por qué elegimos error² y no |error|?" id="slide-9">
+<div class="slide-inner">
+<div class="eyebrow">08 · Esquinas filosas y escalones</div>
+<h2 style="font-size:clamp(24px,2.8vw,35px);margin-bottom:6px">El secreto de las esquinas filosas (y cómo entrenar escalones)</h2>
+<p style="font-size:14.2px;margin-bottom:8px">Hacé zoom en <code>x = 0</code> y compará valor absoluto $|x|$ (punta en V) contra $x^2$ (suave en U):</p>
+<div class="studio-card" style="padding:10px 14px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<canvas id="c2-s8-abs"></canvas>
+<canvas id="c2-s8-sq"></canvas>
+</div>
+<div class="knob-rack" style="max-width:440px;margin:6px auto 0">
+<div class="knob-unit" style="padding:5px 10px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">🔍 Zoom en x = 0</span><output id="c2-s8-z-out">1.0×</output></div>
+<input id="c2-s8-zoom" max="2" min="0" step="0.02" type="range" value="0"/>
+</div>
+</div>
+</div>
+</div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:7px !important;padding:9px 14px !important;font-size:13px;line-height:1.4">
+<div class="tag">💡 Esquinas (|x| y max(0, x)) y zonas planas</div>
+        En <code>x = 0</code> las pendientes izquierda y derecha chocan (<code>−1</code> vs <code>+1</code> en $|x|$; <code>0</code> vs <code>1</code> en <code>max(0, x)</code>). Por eso en el Cap. <span class="auto-cap-num" data-cap-slug="aprender">01</span> elegimos $(\cyh_i - \cy_i)^2$ (suave). En <code>max(0, x)</code> se elige una convención en $0$ — aunque para $x &lt; 0$ la pendiente es <code>0</code> y la señal muere.
+      </div>
+<div class="step-collapse llm-pill" data-step="2" style="margin-top:7px !important;padding:9px 14px !important;font-size:13px;line-height:1.4">
+<div class="tag">🧠 ¿Y si necesitás redondear? Truco STE (Straight-Through Estimator)</div>
+<code>q = round(x)</code> es puro escalón (derivada <code>0</code> casi siempre). El truco <b>STE</b> escribe <code>y = x + (q - x).detach()</code>: hacia adelante vale <code>q</code>, pero hacia atrás ignora <code>(q - x)</code> y deja pasar pendiente <code>1</code>. Así <code>red/</code> (Cap. <span class="auto-cap-num" data-cap-slug="nuestra-red">39</span>) comprime memoria a <code>int8</code> sin trabarse.
+      </div>
+</div>
+</section>
+ SLIDE 10: EMPUJONCITO VS REGLAS EXACTAS 
+<section class="slide" data-title="Dos formas de calcular la derivada" id="slide-10">
+<div class="slide-inner">
+<div class="eyebrow">09 · Conectando con código real</div>
+<h2>Acabás de aprender dos formas de medir la pendiente</h2>
+<p class="lead">Comparemos los dos caminos que vimos en este capítulo (Diapositiva 5 vs. Diapositiva 8):</p>
+<div class="split even" style="gap:20px;margin-top:16px">
+<div class="card">
+<h3 style="color:var(--c-w)">1. Con empujoncito (Diapositiva 5)</h3>
+<pre style="margin:10px 0"><code class="py">(L(w + 0.00001) - L(w)) / 0.00001</code></pre>
+<p style="font-size:14.5px;color:var(--muted)">Probás mover <b>una</b> perilla y volvés a calcular el error. Con 2 perillas es rapidísimo.</p>
+<p style="font-size:14.5px"><b>El problema:</b> si tu red tiene 1 millón de perillas, tendrías que probar empujarlas <i>de a una</i>: 1 millón de pasadas solo para dar <b>un</b> paso.</p>
+</div>
+<div class="card" style="border-color:rgba(5,150,105,0.35)">
+<h3 style="color:var(--c-y)">2. Con las reglas exactas en PyTorch</h3>
+<pre style="margin:10px 0;font-size:13px"><code class="py">import torch
+w = torch.tensor(0.4, requires_grad=True)  # número rastreado
+loss = (w * 5.0 + 2.5 - 9.3) ** 2          # un viaje (5 km, 9.3 USD)
+loss.backward()                            # aplica las reglas solo
+print(w.grad)                              # acá guarda dL/dw</code></pre>
+<p style="font-size:14px;color:var(--muted)"><code>torch.tensor(...)</code> es un número común envuelto para que PyTorch rastree su derivada (recién en el Cap. <span class="auto-cap-num" data-cap-slug="tensores">15</span> vemos por qué se llama <i>tensor</i>). Así saca <b>todas las pendientes juntas de una vez</b>.</p>
+</div>
+</div>
+<div class="llm-pill" data-step="1" style="margin-top:16px">
+<div class="tag">🧠 Qué te llevás hoy (sin apuro)</div>
+        En el Capítulo <span class="auto-cap-num" data-cap-slug="cadena-autograd">05</span> vamos a construir nuestro propio mini-PyTorch para ver <i>cómo</i> saca todas las pendientes juntas. Por ahora solo quedate con esto: cuando en código veas <code>w.grad</code>, ese número es literalmente la inclinación del piso ($\frac{dL}{dw}$) para esa perilla.
+      </div>
+</div>
+</section>
+ SLIDE 11: CIERRE CINEMÁTICO 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 3" id="slide-11">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">10 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="derivada">02</span></div>
+<h2>Ahora tenemos brújula</h2>
+<p style="color:#cbd5e1;font-size:15.5px">Ya no caminamos a ciegas por la montaña. En cualquier punto podemos medir la pendiente y saber hacia dónde bajar:</p>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.5px">
+<tr><th>Símbolo</th><th>Cómo leerlo en un paper</th></tr>
+<tr><td>$f'(x)$ o $\frac{df}{dx}$</td><td>La pendiente (sensibilidad) de $f$ al mover $x$.</td></tr>
+<tr><td>$\frac{dL}{dw}$</td><td>Cuánto sube o baja la loss si empujo la perilla $w$.</td></tr>
+<tr><td><code>w.grad</code></td><td>El valor numérico de $\frac{dL}{dw}$ dentro de PyTorch.</td></tr>
+<tr><td>$\frac{dL}{dw} = 0$</td><td>Piso plano: posible mínimo (fondo del valle).</td></tr>
+</table>
+</div>
+<p style="color:#94a3b8;font-size:14.5px;margin-top:14px"><b>Próximo paso (Cap. <span class="auto-cap-num" data-cap-slug="gradiente-1d">03</span>):</b> usar esta brújula en un loop para bajar la montaña automáticamente — <i>Descenso de gradiente</i>.</p>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/gradiente-1d" data-chapter-link="gradiente-1d">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="gradiente-1d">03</span> — Descenso de gradiente →</a>
+<a class="btn ghost-dark" href="/">Mapa del Curso</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Explorador bajando la montaña por un sendero iluminado" class="anim-kenburns parallax" src="/img/ch02-descent.jpg"/>
+</div>
+</div>
+</section>

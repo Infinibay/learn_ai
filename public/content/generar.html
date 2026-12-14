@@ -1,0 +1,501 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: de probabilidades a palabras" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="generar">36</span> · Parte 5 — Modelos de lenguaje</div>
+<h1>Generar texto y sus límites</h1>
+<p class="lead">Al final del Transformer no sale una palabra: sale una distribución de <b>probabilidades sobre todo el vocabulario</b>. ¿Cómo elegimos el próximo token, cómo aceleramos la generación y hasta dónde podemos confiar en la respuesta?</p>
+<p style="color:var(--muted);font-size:15px">Cerramos la Parte 5 con <b>Beam Search</b>, <b>Temperatura</b>, <b>Top-$k$ / Top-$p$ / <code>Min-P</code></b>, <b>Speculative Decoding</b>, <b>Test-Time Compute</b>, <b>In-Context Learning</b>, <b>Monofacts</b>, <b>Conformal Prediction</b> y <b>Sparse Autoencoders (<code>SAEs</code>)</b>.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="generar">36</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Distribución de probabilidad y muestreo de palabras" class="anim-kenburns parallax" src="/img/ch25-generar.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: GREEDY, BEAM SEARCH Y TEMPERATURA 
+<section class="slide" data-title="¿Elegir siempre la palabra #1 o sortear al azar?" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · De logits a palabras elegidas</div>
+<h2>¿Cómo elegir la próxima palabra sin trabarse en bucles ni decir disparates?</h2>
+<p style="font-size:13.2px">Si elegís siempre la palabra #1 (<code>argmax</code>, llamado <b>Greedy</b>), el modelo se traba en bucles (<i>"y el gato y el gato..."</i>). Si sorteás crudo, a veces suelta disparates. <b>😱 ¡Oh no!</b> Necesitamos controlar el balance entre coherencia y variedad.</p>
+<div class="step-collapse" data-step="1" style="margin-top:6px">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:5px"><b>💡 Existen dos salidas:</b> <b>Beam Search</b> (guarda las $B$ mejores secuencias en tareas cerradas como código/traducción) y <b>Temperatura $\tau$</b> (escala los logits antes de sortear en chat):</div>
+<div class="formula-stage" style="margin:6px 0;font-size:14px;padding:9px 12px">
+            $$\text{Score}_{\text{Beam}} = \frac{1}{T^\gamma}\sum_{t=1}^T \ln p(y_t \mid y_{&lt;t}, x), \qquad p_i = \frac{e^{z_i / \tau}}{\sum_{j=1}^{|V|} e^{z_j / \tau}}$$
+          </div>
+<pre style="font-size:12px"><code class="py"><span class="code-line" id="c25-l0">score_beam = logp.sum() / (T ** gamma)  # B mejores haces</span><span class="code-line" id="c25-l1">probs = F.softmax(logits / temp, dim=-1)</span><span class="code-line" id="c25-l2">next_id = torch.multinomial(probs, num_samples=1)</span></code></pre>
+</div>
+</div>
+<div>
+<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:6px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr">
+<div class="sym-card" data-lines="c25-l1"><div class="sym">$z_i$</div><div class="desc">Logit crudo (puntaje antes de <code>softmax</code>) del token $i$.</div></div>
+<div class="sym-card" data-lines="c25-l1"><div class="sym">$\tau$</div><div class="desc"><b>Temperatura</b>: $\tau \to 0$ afila hacia Greedy; $\tau &gt; 1$ aplana picos.</div></div>
+<div class="sym-card" data-lines="c25-l0"><div class="sym">$B, T^\gamma$</div><div class="desc">Ancho de búsqueda (<i>beam width</i>) y penalización de largo ($\gamma \approx 0.6$).</div></div>
+<div class="sym-card" data-lines="c25-l2"><div class="sym">$p_i$</div><div class="desc">Probabilidad final con la que sorteamos (<code>multinomial</code>).</div></div>
+</div>
+<div class="aha-pill" data-step="2" style="margin-top:8px;padding:9px 13px;font-size:12.8px">
+<div class="tag">🔢 Ejemplo chiquito: logits <code>[4.0, 2.0]</code></div>
+          • Con $\tau=0.5$: $z/\tau = [8, 4] \implies \mathbf{98.2\%}$ vs. $1.8\%$ (casi Greedy).<br/>
+          • Con $\tau=2.0$: $z/\tau = [2, 1] \implies \mathbf{73.1\%}$ vs. $26.9\%$ (más creativo!).
+        </div>
+<div class="llm-pill" data-step="2" style="margin-top:7px;padding:8px 12px;font-size:12.3px">
+<div class="tag">⚠️ Símbolos sobrecargados ($\tau, B, \gamma$)</div>
+          Acá $\tau$ es temperatura (luego umbral de abstención), $B$ es ancho de Beam (no batch) y $\gamma$ exponente de largo (no escala de RMSNorm).
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 3: TOP-K, TOP-P Y MIN-P 
+<section class="slide" data-title="¿Cómo evitar que 99.900 palabras absurdas arruinen el sorteo?" id="slide-3">
+<div class="slide-inner">
+<div class="eyebrow">02 · El problema de la cola larga</div>
+<h2>¿Cómo podar la cola de palabras absurdas antes de sortear?</h2>
+<p class="lead" style="font-size:15px">Con temperatura $\tau &gt; 0$, <b>99.900 palabras absurdas</b> tienen $0.0001\%$ cada una: ¡juntas suman <b>10% de chance de escupir ruido</b>! <b>😱 ¡Oh no!</b> Necesitamos cortar esa cola larga — y así evolucionaron 3 filtros:</p>
+<div class="pill-grid" style="margin:12px 0">
+<div class="pill-card">
+<div class="ico">✂️</div>
+<h4>1. Top-$k$ (cupo fijo)</h4>
+<p>Ordenás y dejás <b>exactamente $k$ tokens</b> (ej. $k=40$). <b>Falla:</b> si hay 1 sola respuesta obvia (<i>"2+2=4"</i>), deja entrar 39 basuras; si hay 80 buenas, corta de más.</p>
+</div>
+<div class="pill-card" data-step="1">
+<div class="ico">🎯</div>
+<h4>2. Top-$p$ / Nucleus (masa)</h4>
+<p>Sumás desde el #1 hasta juntar masa $\sum_{i \in S_p} p_i \ge p$ (ej. $0.90$). <b>Falla:</b> con $\tau$ alta, la distribución se aplana y al final de la suma igual se cuela basura.</p>
+</div>
+<div class="pill-card" data-step="2">
+<div class="ico">⚖️</div>
+<h4>3. <code>Min-P</code> (umbral relativo)</h4>
+<p>Deja todo token con <b>$p_i \ge p_{\min} \cdot \max_j p_j$</b> (ej. $p_{\min}=0.05$). Si el #1 tiene <b>80%</b>, corta debajo de <b>4%</b>; si el #1 tiene <b>15%</b>, baja la vara a <b>0.75%</b>!</p>
+</div>
+</div>
+<div class="aha-pill" data-step="2" style="margin-top:8px">
+<div class="tag">💡 ¡Ah, claro! Por qué <code>Min-P</code> brilla con temperatura alta</div>
+<code>Min-P</code> escala la vara respecto al ganador $\max_j p_j$. Nunca borra al #1, mantiene alternativas creativas cuando el modelo duda, y poda al instante el ruido cuando está seguro!
+      </div>
+</div>
+</section>
+ SLIDE 4: INTERACTIVE DECODING PLAYGROUND (4 SLIDERS INCL. MIN-P) 
+<section class="slide" data-title="Laboratorio: Decoding Playground (Temperatura, Top-k, Top-p, Min-P)" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Laboratorio interactivo</div>
+<h2>Probá decodificar el próximo token</h2>
+<p style="font-size:13.5px">Prompt: <i>"Ayer fui a la panadería y compré <b>___</b>"</i>. Ajustá los 4 controles (probá subir $\tau=1.8$ y mover <code>Min-P</code>!) y apretá <b>🎲 Samplear</b>:</p>
+<div class="knob-rack" style="margin-top:8px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Temperatura $\tau$</span><output id="c25-s4-t-out">0.80</output></div>
+<input class="r-w" id="c25-s4-t" max="2.5" min="0.1" step="0.05" type="range" value="0.8"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Top-$k$ (máx. palabras)</span><output id="c25-s4-k-out">8</output></div>
+<input class="r-x" id="c25-s4-k" max="8" min="1" step="1" type="range" value="8"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-y">Top-$p$ (masa acumulada)</span><output id="c25-s4-p-out">0.95</output></div>
+<input class="r-y" id="c25-s4-p" max="1.0" min="0.2" step="0.05" type="range" value="0.95"/>
+</div>
+</div>
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-b"><code>Min-P</code> ($p_{\min}\cdot p_{\max}$)</span><output id="c25-s4-minp-out">0.06</output></div>
+<input class="r-b" id="c25-s4-minp" max="0.40" min="0.00" step="0.02" type="range" value="0.06"/>
+</div>
+</div>
+</div>
+<div class="btn-row" style="margin-top:8px">
+<button class="btn primary" id="c25-s4-roll">🎲 Samplear</button>
+<button class="btn" id="c25-s4-greedy">🤖 Greedy (τ=0.1)</button>
+<button class="btn" id="c25-s4-wild">🔥 Loco (τ=2.2)</button>
+</div>
+<div class="stat-row" id="c25-s4-picked" style="margin-top:6px"></div>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Probabilidades renormalizadas · gris = descartada por filtros</div>
+<canvas id="c25-s4-canvas"></canvas>
+<div class="stat-row"><span class="stat-chip" id="c25-s4-info"></span></div>
+</div>
+</div>
+</section>
+ SLIDE 5: SPECULATIVE DECODING 
+<section class="slide" data-title="¿Cómo generar 3 veces más rápido usando un borrador?" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Acelerar la generación sin perder calidad</div>
+<h2>¿Cómo acelerar la generación 2–3× sin cambiar ni una probabilidad?</h2>
+<p style="font-size:13.2px">En decode (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span>), generar 1 token tarda 20 ms porque la GPU se aburre leyendo pesos de VRAM — pero evaluar <b>5 tokens juntos</b> tarda los mismos 20 ms. <b>😱 ¡Oh no!</b> ¿Cómo verificamos 5 tokens a la vez si todavía no los generamos?</p>
+<div class="step-collapse" data-step="1" style="margin-top:5px">
+<div style="font-size:12.8px;margin-bottom:4px"><b>💡 La idea:</b> un modelo chico <b>Draft $q$</b> escribe un borrador de $\gamma$ tokens rápidos y el grande <b>Target $p$</b> los verifica todos en <b>1 solo forward paralelo</b> (en los papers: <b><code>Speculative Decoding</code></b>):</div>
+<div class="formula-stage" style="margin:6px 0;font-size:13.5px;padding:8px 10px">
+            $$P_{\text{aceptar}}(x) = \min\!\left(1,\, \frac{p(x)}{q(x)}\right), \qquad p_{\text{reemplazo}}(x) = \operatorname{norm}\!\big(\max(0,\, p(x) - q(x))\big)$$
+          </div>
+<div class="card" style="padding:7px 11px;font-size:12.5px;margin-bottom:6px;background:var(--surface-tint)">
+<b>🔢 Ejemplo chiquito:</b> Draft propone <code>"costo"</code> con $q=0.58$, Target le da $p=0.34 \implies$ lo aceptamos con chance $0.34/0.58 = \mathbf{59\%}$; si falla, sorteamos de $\max(0, p-q)$.
+          </div>
+</div>
+<div class="knob-rack" style="margin-top:6px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Largo del borrador $\gamma$</span><output id="c25-s5-gamma-out">4</output></div>
+<input class="r-x" id="c25-s5-gamma" max="6" min="1" step="1" type="range" value="4"/>
+</div>
+</div>
+</div>
+<div class="btn-row" style="margin-top:6px">
+<button class="btn primary" id="c25-s5-step">⚡ Simular ronda especulativa</button>
+</div>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Draft q(x) vs Target p(x) en una ronda paralela</div>
+<canvas id="c25-s5-canvas"></canvas>
+<div class="stat-row" id="c25-s5-out"></div>
+<div class="step-collapse aha-pill" data-step="2" style="margin-top:8px;padding:9px 12px;font-size:12.6px">
+<div class="tag">💡 ¡Ah, claro! 2–3× más rápido y cero sesgo</div>
+          Con tasa de aceptación $\alpha = 1 - \text{TV}(p,q)$ ($\text{TV}=\frac{1}{2}\sum|p-q|$), rendís $\mathbb{E}[\text{tok}] = \frac{1-\alpha^{\gamma+1}}{1-\alpha}$ por pase y la distribución final es <b>matemáticamente idéntica</b> a samplear directo de $p$!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 6: TEST-TIME COMPUTE & VERIFIER SEARCH 
+<section class="slide" data-title="¿Y si el modelo piensa varios intentos antes de responder?" id="slide-6">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">05 · Cambiar cómputo al responder por inteligencia</div>
+<h2>¿Cómo cambiar cómputo al responder por mucha más precisión?</h2>
+<p style="font-size:13.2px">En un problema duro de matemática, un LLM tiene 1 solo <i>forward</i> y acierta apenas el <b>34%</b> (<code>Pass@1</code>): 2 de cada 3 veces falla. <b>😱 ¡Oh no!</b> En vez de entrenar un modelo 10× más caro, ¿podemos dejarlo <b>pensar varios intentos</b> al responder?</p>
+<div class="step-collapse" data-step="1" style="margin-top:4px">
+<div style="font-size:12.6px;margin-bottom:4px"><b>💡 La idea (en los papers: <code>Test-Time Compute</code>):</b> gastás presupuesto $N$ en inferencia (con $N=16$ intentos subís de <b>34% → 77%</b>!) eligiendo entre 3 estrategias:</div>
+<ul style="font-size:12.7px;color:var(--muted);line-height:1.42;padding-left:18px;margin:4px 0">
+<li><b>Majority Vote:</b> sampleás $N$ cadenas y elegís la respuesta más repetida.</li>
+<li><b>ORM (Outcome Reward Model):</b> un juez puntúa la respuesta final (<i>Best-of-N</i>).</li>
+<li><b>PRM (Process Reward Model):</b> puntúa <b>cada paso</b> $v_{\text{PRM}}(x, y_{1:t})$ para podar ramas malas a tiempo.</li>
+</ul>
+</div>
+<div class="knob-rack" style="margin-top:6px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-y">Presupuesto $N$ (muestras en inferencia)</span><output id="c25-s6-n-out">16</output></div>
+<input class="r-y" id="c25-s6-n" max="64" min="1" step="1" type="range" value="16"/>
+</div>
+</div>
+</div>
+<div class="step-collapse aha-pill" data-step="2" style="margin-top:7px;padding:9px 12px;font-size:12.6px">
+<div class="tag">💡 Rendimientos decrecientes y Overthinking</div>
+          Frenás cuando la ganancia marginal iguala el costo ($\frac{\partial A}{\partial b} = \lambda$). Y ojo: si cada paso falla con chance $\epsilon$, la supervivencia de $k$ pasos cae como $(1-\epsilon)^k$ — pensar de más en preguntas simples empeora!
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Precisión al escalar el presupuesto N en test-time</div>
+<canvas id="c25-s6-canvas"></canvas>
+<div class="stat-row" id="c25-s6-out"></div>
+</div>
+</div>
+</section>
+ SLIDE 7: IN-CONTEXT LEARNING COMO GD IMPLÍCITO 
+<section class="slide" data-title="¿Cómo aprende un LLM de 3 ejemplos sin cambiar sus pesos?" id="slide-7">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">06 · El misterio de los pesos congelados</div>
+<h2>¿Cómo aprende una regla nueva en el prompt con los pesos congelados?</h2>
+<p style="font-size:13.2px">Le escribís 3 ejemplos nuevos en el prompt (<code>"2 → 6"</code>, <code>"4 → 12"</code>) y el LLM aprende la regla <b>sin tocar ni un solo peso</b> ($\theta$ congelado!). En los papers a esto se lo llama <b>In-Context Learning (<code>ICL</code>)</b>. <b>😱 ¡Qué misterio!</b> ¿Cómo aprende sin correr <code>backward()</code>?</p>
+<div class="step-collapse" data-step="1">
+<div style="font-size:12.6px;margin-bottom:4px"><b>💡 ¡Existe una equivalencia exacta!</b> Con $\mathbf{Q}=\mathbf{x}_\star$, $\mathbf{K}=[\mathbf{x}_i]^\top$, $\mathbf{V}=[y_i]^\top$, 1 capa de atención lineal calcula literalmente <b>1 paso de GD</b> desde $\mathbf{w}_0=\mathbf{0}$:</div>
+<div class="formula-stage" style="margin:6px 0;font-size:14px;padding:8px 10px">
+            $$\frac{\mathbf{Q}\mathbf{K}^\top\mathbf{V}}{K} \;=\; \frac{1}{K}\sum_{i=1}^K \big(\mathbf{x}_\star^\top\mathbf{x}_i\big)\, y_i \;=\; \mathbf{x}_\star^\top \underbrace{\left(\frac{1}{K}\sum_{i=1}^K y_i \mathbf{x}_i\right)}_{\hat{\mathbf{w}}_{\text{GD}}}$$
+          </div>
+<div class="card" style="padding:7px 10px;font-size:12.4px;margin-bottom:6px;background:var(--surface-tint)">
+<b>🔢 Chequeo 1D ($K=2$):</b> ejemplos $(1, 3)$ y $(2, 6)$ $\implies \hat{w}_{\text{GD}} = \frac{1\cdot 3 + 2\cdot 6}{2} = \mathbf{7.5}$, idéntico a la atención $\frac{x_\star(1\cdot 3 + 2\cdot 6)}{2}$!
+          </div>
+</div>
+<div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:5px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr">
+<div class="sym-card" data-lines="c25-icl1a,c25-icl1b"><div class="sym">$(\mathbf{x}_i, y_i)$</div><div class="desc">Ejemplos <i>few-shot</i> escritos en el prompt (pesos del LLM congelados).</div></div>
+<div class="sym-card" data-lines="c25-icl2a,c25-icl2b"><div class="sym">$\hat{\mathbf{w}}_{\text{GD}}$</div><div class="desc">Paso implícito de GD en activaciones: actualiza tu regla en el contexto.</div></div>
+</div>
+</div>
+<div>
+<pre style="font-size:12px"><code class="py"><span class="code-line" id="c25-icl1a">X = torch.randn(K, d); y = torch.randn(K, 1); x_star = torch.randn(1, d)</span>
+<span class="code-line" id="c25-icl1b">attn_out = (x_star @ X.T @ y) / K            # atención lineal sobre prompt</span>
+<span class="code-line" id="c25-icl2a">w_gd = (y * X).mean(dim=0, keepdim=True).T   # 1 paso GD desde w0=0!</span>
+<span class="code-line" id="c25-icl2b">assert torch.allclose(attn_out, x_star @ w_gd, atol=1e-6)</span></code></pre>
+<div class="llm-pill" style="margin-top:10px">
+<div class="tag">🧠 Induction Heads y límite de largo</div>
+          Mecánicamente, cabezas llamadas <b>Induction Heads</b> detectan patrones <code>[A][B] ... [A] -&gt; [B]</code>. Pero cuidado: el <code>ICL</code> falla al estirar el largo más allá de $L_{\text{train}}$ (<i>length generalization</i>) y es sensible al orden de los ejemplos!
+        </div>
+<div class="step-collapse aha-pill" data-step="2" style="margin-top:8px">
+<div class="tag">💡 ¡Ah, claro! Fine-tuning vs. ICL</div>
+<b>Fine-tuning</b> graba en los pesos $\theta$ (memoria permanente); <b>ICL</b> simula optimización en el <i>contexto</i> (memoria efímera que se borra al cerrar el chat).
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 8: ALUCINACIONES, UNSEEN SPECIES Y MONOFACTS 
+<section class="slide" data-title="¿Por qué un LLM inventa datos en vez de decir 'No sé'?" id="slide-8">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">07 · Por qué inventan datos con total seguridad</div>
+<h2>¿Por qué un LLM prefiere inventar un dato antes que decir "No sé"?</h2>
+<p style="font-size:13.2px">Le preguntás a un LLM por el cumpleaños de alguien poco famoso y <b>te inventa una fecha con total seguridad</b>. <b>😱 ¡Oh no!</b> ¿Por qué no dice simplemente <i>"No sé"</i>? Por dos trampas matemáticas:</p>
+<div class="step-collapse" data-step="1">
+<ul style="font-size:12.8px;color:var(--muted);line-height:1.45;padding-left:18px;margin:4px 0 6px">
+<li><b>1. Teoría del examen:</b> si el benchmark da $0$ por <i>"No sé"</i> y $+1$ por acertar, adivinar con 25% de chance da <b>$+0.25 &gt; 0$</b>!</li>
+<li><b>2. Hechos únicos — <code>Monofacts</code> (Good-Turing / <i>Unseen Species</i>):</b> si de $n=1000$ menciones en el corpus, $N_1=200$ hechos salieron <b>1 sola vez</b>, la fracción de hechos jamás vistos se estima como $\hat{M}_0 = 200/1000 = \mathbf{20\%}$.</li>
+</ul>
+<div class="formula-stage" style="margin:6px 0;font-size:14px;padding:8px 10px">
+            $$\hat{M}_0 \;=\; \frac{N_1}{n}, \qquad \text{Error mínimo al adivinar} \;\gtrsim\; M_0$$
+          </div>
+</div>
+<div class="btn-row" id="c25-s8-mode" style="margin-top:8px">
+<button class="btn primary" data-mode="std">📝 Examen estándar (0 por "No sé")</button>
+<button class="btn" data-mode="pen">⚖️ Penalidad por mentir (−2)</button>
+</div>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Puntaje esperado cuando el modelo solo tiene 25% de certeza</div>
+<canvas id="c25-s8-canvas"></canvas>
+<div class="stat-row"><span class="stat-chip" id="c25-s8-out"></span></div>
+<div class="step-collapse aha-pill" data-step="2" style="margin-top:8px">
+<div class="tag">💡 Por qué ningún modelo finito memoriza todos los monofacts</div>
+          Para hechos arbitrarios raros, un modelo obligado a contestar <b>debe</b> alucinar al menos con tasa ligada a $\hat{M}_0 = N_1/n$ — salvo que pueda abstenerse o consultar memoria externa!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 9: CALIBRACIÓN (ECE) Y ABSTENCIÓN SELECTIVA 
+<section class="slide" data-title="¿Cómo medir si la confianza del modelo es honesta?" id="slide-9">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">08 · Medir si el modelo sabe cuánto duda</div>
+<h2>¿Cómo saber si un modelo que dice "90% seguro" acierta el 90%?</h2>
+<p style="font-size:13.2px;margin-bottom:6px">Queremos que el modelo diga <i>"No sé"</i> cuando duda — pero <b>¿y si dice 90% seguro cuando solo acierta el 50%?</b> <b>😱 ¡Oh no!</b> Necesitamos medir si su confianza es honesta (su <b>calibración</b>). En los papers el error promedio se llama <b><code>ECE</code></b> (<i>Expected Calibration Error</i>):</p>
+<div class="card" style="padding:9px 13px;margin:6px 0;background:var(--surface-tint)">
+<div style="font-size:11.5px;font-weight:800;color:var(--c-x);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Paso a paso: 2 rangos (<i>bins</i>)</div>
+<p style="font-size:12.6px;margin:0">• <b>Bin 1 (100 preds):</b> dice <b>90%</b>, acierta <b>50%</b> $\implies |0.50 - 0.90| = \mathbf{0.40}$ de descalibración!<br/>
+          • <b>Bin 2 (100 preds):</b> dice <b>80%</b>, acierta <b>80%</b> $\implies |0.80 - 0.80| = \mathbf{0.00}$.<br/>
+          • Promedio ponderado: $\text{ECE} = \frac{100}{200}(0.40) + \frac{100}{200}(0.00) = \mathbf{0.20}$.</p>
+</div>
+<div class="formula-stage" style="margin:6px 0;font-size:13.8px;padding:9px 12px">
+          $$\text{ECE} = \sum_{b=1}^B \frac{|I_b|}{n}\,\big|\text{acc}(b)-\text{conf}(b)\big|$$
+        </div>
+<p style="font-size:12.2px;color:var(--muted)">Donde $B$ es la cantidad de <i>bins</i>, $|I_b|$ los ejemplos en el <i>bin</i> $b$ sobre $n$ totales, $\text{acc}(b)$ el acierto real y $\text{conf}(b)$ la confianza promedio.</p>
+</div>
+<div>
+<div class="card" data-step="1" style="padding:12px 16px">
+<h3 style="margin-bottom:6px;color:var(--c-y)">🛑 Abstención Selectiva: Cobertura $C(\tau)$ vs. Riesgo $R(\tau)$</h3>
+<p style="font-size:13.5px;margin-bottom:6px">El modelo solo responde si su confianza máxima $\max_y \hat{p}(y\mid x) \ge \tau$ (si no, dice <i>"No sé"</i>).</p>
+<p style="font-size:13px;color:var(--muted);margin:0">• Subir $\tau$ baja el <b>Riesgo $R(\tau)$</b> (menos errores en lo respondido), pero achica la <b>Cobertura $C(\tau)$</b> (contesta menos preguntas).</p>
+</div>
+<div class="llm-pill" data-step="2" style="margin-top:10px;padding:10px 14px;font-size:13px">
+<div class="tag">⚠️ Símbolos sobrecargados ($\tau, B$)</div>
+          Acá $\tau$ es el umbral de abstención (distinto de la temperatura $\tau$ de la Slide 2 y $\tau=0.08$ de InfoNCE); $B$ es la cantidad de <i>bins</i> del ECE (distinto del batch $B$ del Cap. <span class="auto-cap-num" data-cap-slug="tensores">15</span> y del ancho de Beam Search $B$ de la Slide 2).
+        </div>
+<div class="aha-pill" data-step="2" style="margin-top:10px;padding:10px 14px;font-size:13px">
+<div class="tag">💡 Incertidumbre $\ne$ verificación</div>
+          Un modelo puede estar bien calibrado en promedio y aun así equivocarse con $99\%$ en un punto ciego. ¿Cómo obtener una <b>garantía matemática finita</b> sin asumir distribución? Con <b>Split Conformal Prediction</b> en la próxima diapositiva!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 10: SPLIT CONFORMAL PREDICTION 
+<section class="slide" data-title="¿Cómo obtener una garantía matemática real de acierto?" id="slide-10">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">09 · Garantía finita sin supuestos de distribución</div>
+<h2>¿Cómo garantizar al menos 90% de acierto sin asumir distribución?</h2>
+<p style="font-size:12.8px;margin-bottom:5px"><code>ECE</code> solo mira promedios: no te da ninguna garantía en tu caso crítico. <b>😱 ¡Oh no!</b> Necesitamos devolver un conjunto de respuestas con <b>garantía matemática $\ge 1-\alpha$</b> sin asumir distribución. En los papers esta técnica se llama <b><code>Split Conformal Prediction</code></b>:</p>
+<div class="card" style="padding:8px 12px;margin:5px 0;background:var(--surface-tint)">
+<div style="font-size:11.3px;font-weight:800;color:var(--c-w);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">🔢 Paso a paso chiquito: $n = 9$ ejemplos, $\alpha = 0.10$</div>
+<p style="font-size:12.3px;margin:0">1) Medís el error $s_i = 1 - \hat{p}(y_i\mid x_i)$ en $9$ ejemplos y los ordenás: $s_{(1)} \le \dots \le s_{(9)}$.<br/>
+          2) Rango: $k = \lceil (9+1)(1-0.10) \rceil = \mathbf{9} \implies \hat{q} = s_{(9)}$.<br/>
+          3) Un caso nuevo intercambiable cae arriba de los $9$ con chance $\le \frac{1}{9+1} = \mathbf{10\%}$ (¡al menos $90\%$ de cobertura!)</p>
+</div>
+<div class="formula-stage" style="margin:5px 0;font-size:12.8px;padding:8px 11px">
+          $$s_i = 1 - \hat{p}(y_i \mid x_i), \qquad \hat{q} = s_{(\lceil(n+1)(1-\alpha)\rceil)}$$
+          $$\mathcal{C}(x_\star) = \{y : s(x_\star, y) \le \hat{q}\} \implies \mathbb{P}\big(Y_\star \in \mathcal{C}(X_\star)\big) \ge 1 - \alpha$$
+        </div>
+<div class="knob-rack" style="margin-top:5px">
+<div class="knob-unit">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-x">Error permitido $\alpha$ (garantía $1-\alpha$)</span><output id="c25-s10-alpha-out">0.10</output></div>
+<input class="r-x" id="c25-s10-alpha" max="0.30" min="0.05" step="0.05" type="range" value="0.10"/>
+</div>
+</div>
+</div>
+<div class="llm-pill" data-step="1" style="margin-top:5px;padding:7px 11px;font-size:12.2px">
+<div class="tag">⚠️ Símbolo sobrecargado ($\alpha$)</div>
+          Acá $\alpha$ es el error permitido Conformal, distinto de la tasa de aceptación especulativa $\alpha$ (Slide 5).
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Puntajes de no-conformidad $s_i$ en calibración y umbral $\hat{q}$</div>
+<canvas id="c25-s10-canvas"></canvas>
+<div class="stat-row" id="c25-s10-out"></div>
+<div class="step-collapse aha-pill" data-step="2" style="margin-top:8px;padding:10px 14px;font-size:12.5px">
+<div class="tag">💡 ¡Ah, claro! El conjunto $\mathcal{C}(x_\star)$ se agranda cuando duda</div>
+          Si pedís $\alpha=0.10$, el conjunto $\mathcal{C}(x_\star)$ incluye todas las respuestas con $s(x_\star, y)\le\hat{q}$: si el modelo está seguro entrega 1 opción; si duda entrega 2 o 3 para garantizar $\ge 90\%$ de acierto!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 11: INTERPRETABILIDAD MECANÍSTICA (SUPERPOSICIÓN + SAEs) 
+<section class="slide" data-title="¿Por qué una neurona se enciende con gatos, Python y fechas?" id="slide-11">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">10 · Abrir la caja negra: neuronas mezcladas</div>
+<h2>¿Cómo desenredar neuronas que mezclan diez conceptos a la vez?</h2>
+<p style="font-size:13.1px">Abrís una neurona del LLM para ver qué detecta y se enciende con <b>gatos, código Python y fechas</b> a la vez! Por Johnson-Lindenstrauss (Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span>), en $d=512$ dimensiones caben $K=16{,}000$ conceptos casi ortogonales (en los papers: <b>superposición</b>). <b>😱 ¡Oh no!</b> Si cada neurona mezcla 10 ideas, ¿cómo auditamos la red?</p>
+<div class="step-collapse" data-step="1">
+<div style="font-size:12.6px;margin-bottom:4px"><b>💡 La solución — Sparse Autoencoders (<code>SAEs</code>):</b> expanden $\mathbf{x}\in\mathbb{R}^d$ a un diccionario enorme ($512 \to 16{,}384$) y con penalidad $\ell_1$ apagan el 99% para dejar solo 3–4 conceptos puros:</div>
+<div class="formula-stage" style="margin:6px 0;font-size:13px;padding:8px 10px">
+            $$\mathbf{f} = \operatorname{ReLU}\big(\mathbf{W}_{\text{enc}}(\mathbf{x}-\mathbf{b}_{\text{dec}}) + \mathbf{b}_{\text{enc}}\big), \quad \hat{\mathbf{x}} = \mathbf{W}_{\text{dec}}\mathbf{f} + \mathbf{b}_{\text{dec}}, \quad \mathcal{L}_{\text{SAE}} = \|\mathbf{x}-\hat{\mathbf{x}}\|_2^2 + \lambda\|\mathbf{f}\|_1$$
+          </div>
+</div>
+<div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:5px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr">
+<div class="sym-card" data-lines="c25-sae1a,c25-sae1b,c25-sae1c,c25-sae1d,c25-sae1e"><div class="sym">$\mathbf{f} \in \mathbb{R}^K_{\ge 0}$</div><div class="desc">Activación de $K \gg d$ rasgos monosemánticos (casi todos en $0$).</div></div>
+<div class="sym-card" data-lines="c25-sae2a,c25-sae2b,c25-sae2c,c25-sae2d"><div class="sym">$\lambda\|\mathbf{f}\|_1$</div><div class="desc">Penalidad diamante $\ell_1$ (Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span>) que apaga rasgos irrelevantes!</div></div>
+</div>
+</div>
+<div>
+<pre style="font-size:12px"><code class="py"><span class="code-line" id="c25-sae1a">class SparseAutoencoder(nn.Module):</span>
+<span class="code-line" id="c25-sae1b">    def __init__(self, d, K):</span>
+<span class="code-line" id="c25-sae1c">        super().__init__()</span>
+<span class="code-line" id="c25-sae1d">        self.enc = nn.Linear(d, K); self.dec = nn.Linear(K, d)</span>
+<span class="code-line" id="c25-sae2a">    def forward(self, x, lam=1e-3):</span>
+<span class="code-line" id="c25-sae1e">        f = F.relu(self.enc(x - self.dec.bias))</span>
+<span class="code-line" id="c25-sae2b">        x_hat = self.dec(f)</span>
+<span class="code-line" id="c25-sae2c">        loss = F.mse_loss(x_hat, x) + lam * f.abs().sum(-1).mean()</span>
+<span class="code-line" id="c25-sae2d">        return f, x_hat, loss</span></code></pre>
+<div class="llm-pill" data-step="2" style="margin-top:10px">
+<div class="tag">🔬 Logit Lens y Activation Patching</div>
+          Para validar qué hace cada circuito causalmente, <b>Logit Lens</b> proyecta capas intermedias $\operatorname{softmax}(\mathbf{W}_U\mathbf{h}^{(\ell)})$ y <b>Activation Patching</b> reemplaza una activación puntual de un prompt limpio en uno corrupto para medir qué rasgo causa la respuesta!
+        </div>
+</div>
+</div>
+</section>
+ SLIDE 12: CÓDIGO COMPLETO DEL SAMPLER (CON MIN-P) 
+<section class="slide" data-title="Sampler completo en PyTorch: Temperatura, Top-k, Top-p y Min-P" id="slide-12">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">11 · Código real</div>
+<h2>Sampler completo en PyTorch (con <code>Min-P</code>)</h2>
+<p>Esta función junta todo lo que viste en la primera parte del capítulo: escala por <code>temp</code>, poda por <code>top_k</code>, aplica el umbral relativo <code>min_p</code>, corta la masa acumulada <code>top_p</code> y samplea el próximo token:</p>
+<div class="aha-pill" style="margin-top:12px">
+<div class="tag">💡 Fijate en los dos seguros matemáticos</div>
+          1) En <code>Min-P</code>, $p_{\max} \ge p_{\min}\cdot p_{\max}$ siempre deja vivo al ganador.<br/>
+          2) En <code>Top-p</code>, desplazar la máscara 1 lugar (<code>remove[..., 1:] = ...</code>) incluye al primer token que cruza el umbral $p$!
+        </div>
+</div>
+<div>
+<pre style="font-size:12px"><code class="py">def sample_next_token(logits, temp=0.8, top_k=40, top_p=0.9, min_p=0.05):
+    logits = logits / max(temp, 1e-5)
+
+    if top_k &gt; 0:
+        v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+        logits = logits.masked_fill(logits &lt; v[..., [-1]], -float("inf"))
+
+    if min_p &gt; 0.0:
+        probs_tmp = F.softmax(logits, dim=-1)
+        thresh = min_p * probs_tmp.max(dim=-1, keepdim=True).values
+        logits = logits.masked_fill(probs_tmp &lt; thresh, -float("inf"))
+
+    if top_p &lt; 1.0:
+        sorted_l, idx = torch.sort(logits, descending=True)
+        cum_p = torch.cumsum(F.softmax(sorted_l, dim=-1), dim=-1)
+        remove = cum_p &gt; top_p
+        remove[..., 1:] = remove[..., :-1].clone()
+        remove[..., 0] = False
+        logits = logits.scatter(-1, idx, sorted_l.masked_fill(remove, -float("inf")))
+
+    return torch.multinomial(F.softmax(logits, dim=-1), num_samples=1)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 13: MAPA DE LÍMITES Y MITIGACIONES 
+<section class="slide" data-title="Mapa de límites de los LLMs y sus mitigaciones" id="slide-13">
+<div class="slide-inner">
+<div class="eyebrow">12 · Síntesis práctica</div>
+<h2>Límites matemáticos y su herramienta exacta</h2>
+<div class="card" style="padding:12px 16px;margin-top:10px">
+<table class="neat" style="font-size:13px">
+<tr><th>Problema</th><th>Causa matemática</th><th>Mitigación moderna</th></tr>
+<tr><td><b>Bucles o texto aburrido</b></td><td>Greedy / Beam Search buscan máxima probabilidad local.</td><td>Temperatura $\tau$ + <code>Top-p</code> + <code>Min-P</code>.</td></tr>
+<tr><td><b>Decode lento (1 tok/paso)</b></td><td>MatVec limitado por ancho de banda VRAM.</td><td><b>Speculative Decoding</b> ($\gamma$ draft + verify paralelo).</td></tr>
+<tr><td><b>Errores en problemas duros</b></td><td>Presupuesto fijo de 1 solo paso <i>forward</i>.</td><td><b>Test-Time Compute</b> (Majority / <code>ORM</code> / <code>PRM</code>).</td></tr>
+<tr><td><b>Alucinaciones en hechos raros</b></td><td>Monofacts $\hat{M}_0 = N_1/n$ + benchmarks sin abstención.</td><td><b>RAG / Memoria externa</b> + <b>Abstención ($\tau$)</b> + <b>Conformal</b>.</td></tr>
+<tr><td><b>Neuronas opacas / polisemánticas</b></td><td>Superposición de $K \gg d$ conceptos en $\mathbb{R}^d$.</td><td><b>SAEs</b> ($\ell_1$ sobrecompleto) + Logit Lens + Patching.</td></tr>
+</table>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:12px">
+<div class="tag">💡 ¡Ah, claro!</div>
+        Ningún LLM es magia infalible ni caja cerrada imposible: cada límite tiene una explicación geométrica o probabilística precisa — y una técnica concreta para atacarlo.
+      </div>
+</div>
+</section>
+ SLIDE 14: PUENTE CONCEPTUAL A LA PARTE 6 
+<section class="slide" data-title="Puente a la Parte 6: pensar como investigador" id="slide-14">
+<div class="slide-inner">
+<div class="eyebrow">13 · De estudiar teoría a investigar</div>
+<h2>Lo que ahora podés hacer con todo lo aprendido</h2>
+<p class="lead">Completaste toda la matemática de los LLMs (cálculo, álgebra lineal, probabilidad, Transformers, entrenamiento, frontera y generación). En la <b>Parte 6</b> convertimos esa base en oficio práctico:</p>
+<div class="pill-grid" style="margin:16px 0">
+<div class="pill-card">
+<div class="ico">📄</div>
+<h4>1. Leer papers de frontera</h4>
+<p>Desarmar ecuaciones nuevas, vigilar símbolos sobrecargados y validar cada forma de tensor directamente con código PyTorch.</p>
+</div>
+<div class="pill-card">
+<div class="ico">🩺</div>
+<h4>2. Diagnosticar entrenamientos</h4>
+<p>Interpretar curvas de <i>loss</i>, normas de gradiente, estabilidad numérica y experimentos controlados cuando una corrida falla.</p>
+</div>
+<div class="pill-card">
+<div class="ico">🏗️</div>
+<h4>3. Disecar una red real completa</h4>
+<p>Juntar codec de bytes, atención local, razonamiento iterativo, MoE, memoria factorizada y bancos episódicos en una arquitectura real de punta a punta.</p>
+</div>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:10px">
+<div class="tag">💡 Ya tenés el diccionario entero</div>
+        Cada ecuación de la Parte 6 va a usar piezas que ya entendés desde cero: normas, rotaciones, <code>softmax</code>, entropía, <code>SwiGLU</code>, <code>PKM</code>, <code>PonderNet</code>, <code>InfoNCE</code> y <code>Null-Sink</code>!
+      </div>
+</div>
+</section>
+ SLIDE 15: CIERRE CINEMÁTICO 
+<section class="slide dark" data-title="Resumen y puente a la Parte 6" id="slide-15">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">14 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="generar">36</span> · Fin de Parte 5</div>
+<h2>¡Completaste toda la matemática de los LLMs!</h2>
+<p style="color:#cbd5e1;font-size:15px">Desde la primera perilla en 1D hasta entrenar, escalar, samplear y auditar un modelo moderno. En la <b>Parte 6</b> pasamos al oficio de investigador:</p>
+<div class="card" style="padding:12px 16px;margin-top:10px">
+<table class="neat" style="font-size:13px">
+<tr><th>Concepto</th><th>Idea clave</th></tr>
+<tr><td><b>Beam, $\tau$, Top-$k$/$p$, <code>Min-P</code></b></td><td>Equilibran coherencia y diversidad ($p_i \ge p_{\min} p_{\max}$).</td></tr>
+<tr><td><b>Speculative &amp; Test-Time</b></td><td>Draft+Target 2–3× sin sesgo; <code>Best-of-N</code> / <code>PRM</code> para razonar.</td></tr>
+<tr><td><b>ICL &amp; Monofacts</b></td><td>Atención lineal = 1 paso de GD; $\hat{M}_0 = N_1/n$ explica alucinaciones.</td></tr>
+<tr><td><b>Conformal &amp; SAEs</b></td><td>Garantía $1-\alpha$ + abstención $\tau$; $\ell_1$ desenreda superposición.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:14px">
+<a class="btn primary" href="/c/leer-papers" data-chapter-link="leer-papers">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="leer-papers">37</span> · Leer un paper de ML →</a>
+<a class="btn ghost-dark" download="" href="/pdfs/parte-05-llms.pdf" target="_blank">📄 Descargar PDF Resumen (Parte 5)</a>
+<a class="btn ghost-dark" href="/c/mas-alla" data-chapter-link="mas-alla">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="mas-alla">35</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Laboratorio final para leer papers de inteligencia artificial" class="anim-kenburns parallax" src="/img/part6-lab.jpg"/>
+</div>
+</div>
+</section>

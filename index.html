@@ -1,91 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AIMaths — Entender la IA desde adentro</title>
-  <link rel="stylesheet" href="css/deck.css">
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="/css/deck.css" />
 </head>
 <body>
-
-<header class="home-nav">
-  <a class="brand-pill" href="index.html" style="font-size:22px"><span class="dot"></span>AIMaths</a>
-  <span style="font-size:14px;color:var(--muted)">Curso visual e interactivo para programadores</span>
-</header>
-
-<main class="home-wrap">
-  <section class="hero-banner">
-    <div>
-      <div class="eyebrow">Sin dar nada por sabido</div>
-      <h1>La matemática de la IA, explicada hasta que sea <em>obvia</em>.</h1>
-      <p class="lead">Diapositivas interactivas con ilustraciones animadas, perillas que podés mover y cada fórmula traducida directo a Python. Pensado para programadores que quieren entender 28 capítulos desde cero hasta LLMs de frontera y nuestra arquitectura real en <code>red/</code>.</p>
-      <div class="btn-row" id="hero-cta">
-        <a class="btn primary" href="chapters/01-aprender.html" style="padding:12px 24px;font-size:16px">▶ Empezar Capítulo 01</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="img/ch01-machine.jpg" alt="Máquina de aprendizaje con perillas" class="anim-kenburns">
-    </div>
-  </section>
-
-  <section class="pill-grid">
-    <div class="pill-card">
-      <div class="ico">🎬</div>
-      <h4>Diapositivas paso a paso</h4>
-      <p>Nada de paredes interminables de texto. Cada concepto avanza en pasos cortos, con escenas visuales que se animan a tu ritmo.</p>
-    </div>
-    <div class="pill-card">
-      <div class="ico">🎛️</div>
-      <h4>Tocar antes de leer</h4>
-      <p>Movés perillas, arrastrás sobre el mapa del error y mirás al modelo entrenar en vivo. La fórmula aparece al final como resumen.</p>
-    </div>
-    <div class="pill-card">
-      <div class="ico">🐍</div>
-      <h4>Fórmula = Código</h4>
-      <p>Cada símbolo matemático tiene su traducción directa a Python. Si entendés un <code>for</code>, entendés una sumatoria.</p>
-    </div>
-  </section>
-
-  <section id="course-map"></section>
-</main>
-
-<script src="js/curriculum.js"></script>
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-  const saved = (() => { try { return JSON.parse(localStorage.getItem("aimaths-deck-v2")) || {}; } catch { return {}; } })();
-  const map = document.getElementById("course-map");
-  let html = "";
-  for (const part of window.CURRICULUM) {
-    const pdfBtn = part.pdf
-      ? `<a class="btn" href="${part.pdf}" target="_blank" download style="padding:6px 12px;font-size:13px;white-space:nowrap;margin-left:auto">📄 PDF Resumen</a>`
-      : "";
-    html += `<div class="part-block">
-      <div class="part-head" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px"><h2>${part.part}</h2><span>${part.blurb}</span>${pdfBtn}</div>
-      <div class="ch-grid">`;
-    for (const ch of part.chapters) {
-      const st = saved[ch.id];
-      const badge = ch.file
-        ? (st && st.done ? `<span class="badge ready">✓ Completado</span>` : `<span class="badge ready">Disponible</span>`)
-        : `<span class="badge">Próximamente</span>`;
-      const body = `<div>
-          <div class="top"><span class="num">CAP. ${ch.id}</span>${badge}</div>
-          <div class="title">${ch.title}</div>
-          <div class="sub">${ch.subtitle}</div>
-        </div>
-        <div class="src">${ch.sources}</div>`;
-      html += ch.file
-        ? `<a class="ch-tile" href="${ch.file}">${body}</a>`
-        : `<div class="ch-tile soon">${body}</div>`;
-    }
-    html += `</div></div>`;
-  }
-  map.innerHTML = html;
-
-  if (saved["01"] && saved["01"].slide > 0 && !saved["01"].done) {
-    document.getElementById("hero-cta").innerHTML =
-      `<a class="btn primary" href="chapters/01-aprender.html" style="padding:12px 24px;font-size:16px">▶ Continuar Cap. 01 (Diapositiva ${saved["01"].slide + 1})</a>`;
-  }
-});
-</script>
+  <div id="root"></div>
+  <script src="/vendor/katex/katex.min.js"></script>
+  <script src="/vendor/katex/contrib/auto-render.min.js"></script>
+  <script src="/js/plot-lib.js"></script>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

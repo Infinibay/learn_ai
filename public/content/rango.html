@@ -1,0 +1,193 @@
+<style>
+    .rk-table { border-collapse: separate; border-spacing: 6px; margin: 10px auto; font-family: var(--mono); font-size: 14px; }
+    .rk-table td { padding: 7px 13px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; font-weight: 700; text-align: center; }
+    .rk-table td.indep { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+    .rk-table td.redun { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+  </style>
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: Rango y redundancia" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="rango">17</span> · Parte 2 — Por dentro de una matriz (2 de 6)</div>
+<h1>Rango y redundancia</h1>
+<p class="lead">Una matriz puede tener un millón de números y, sin embargo, guardar <b>muy poca información real</b> porque muchas de sus columnas son copias o mezclas de otras.</p>
+<p style="color:var(--muted);font-size:15px">Entender el <b>rango</b> es la llave que destraba la compresión de modelos, LoRA y nuestra memoria Rank-2.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="rango">17</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Progresión visual de un cubo 3D (rango 3) a un plano 2D (rango 2) y una sola línea 1D (rango 1)" class="anim-kenburns parallax" src="/img/ch10b-cover.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: PRIMERO EL PROBLEMA — COLUMNAS COPIADAS 
+<section class="slide" data-title="Primero el problema: una tabla llena de copias repetidas" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Mirá esta tabla de 9 números… ¿cuánta info nueva tiene de verdad?</h2>
+<p style="font-size:15px">Fijate bien en las 3 columnas de esta matriz `3×3`:</p>
+<ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+<li><b>Columna 0:</b> <code>[2, 1, 3]</code> (información original).</li>
+<li><b>Columna 1:</b> <code>[4, 2, 6]</code> = ¡es solo <b>2 × Columna 0</b>!</li>
+<li><b>Columna 2:</b> <code>[6, 3, 9]</code> = ¡es solo <b>3 × Columna 0</b>!</li>
+</ul>
+<div class="aha-pill" data-step="1">
+<div class="tag">📖 Cómo se llama en los papers</div>
+          El número de direcciones <b>realmente independientes</b> (que no se pueden fabricar copiando o sumando otras) se llama <b>rango</b> ($\text{rank}(\mathbf{W})$). Esta tabla de 9 números tiene <b>rango 1</b>.
+        </div>
+</div>
+<div class="studio-card" style="text-align:center">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Verde = columna original · Rojo = redundante (múltiplo)</div>
+<table class="rk-table">
+<tr><td class="indep">2</td><td class="redun">4</td><td class="redun">6</td></tr>
+<tr><td class="indep">1</td><td class="redun">2</td><td class="redun">3</td></tr>
+<tr><td class="indep">3</td><td class="redun">6</td><td class="redun">9</td></tr>
+</table>
+<pre style="font-size:12.4px;text-align:left;margin-top:10px"><code class="py">import torch
+W = torch.tensor([[2., 4., 6.],
+                  [1., 2., 3.],
+                  [3., 6., 9.]])
+torch.linalg.matrix_rank(W)   # -&gt; tensor(1)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 3: LABORATORIO INTERACTIVO — RANGO 3 vs 2 vs 1 
+<section class="slide" data-title="Laboratorio: compará rango 3, rango 2 y rango 1" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Explorador interactivo</div>
+<h2>¿A cuántas dimensiones reales manda el espacio tu matriz?</h2>
+<p style="font-size:14.8px">Elegí cada matriz `3×3` para ver cuántas columnas son realmente independientes y en qué geometría termina la salida:</p>
+<div class="btn-row" id="c10b-s3-btns" style="margin:12px 0;gap:6px;flex-wrap:wrap">
+<button class="btn primary" data-rk="3">Rango 3 (Cubo 3D)</button>
+<button class="btn" data-rk="2">Rango 2 (Plano 2D)</button>
+<button class="btn" data-rk="1">Rango 1 (Línea 1D)</button>
+</div>
+<div class="aha-pill" id="c10b-s3-explain" style="margin-top:10px;font-size:14px"></div>
+</div>
+<div class="studio-card" style="text-align:center">
+<div id="c10b-s3-title" style="font-size:13px;font-weight:800;color:var(--accent);margin-bottom:6px"></div>
+<div id="c10b-s3-table"></div>
+<div class="stat-row" id="c10b-s3-stats" style="margin-top:10px"></div>
+</div>
+</div>
+</section>
+ SLIDE 4: EL TRUCO DEL PRODUCTO EXTERNO (RANGO 1) 
+<section class="slide" data-title="El súper poder del rango 1: guardar 1 millón de números en 2.000" id="slide-4">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">03 · La magia de la compresión</div>
+<h2>Toda matriz de rango 1 es solo <b>1 columna × 1 fila</b></h2>
+<p style="font-size:15px">Volvé a nuestra tabla redundante de Slide 2. Fijate que podés fabricarla entera multiplicando solo <b>2 listas chiquitas</b>:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\begin{bmatrix} 2 \\ 1 \\ 3 \end{bmatrix} \begin{bmatrix} 1 &amp; 2 &amp; 3 \end{bmatrix} = \begin{bmatrix} 2 &amp; 4 &amp; 6 \\ 1 &amp; 2 &amp; 3 \\ 3 &amp; 6 &amp; 9 \end{bmatrix}$$
+        </div>
+<div class="aha-pill" data-step="1">
+<div class="tag">🤯 ¡500× menos memoria!</div>
+          En vez de guardar una matriz `1000 × 1000` (<b>1.000.000</b> de floats), si es de rango 1 solo guardás $\mathbf{u}$ (`1.000` floats) y $\mathbf{v}$ (`1.000` floats) = <b>2.000 floats</b> en total.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Producto externo ($\mathbf{u}\mathbf{v}^\top$) en PyTorch:</div>
+<pre style="font-size:12.5px"><code class="py">u = torch.tensor([2.0, 1.0, 3.0])
+v = torch.tensor([1.0, 2.0, 3.0])
+
+W = torch.outer(u, v)   # shape (3, 3), ¡exactamente nuestra tabla!
+torch.linalg.matrix_rank(W)   # -&gt; 1</code></pre>
+<p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">¿Te suena conocido <code>torch.outer</code>? ¡Es la misma operación que usamos para la proyección $\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top$ en el Cap. <span class="auto-cap-num" data-cap-slug="proyecciones">14</span> (toda proyección sobre 1 recta tiene rango 1)!</p>
+</div>
+</div>
+</section>
+ SLIDE 5: RANGO r = SUMA DE r CAPAS DE RANGO 1 
+<section class="slide" data-title="¿Y rango 2 o rango 8? Solo sumás 2 o 8 bloquecitos de rango 1" id="slide-5">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">04 · Semilla de LoRA y SVD</div>
+<h2>Una matriz de rango $r$ es el producto de <b>dos matrices flaquitas</b></h2>
+<p style="font-size:15px">Si rango `1` usa `1` columna × `1` fila, entonces <b>rango `r`</b> usa una tabla flaquita $\mathbf{B}$ de shape `(m, r)` multiplicada por una tabla chata $\mathbf{A}$ de shape `(r, n)`.</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{W}_{(m\times n)} = \mathbf{B}_{(m\times r)}\,\mathbf{A}_{(r\times n)} = \sum_{k=1}^{r} \mathbf{b}_k\,\mathbf{a}_k^\top$$
+        </div>
+<div class="aha-pill" data-step="1">
+<div class="tag">🎯 Acabás de descubrir el corazón de LoRA</div>
+          En el Cap. <span class="auto-cap-num" data-cap-slug="compresion-lora">19</span> vas a ver que fine-tunear un LLM de 70B parámetros con <b>LoRA</b> es literalmente elegir $r = 8$ y entrenar solo esas dos tablitas flaquitas $\mathbf{B}$ y $\mathbf{A}$!
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Cualquier producto <code>(4096, 8) @ (8, 4096)</code> tiene rango ≤ 8:</div>
+<pre style="font-size:12.5px"><code class="py">B = torch.randn(4096, 8)   # 32.768 parámetros
+A = torch.randn(8, 4096)   # 32.768 parámetros
+
+W_lora = B @ A             # shape (4096, 4096) = 16.7 millones
+                           # ¡pero solo guardaste 65.536 números!
+torch.linalg.matrix_rank(W_lora)   # -&gt; 8</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 6: CUANDO UNA MATRIZ ES RANGO COMPLETO vs DEFICIENTE 
+<section class="slide" data-title="Rango completo vs. rango deficiente (conexión con det = 0)" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · Conectando con el Cap. <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span> y 08E</div>
+<h2>Rango completo = no aplasta nada (invertible)</h2>
+<p style="font-size:15px">El rango máximo posible de una matriz `m × n` es $\min(m, n)$ (por ejemplo, para una `3×3`, el máximo es `3`).</p>
+<ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+<li><b>Rango completo (<i>full rank</i>):</b> ninguna columna sobra. Si es cuadrada, $\det(\mathbf{W}) \neq 0$ y <b>existe inversa</b>!</li>
+<li><b>Rango deficiente (<i>low rank</i>):</b> sobran columnas. Si es cuadrada, $\det(\mathbf{W}) = 0$ (aplastó dimensiones y no hay Ctrl+Z).</li>
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Equivalencias de oro para una matriz cuadrada $n \times n$:</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Full Rank ($\text{rank} = n$)</th><th>Low Rank ($\text{rank} &lt; n$)</th></tr>
+<tr><td>Todas las columnas son independientes</td><td>Hay columnas repetidas o combinadas</td></tr>
+<tr><td>$\det(\mathbf{W}) \neq 0$</td><td>$\det(\mathbf{W}) = 0$</td></tr>
+<tr><td>Tiene inversa $\mathbf{W}^{-1}$</td><td>NO tiene inversa (singular)</td></tr>
+</table>
+</div>
+</div>
+</section>
+ SLIDE 7: POR QUE LOS LLMS TIENEN "BAJO RANGO EFECTIVO" 
+<section class="slide" data-title="¿Por qué las matrices gigantes de un LLM esconden bajo rango?" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · Intuición de investigador</div>
+<h2>Un LLM tiene miles de columnas, pero al aprender una tarea nueva usa pocas direcciones</h2>
+<p style="font-size:15px">Cuando entrenás un modelo gigante desde cero, sus matrices necesitan mucho rango para guardar todo el conocimiento del mundo.</p>
+<p style="font-size:15px">Pero cuando ya está entrenado y solo querés enseñarle un estilo nuevo (ej. programar en Rust o hablar como médico), el cambio necesario $\Delta\mathbf{W}$ vive en <b>muy pocas direcciones</b> (rango efectivo `4` a `32`).</p>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Y lo mismo pasa en atención (cuello de botella de rango):</div>
+<p style="font-size:14px">Si una cabeza de atención proyecta de `d=4096` a `d_k=64` (<code>W_Q (4096, 64)</code>), el rango máximo de esa cabeza es <b>64</b>. Por eso usamos <i>muchas</i> cabezas en paralelo (Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span>) para sumar sus rangos.</p>
+</div>
+</div>
+</section>
+ SLIDE 8: RESUMEN Y PUENTE A 10C 
+<section class="slide dark" data-title="Resumen y puente al Capítulo 18" id="slide-8">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">07 · Resumen del Capítulo <span class="auto-cap-num" data-cap-slug="rango">17</span></div>
+<h2>Ya entendés el rango. Ahora llega la reina del Álgebra Lineal: <b>SVD</b></h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>10C</b>) vemos cómo tomar <b>cualquier matriz</b> (incluso rectangular) y hacerle una radiografía exacta en 3 pasos: <b>Rotar → Estirar → Rotar</b>.</p>
+<div class="card" style="padding:12px 16px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Idea</th><th>Qué significa en la práctica</th></tr>
+<tr><td>$\text{rank}(\mathbf{W})$</td><td>Cantidad de columnas (o filas) realmente independientes.</td></tr>
+<tr><td>Rango 1 ($\mathbf{u}\mathbf{v}^\top$)</td><td>Toda la tabla cabe en 2 vectores (<code>torch.outer</code>).</td></tr>
+<tr><td>Rango $r$ ($\mathbf{B}\mathbf{A}$)</td><td>Producto de dos matrices flaquitas `(m, r) @ (r, n)`.</td></tr>
+<tr><td><code>linalg.matrix_rank</code></td><td>Te dice en 1 línea cuántas dimensiones reales tiene `W`.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/svd" data-chapter-link="svd">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="svd">18</span> · SVD en 3 pasos →</a>
+<a class="btn ghost-dark" href="/c/autovectores" data-chapter-link="autovectores">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Cubo, plano y línea representando rangos 3, 2 y 1" class="anim-kenburns parallax" src="/img/ch10b-cover.jpg"/>
+</div>
+</div>
+</section>

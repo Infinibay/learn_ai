@@ -1,0 +1,214 @@
+
+
+ SLIDE 1: PORTADA 
+<section class="slide" data-title="Portada: Proyecciones ortogonales" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="proyecciones">14</span> · Parte 2 — Matrices paso a paso (7 de 7)</div>
+<h1>Proyecciones ortogonales: la sombra</h1>
+<p class="lead">Cerramos el bloque de Matrices con una herramienta que parece abstracta hasta que la ves con una linterna: <b>separar un vector en la parte que apunta hacia una dirección y todo lo demás</b>.</p>
+<p style="color:var(--muted);font-size:15px">Es la base para limpiar sesgos de embeddings, quitar ruido y comprimir información.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo <span class="auto-cap-num" data-cap-slug="proyecciones">14</span> →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Una linterna proyectando perpendicularmente la sombra de una flecha azul sobre una recta horizontal" class="anim-kenburns parallax" src="/img/ch08g-cover.jpg"/>
+</div>
+</div>
+</section>
+ SLIDE 2: PRIMERO EL PROBLEMA REAL EN IA 
+<section class="slide" data-title="Primero el problema: separar un rasgo de un embedding" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Querés quitarle a un vector una dirección puntual sin romper el resto</h2>
+<p style="font-size:15px">Imaginá el embedding de la palabra <b><code>"reina"</code></b> (Cap. <span class="auto-cap-num" data-cap-slug="producto-punto">07</span>). Ese vector mezcla varias cosas juntas: algo de <i>realeza</i> y algo de <i>género</i>.</p>
+<p style="font-size:15px">Querés hacer dos cosas súper útiles en IA:</p>
+<ol style="font-size:14.5px;line-height:1.7;margin:6px 0 10px 20px">
+<li><b>Medir y aislar</b> cuánta "dirección género" ($\hat{\mathbf{u}}$) hay adentro de <code>"reina"</code>.</li>
+<li><b>Restársela</b> para quedarte con el concepto neutro de realeza (<i>debiasing</i>).</li>
+</ol>
+<div class="aha-pill" data-step="1">
+<div class="tag">🔦 La metáfora de la linterna</div>
+          Si iluminás una flecha desde arriba a <b>90° exactos</b> sobre una recta $\hat{\mathbf{u}}$, su <b>sombra</b> es exactamente la parte de la flecha que vive en esa dirección.
+        </div>
+</div>
+<div class="studio-card" style="text-align:center">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Primero con el ejemplo más obvio del universo:</div>
+<p style="font-size:14.5px;text-align:left">Tenés <code>x = [3, 4]</code> y el piso horizontal <code>û = [1, 0]</code>:</p>
+<ul style="font-size:14.5px;line-height:1.75;text-align:left;margin:6px 0 10px 18px">
+<li><b>La sombra sobre el piso:</b> <code>[3, 0]</code></li>
+<li><b>Lo que sobra (perpendicular):</b> <code>[0, 4]</code></li>
+<li><b>Verificación:</b> <code>[3, 0] + [0, 4] = [3, 4]</code> y están a <b>90°</b>!</li>
+</ul>
+</div>
+</div>
+</section>
+ SLIDE 3: LA RECETA EN 2 PASOS PARA CUALQUIER EJE u-hat 
+<section class="slide" data-title="Cómo sacar la sombra sobre cualquier eje inclinado en 2 pasos" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · La receta general en 2 pasos</div>
+<h2>¿Y si la recta $\hat{\mathbf{u}}$ está inclinada? Son solo 2 pasos</h2>
+<p style="font-size:15px">Mientras $\hat{\mathbf{u}}$ tenga <b>largo `1`</b> (vector unitario del Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span>), bajar la sombra de cualquier vector $\mathbf{x}$ sobre $\hat{\mathbf{u}}$ siempre funciona igual:</p>
+<ol style="font-size:14.8px;line-height:1.8;margin:8px 0 12px 20px">
+<li><b>Medí cuánto apunta $\mathbf{x}$ en $\hat{\mathbf{u}}$:</b> hacé el producto punto $s = \hat{\mathbf{u}} \cdot \mathbf{x}$ (un solo número).</li>
+<li><b>Estirá $\hat{\mathbf{u}}$ por ese número:</b> $\text{sombra} = s\,\hat{\mathbf{u}} = (\hat{\mathbf{u}} \cdot \mathbf{x})\,\hat{\mathbf{u}}$.</li>
+</ol>
+<div class="aha-pill" data-step="1">
+<div class="tag">✅ Comprobación con el caso fácil</div>
+          Con <code>x = [3, 4]</code> y <code>û = [1, 0]</code>:<br/>
+          Paso 1: <code>s = 1×3 + 0×4 = 3</code>.<br/>
+          Paso 2: <code>3 × [1, 0] = [3, 0]</code>. ¡Exacto!
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Ahora con un eje inclinado (triángulo 3-4-5):</div>
+<pre style="font-size:12.5px"><code class="py">import torch
+u_hat = torch.tensor([0.6, 0.8])    # largo = 1.0!
+x     = torch.tensor([5.0, 0.0])
+
+# Paso 1: cuánto apunta x en u_hat
+s = torch.dot(u_hat, x)             # 0.6*5 + 0.8*0 = 3.0
+
+# Paso 2: estirar u_hat por 3.0
+sombra = s * u_hat                  # [1.8, 2.4]
+resto  = x - sombra                 # [3.2, -2.4]
+torch.dot(sombra, resto)            # -&gt; 0.0 (a 90° exactos!)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 4: EMPAQUETAR LOS 2 PASOS EN UNA MATRIZ P = u u^T 
+<section class="slide" data-title="Empaquetar los 2 pasos en una sola matriz: P = ûûᵀ" id="slide-4">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">03 · Bautismo en los papers</div>
+<h2>Los 2 pasos entran adentro de una sola matriz $\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top$</h2>
+<p style="font-size:15px">En vez de hacer 2 líneas cada vez, mirá este truco elegante: si multiplicás la columna $\hat{\mathbf{u}}$ `(2, 1)` por la fila $\hat{\mathbf{u}}^\top$ `(1, 2)`, obtenés una matriz `2×2` llamada <b>proyección ortogonal</b>:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top \implies \mathbf{P}\mathbf{x} = \hat{\mathbf{u}}(\hat{\mathbf{u}}^\top \mathbf{x}) = (\hat{\mathbf{u}} \cdot \mathbf{x})\hat{\mathbf{u}}$$
+        </div>
+<div class="aha-pill" data-step="1">
+<div class="tag">💡 ¿Para qué empaquetarlo en $\mathbf{P}$?</div>
+          Porque ahora podés proyectar <b>un batch entero de 1.000 vectores a la vez</b> con una sola multiplicación de matrices: <code>P @ X</code>.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">En PyTorch (<code>torch.outer</code> hace columna × fila):</div>
+<pre style="font-size:12.5px"><code class="py">u_hat = torch.tensor([0.6, 0.8])
+P = torch.outer(u_hat, u_hat)
+# P = [[0.36, 0.48],
+#      [0.48, 0.64]]
+
+x = torch.tensor([5.0, 0.0])
+sombra = P @ x          # [1.8, 2.4]  (¡misma sombra!)
+resto  = x - sombra     # [3.2, -2.4] = (I - P) @ x</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 5: LABORATORIO INTERACTIVO DE PROYECCION 
+<section class="slide" data-title="Laboratorio: mové la flecha y la recta, y mirá la sombra" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Laboratorio interactivo</div>
+<h2>Girá el eje $\hat{\mathbf{u}}$ y verificá las 2 leyes de la sombra</h2>
+<p style="font-size:14.6px">Mové los sliders para cambiar la dirección de la recta $\hat{\mathbf{u}}$ y el vector $\mathbf{x}$:</p>
+<div class="slider-row" style="margin-top:8px">
+<label>Ángulo del eje $\hat{\mathbf{u}}$: <b id="c8g-u-val">30°</b></label>
+<input id="c8g-u" max="90" min="-90" step="1" type="range" value="30"/>
+</div>
+<div class="slider-row">
+<label>Ángulo de la flecha $\mathbf{x}$: <b id="c8g-x-val">75°</b></label>
+<input id="c8g-x" max="180" min="-180" step="1" type="range" value="75"/>
+</div>
+<div class="btn-row" style="margin:10px 0">
+<button class="btn primary" id="c8g-verify">🔄 Proyectar la sombra otra vez: P(Px)</button>
+</div>
+<div id="c8g-verify-msg" style="font-size:13.5px;color:var(--muted);min-height:20px"></div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Azul = $\mathbf{x}$ · Verde = sombra $\mathbf{P}\mathbf{x}$ · Roja punteada = resto $(\mathbf{I}-\mathbf{P})\mathbf{x}$</div>
+<canvas id="c8g-s5-canvas"></canvas>
+<div class="stat-row" id="c8g-s5-stats"></div>
+</div>
+</div>
+</section>
+ SLIDE 6: POR QUE P^2 = P (IDEMPOTENCIA) 
+<section class="slide" data-title="¿Por qué proyectar dos veces da exactamente lo mismo?" id="slide-6">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">05 · Propiedad famosa de los papers</div>
+<h2>Si proyectás una sombra que ya está en el piso, <b>no se mueve nada</b></h2>
+<p style="font-size:15px">Imaginá que ya bajaste la sombra $\mathbf{P}\mathbf{x}$ sobre la recta $\hat{\mathbf{u}}$. Ahora prendés la linterna una segunda vez sobre esa sombra: como ya está apoyada plana sobre la recta, <b>su nueva sombra es idéntica a sí misma</b>.</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{P}(\mathbf{P}\mathbf{x}) = \mathbf{P}\mathbf{x} \quad\Longleftrightarrow\quad \mathbf{P}^2 = \mathbf{P}$$
+        </div>
+<div class="aha-pill" data-step="1">
+<div class="tag">📖 Palabra de paper</div>
+          A cualquier matriz que cumple $\mathbf{P}^2 = \mathbf{P}$ se la llama <b>idempotente</b> (aplicarla 2 veces o 100 veces da lo mismo que aplicarla 1 vez). Y fijate: su determinante es `0` (aplasta 2D a una línea 1D, por eso <b>no tiene inversa</b>!).
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación en 3 líneas de PyTorch:</div>
+<pre style="font-size:12.5px"><code class="py">u_hat = torch.tensor([0.6, 0.8])
+P = torch.outer(u_hat, u_hat)
+
+torch.allclose(P @ P, P)        # -&gt; True! (idempotente)
+torch.linalg.det(P).round()     # -&gt; 0.0   (aplasta 2D -&gt; 1D)</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 7: BORRAR UN SESGO CON (I - P)x 
+<section class="slide" data-title="Aplicación real: borrar una dirección no deseada con x − Px" id="slide-7">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">06 · Volvemos al problema de Slide 2</div>
+<h2>Cómo borrar un sesgo de un embedding en 1 línea</h2>
+<p style="font-size:15px">Si $\mathbf{P}\mathbf{x}$ es la parte de $\mathbf{x}$ que apunta en la dirección que querés eliminar ($\hat{\mathbf{u}}$), entonces <b>restársela</b> deja a $\mathbf{x}$ 100% libre de esa dirección:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{x}_{\text{limpio}} = \mathbf{x} - \mathbf{P}\mathbf{x} = (\mathbf{I} - \mathbf{P})\,\mathbf{x}$$
+        </div>
+<div class="aha-pill" data-step="1">
+<div class="tag">🎯 Verificación exacta</div>
+          El producto punto entre $\mathbf{x}_{\text{limpio}}$ y $\hat{\mathbf{u}}$ es exactamente <b>`0.000`</b>: eliminaste el 100% de esa dirección sin tocar ninguna otra dimensión perpendicular.
+        </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Debiasing / limpieza de un embedding en PyTorch:</div>
+<pre style="font-size:12.4px"><code class="py"># u_hat = dirección de género normalizada (largo 1)
+# x     = embedding de "reina"
+P = torch.outer(u_hat, u_hat)
+x_limpio = x - P @ x     # equivalente a (I - P) @ x
+
+# Verificamos que ya no queda nada en la dirección u_hat:
+torch.dot(x_limpio, u_hat)   # -&gt; ~0.000000 ✅</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 8: CIERRE DE TODO EL BLOQUE MATRICES (08A-08G) 
+<section class="slide dark" data-title="¡Bloque Matrices completado! Puente al Cap. 15" id="slide-8">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">07 · Fin del bloque Matrices (08A → 08G)</div>
+<h2>¡Dominaste las matrices paso a paso! Siguiente: Tensores (Cap. <span class="auto-cap-num" data-cap-slug="tensores">15</span>)</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En 7 capítulos tranquilos viste tablas (`08A`), multiplicación (`08B`), geometría y determinante (`08C`), transpuesta e identidad (`08D`), inversa (`08E`), ortogonales (`08F`) y proyecciones (`08G`). Ahora subimos a 3D y 4D en el <b>Cap. <span class="auto-cap-num" data-cap-slug="tensores">15</span> — Tensores</b>.</p>
+<div class="card" style="padding:12px 16px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Símbolo / Código</th><th>Significado real</th></tr>
+<tr><td>$\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top$</td><td>Matriz que baja la sombra sobre el eje unitario $\hat{\mathbf{u}}$.</td></tr>
+<tr><td>$\mathbf{P}\mathbf{x} = (\hat{\mathbf{u}}\cdot\mathbf{x})\hat{\mathbf{u}}$</td><td>Parte de $\mathbf{x}$ que apunta en $\hat{\mathbf{u}}$.</td></tr>
+<tr><td>$(\mathbf{I} - \mathbf{P})\mathbf{x}$</td><td>Resto perpendicular (borra por completo la dirección $\hat{\mathbf{u}}$).</td></tr>
+<tr><td>$\mathbf{P}^2 = \mathbf{P}$</td><td>Idempotente: proyectar una sombra no la mueve.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" href="/c/tensores" data-chapter-link="tensores">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="tensores">15</span> · Tensores →</a>
+<a class="btn ghost-dark" href="/c/ortogonales" data-chapter-link="ortogonales">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="ortogonales">13</span></a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Proyección ortogonal con linterna" class="anim-kenburns parallax" src="/img/ch08g-cover.jpg"/>
+</div>
+</div>
+</section>

@@ -1,0 +1,404 @@
+
+
+ SLIDE 1: PORTADA CINEMÁTICA 
+<section class="slide" data-title="Portada: la máquina de perillas" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="aprender">01</span> · Parte 0</div>
+<h1>Aprender = ajustar perillas</h1>
+<p class="lead">En 12 diapositivas vas a ver la idea exacta detrás de <b>toda</b> red neuronal — desde una recta simple hasta GPT.</p>
+<p style="color:var(--muted);font-size:15px">Usá las flechas <code>←</code> <code>→</code> o <code>Espacio</code> para avanzar paso a paso. En varias diapositivas podés tocar y mover los controles.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar presentación →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Máquina de aprendizaje con perillas" class="anim-kenburns parallax" src="/img/ch01-machine.jpg"/>
+<div class="orb-layer">
+<div class="data-orb" style="left:6%;top:36%;animation-delay:0s">3.0</div>
+<div class="data-orb" style="left:4%;top:48%;animation-delay:1.8s">5.0</div>
+<div class="data-orb" style="left:8%;top:28%;animation-delay:3.6s">8.3</div>
+<div class="data-orb out" style="right:16%;top:42%;animation-delay:0.9s">8.5</div>
+<div class="data-orb out" style="right:14%;top:34%;animation-delay:2.7s">12.6</div>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 2: EL MURO DEL IF / ELSE (MORPH ANIMADO) 
+<section class="slide" data-title="Por qué no alcanza con escribir reglas" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · El problema</div>
+<h2>¿Cuándo deja de servir programar reglas?</h2>
+<p>Si sabés la tarifa de un Uber (<b>USD 2.50</b> al subir + <b>USD 1.20</b> por km), la codeás en dos líneas:</p>
+<pre><code class="py">def precio(km):
+    return 1.20 * km + 2.50</code></pre>
+<div class="step-collapse card" data-step="1" style="margin-top:14px">
+<p>Ahora probá escribir <code>es_un_gato(foto)</code> o <code>siguiente_palabra("El gato se subió al")</code>.</p>
+<p style="color:var(--muted);font-size:15px">¿Cuántos <code>if</code> necesitás? ¿"Si tiene orejas puntiagudas y bigotes y no es un zorro..."? <b>Te chocás contra un muro.</b></p>
+</div>
+<div class="step-collapse aha-pill" data-step="2">
+<div class="tag">💡 ¡Ah, claro!</div>
+<b>El truco de toda la IA:</b> si no sabés la regla, escribí una función <b>con huecos</b> (perillas) y dejá que los ejemplos la ajusten sola.
+        </div>
+</div>
+<div class="morph-stage" id="morph-s2">
+<img alt="Programador enredado en reglas if/else" class="img-a parallax" src="/img/ch01-rules.jpg"/>
+<img alt="Máquina con perillas" class="img-b parallax" src="/img/ch01-machine.jpg"/>
+<div class="morph-badge" id="morph-badge-s2">A mano: miles de if / else imposibles</div>
+</div>
+</div>
+</section>
+ SLIDE 3: UNA RED NEURONAL ES UNA FUNCIÓN 
+<section class="slide" data-title="Una red es solo una función" id="slide-3">
+<div class="slide-inner">
+<div class="eyebrow">02 · La traducción clave</div>
+<h2>En matemática, "función" significa lo mismo que en código</h2>
+<p class="lead">Entra algo, se calcula algo, sale un resultado. Nada más.</p>
+<div class="split even" style="margin-top:20px;gap:20px">
+<div class="card">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Cómo lo escribe un libro</div>
+<div class="formula-stage" style="box-shadow:none;background:var(--surface-tint)">
+            $$f(\cx) = 1.2\,\cx + 2.5$$
+          </div>
+<p style="font-size:14.5px;color:var(--muted);margin-top:12px">En matemática se omite el <code>*</code>: escribir $1.2\,\cx$ es exactamente <code>1.2 * x</code>.</p>
+</div>
+<div class="card">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Cómo lo escribís en Python</div>
+<pre><code class="py">def f(x):
+    return 1.2 * x + 2.5
+
+f(5)   # -&gt; 8.5</code></pre>
+<p style="font-size:14.5px;color:var(--muted);margin-top:12px"><code>f</code> es el nombre, <span class="c-x">x</span> es el argumento y lo que sigue al <code>=</code> es el <code>return</code>.</p>
+</div>
+</div>
+<div class="llm-pill" data-step="1" style="margin-top:22px">
+<div class="tag">🧠 Dónde aparece esto en un LLM</div>
+<p>ChatGPT es literalmente la misma idea: una función gigante. Le pasás texto y te devuelve una probabilidad para cada palabra posible:</p>
+<pre style="margin-top:10px;font-size:13px"><code class="py">f("El gato se subió al")  # -&gt; {"techo": 0.31, "árbol": 0.24, "auto": 0.09, ...}</code></pre>
+</div>
+</div>
+</section>
+ SLIDE 4: LAS PERILLAS (w y b) CON PERILLAS ROTATIVAS REALES 
+<section class="slide" data-title="Las perillas: peso (w) y sesgo (b)" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Parámetros</div>
+<h2>Dejamos los números como perillas</h2>
+<p>Ahora <b>no sabemos la tarifa</b> del Uber. Dejamos dos huecos ajustables: <span class="c-w"><b>w</b></span> viene de <i>weight</i> (<b>peso</b>: cuánto multiplica a la entrada) y <span class="c-b"><b>b</b></span> de <i>bias</i> (<b>sesgo</b>: valor base cuando $\cx = 0$).</p>
+<pre><code class="py">def precio(km, w, b):
+    return w * km + b</code></pre>
+<div class="art-frame" style="margin-top:10px;border-radius:16px">
+<img alt="Recorrido de taxi en la ciudad" class="anim-kenburns" src="/img/ch01-taxi.jpg" style="max-height:105px"/>
+</div>
+<div class="step-collapse aha-pill" data-step="1" style="margin-top:8px !important;padding:9px 13px !important;font-size:13.5px;line-height:1.42">
+<div class="tag">💡 En los papers vas a leer $f_\theta(\cx)$ o $f(\cx;\theta)$</div>
+<b>θ ("theta")</b> es el paquete con todas las perillas juntas: <code>theta = {"w": w, "b": b}</code>. Leer $f_\theta(x)$ o $f(x;\theta)$ es igual que <code>f(x, theta)</code>. Un modelo de <b>7B</b> tiene 7 mil millones de perillas así.
+        </div>
+<div class="step-collapse card" data-step="2" style="margin-top:8px !important;padding:9px 13px !important;font-size:12.8px;line-height:1.4">
+<div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:3px">📖 Convenciones tipográficas (fase escalar)</div>
+          Escalares en minúscula cursiva ($x, y, w, b, \theta, \eta, \varepsilon$); $\Delta$ para cambios; predicción $\hat{y}_i$; rango $[n] := \{1, \dots, n\}$. Desde el Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span>/08 verás vectores en negrita ($\mathbf{x}$) y tablas ($\mathbf{W}$).
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="s4-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<svg class="dial-svg" viewbox="0 0 48 48">
+<circle cx="24" cy="24" fill="#fffbeb" r="21" stroke="#d97706" stroke-width="2.5"></circle>
+<g class="dial-needle" id="s4-dial-w">
+<line stroke="#d97706" stroke-linecap="round" stroke-width="3.5" x1="24" x2="24" y1="24" y2="7"></line>
+<circle cx="24" cy="24" fill="#d97706" r="4"></circle>
+</g>
+</svg>
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">w (USD/km)</span><output id="s4-w-out">1.20</output></div>
+<input class="r-w" id="s4-w" max="2.5" min="-0.5" step="0.02" type="range" value="1.2"/>
+</div>
+</div>
+<div class="knob-unit">
+<svg class="dial-svg" viewbox="0 0 48 48">
+<circle cx="24" cy="24" fill="#f5f3ff" r="21" stroke="#7c3aed" stroke-width="2.5"></circle>
+<g class="dial-needle" id="s4-dial-b">
+<line stroke="#7c3aed" stroke-linecap="round" stroke-width="3.5" x1="24" x2="24" y1="24" y2="7"></line>
+<circle cx="24" cy="24" fill="#7c3aed" r="4"></circle>
+</g>
+</svg>
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-b">b (fijo)</span><output id="s4-b-out">2.50</output></div>
+<input class="r-b" id="s4-b" max="10" min="-1" step="0.05" type="range" value="2.5"/>
+</div>
+</div>
+</div>
+<div class="stat-row">
+<span class="stat-chip" id="s4-receipt"></span>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 5: LOS DATOS REALES TIENEN RUIDO 
+<section class="slide" data-title="Los datos reales y su notación" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Los datos</div>
+<h2>10 viajes reales (y el ruido del mundo real)</h2>
+<p>Anotamos 10 viajes que pagamos. Fijate que <b>no forman una recta perfecta</b>: el viaje de 2 km salió más barato que el de 1.5 km (tráfico, semáforos).</p>
+<p>No existe una recta que toque todos los puntos. Buscamos la que pase <b>lo más cerca posible de todos a la vez</b>.</p>
+<div class="card" data-step="1" style="margin-top:16px">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px">Notación que vas a ver en todos los libros</div>
+<table class="neat">
+<tr><td style="width:70px;text-align:center">$\cx_i$</td><td>La entrada del viaje <i>i</i>. En Python: <code>x[i]</code>.</td></tr>
+<tr><td style="text-align:center">$\cy_i$</td><td>El precio <b>real</b> del viaje <i>i</i>. En Python: <code>y[i]</code>.</td></tr>
+<tr><td style="text-align:center">$\cyh_i$</td><td><b>"y sombrero"</b>: lo que predice nuestro modelo. <code>f(x[i])</code>.</td></tr>
+</table>
+</div>
+</div>
+<div class="studio-card">
+<canvas id="s5-canvas"></canvas>
+<p style="font-size:13.5px;color:var(--muted);margin:10px 4px 0;text-align:center">Cada punto verde es un viaje real $(\cx_i, \cy_i)$.</p>
+</div>
+</div>
+</section>
+ SLIDE 6: MEDIR EL ERROR + LA TRAMPA 
+<section class="slide" data-title="Medir el error (y la trampa del cero)" id="slide-6">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">05 · La función de error</div>
+<h2>¿Cómo le ponemos nota a una recta?</h2>
+<p>Para cada viaje medimos cuánto se equivocó el modelo: <span class="c-e">$\cerr_i = \cyh_i - \cy_i$</span> (las líneas rojas verticales).</p>
+<p>Probá ajustar las perillas a mano para bajar el error. Y después apretá <b>"Probar la trampa"</b>:</p>
+<div class="btn-row">
+<button class="btn" id="s6-trap">⚠️ Probar la trampa (suma = 0)</button>
+<button class="btn" id="s6-best">★ Ver la mejor recta</button>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:16px">
+<div class="tag">💡 ¡Ah, claro!</div>
+          Si solo <b>sumás</b> los errores, los positivos (+5) y los negativos (−5) <b>se cancelan</b>. Una recta horizontal pésima puede dar suma 0. Necesitamos que ningún error reste.
+        </div>
+</div>
+<div class="studio-card">
+<canvas id="s6-canvas"></canvas>
+<div class="knob-rack">
+<div class="knob-unit">
+<svg class="dial-svg" viewbox="0 0 48 48">
+<circle cx="24" cy="24" fill="#fffbeb" r="21" stroke="#d97706" stroke-width="2.5"></circle>
+<g class="dial-needle" id="s6-dial-w"><line stroke="#d97706" stroke-linecap="round" stroke-width="3.5" x1="24" x2="24" y1="24" y2="7"></line><circle cx="24" cy="24" fill="#d97706" r="4"></circle></g>
+</svg>
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">w</span><output id="s6-w-out">0.50</output></div>
+<input class="r-w" id="s6-w" max="2.5" min="0" step="0.01" type="range" value="0.5"/>
+</div>
+</div>
+<div class="knob-unit">
+<svg class="dial-svg" viewbox="0 0 48 48">
+<circle cx="24" cy="24" fill="#f5f3ff" r="21" stroke="#7c3aed" stroke-width="2.5"></circle>
+<g class="dial-needle" id="s6-dial-b"><line stroke="#7c3aed" stroke-linecap="round" stroke-width="3.5" x1="24" x2="24" y1="24" y2="7"></line><circle cx="24" cy="24" fill="#7c3aed" r="4"></circle></g>
+</svg>
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-b">b</span><output id="s6-b-out">8.00</output></div>
+<input class="r-b" id="s6-b" max="12" min="-2" step="0.01" type="range" value="8"/>
+</div>
+</div>
+</div>
+<div class="stat-row">
+<span class="stat-chip" id="s6-mse"></span>
+<span class="stat-chip" id="s6-raw"></span>
+</div>
+<div id="s6-msg" style="font-size:13.5px;color:var(--muted);margin-top:8px"></div>
+</div>
+</div>
+</section>
+ SLIDE 7: ERROR CUADRÁTICO MEDIO (ÁREA + CÓDIGO ENLAZADO) 
+<section class="slide" data-title="Por qué se llama error cuadrático (MSE)" id="slide-7">
+<div class="slide-inner split even">
+<div class="studio-card">
+<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--c-e);margin-bottom:8px">Cada error elevado al cuadrado = un cuadrado</div>
+<canvas id="s7-canvas"></canvas>
+<div class="knob-rack" style="margin-top:10px">
+<div class="knob-unit" style="padding:8px 12px">
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">Mové w y mirá crecer/achicarse los cuadrados</span><output id="s7-w-out">0.70</output></div>
+<input class="r-w" id="s7-w" max="2.2" min="0.2" step="0.01" type="range" value="0.7"/>
+</div>
+</div>
+</div>
+<div class="stat-row"><span class="stat-chip" id="s7-area"></span></div>
+<div class="step-collapse card" data-step="1" style="margin-top:8px !important;padding:8px 12px !important;font-size:12.4px;line-height:1.4">
+<div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--c-e);margin-bottom:2px">⚠️ Símbolos sobrecargados en papers</div>
+<b>$L$ / $\mathcal{L}$</b>: acá es <i>Loss</i> (en LLMs también cuenta capas); <b>$\Delta$</b>: cambio; <b>$\eta$ / $\alpha$</b>: paso de ajuste (algunos libros usan $h$ para ambos!).
+        </div>
+</div>
+<div>
+<div class="eyebrow">06 · La fórmula, sin misterio</div>
+<h2 style="font-size:clamp(24px,2.7vw,34px);margin-bottom:8px">La escalera de pasos: $\Sigma$ es un <code>for</code></h2>
+<p style="font-size:13.8px;margin-bottom:6px"><b>1. ¿Qué hace?</b> <b>$L$</b> es <i>Loss</i> (<b>MSE</b>, error cuadrático medio): resume en un número qué tan lejos quedaron las predicciones (al elevar al cuadrado no se cancelan y castiga errores grandes).</p>
+<div class="formula-stage" style="margin:6px 0;padding:8px 12px">
+          $$L(\cw, \cb) = \frac{1}{n}\sum_{i=1}^{n}\big(\cyh_i - \cy_i\big)^2$$
+        </div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:4px"><b>2. Leer la fórmula símbolo a símbolo</b> (pasá el mouse por las tarjetas):</p>
+<pre style="font-size:12px;line-height:1.48;padding:10px 14px"><code class="py"><span class="code-line" id="cl-1">def L(w, b):</span><span class="code-line" id="cl-2">    total = 0</span><span class="code-line" id="cl-3">    for i in range(n):            # Σ de i=1 hasta n</span><span class="code-line" id="cl-4">        y_hat = w * x[i] + b      # predicción ŷ_i</span><span class="code-line" id="cl-5">        error = y_hat - y[i]      # (ŷ_i - y_i)</span><span class="code-line" id="cl-6">        total += error ** 2       # al cuadrado</span><span class="code-line" id="cl-7">    return total / n              # promedio (1/n)</span></code></pre>
+<div class="sym-grid" style="grid-template-columns:1fr 1fr;gap:7px;margin-top:8px">
+<div class="sym-card" data-lines="cl-3" style="padding:7px 10px"><div class="sym">$\sum_{i=1}^{n}$</div><div class="desc">Pasá el mouse: es el <code>for</code></div></div>
+<div class="sym-card" data-lines="cl-4,cl-5" style="padding:7px 10px"><div class="sym">$(\cyh_i - \cy_i)$</div><div class="desc">Error del viaje <i>i</i></div></div>
+<div class="sym-card" data-lines="cl-6" style="padding:7px 10px"><div class="sym">$(\ldots)^2$</div><div class="desc">Área del cuadrado</div></div>
+<div class="sym-card" data-lines="cl-7" style="padding:7px 10px"><div class="sym">$\frac{1}{n}$</div><div class="desc">Promedio entre los <i>n</i> viajes</div></div>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 8: EL PAISAJE DEL ERROR EN 1D 
+<section class="slide" data-title="El paisaje del error (1 perilla)" id="slide-8">
+<div class="slide-inner">
+<div class="eyebrow">07 · El cambio de perspectiva</div>
+<h2 style="margin-bottom:8px">Ahora fijamos los datos y graficamos el error</h2>
+<p class="lead" style="margin-bottom:10px;font-size:17.5px">Dejemos <span class="c-b">b = 2.5</span> fija y movamos solo <span class="c-w">w</span>. Cada posición de la perilla tiene un error: al graficarlo aparece una <b>parábola</b>.</p>
+<div class="studio-card" style="padding:12px 16px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<canvas id="s8-data"></canvas>
+<canvas id="s8-loss"></canvas>
+</div>
+<div class="knob-rack" style="max-width:440px;margin:8px auto 0">
+<div class="knob-unit" style="padding:7px 12px">
+<svg class="dial-svg" viewbox="0 0 48 48">
+<circle cx="24" cy="24" fill="#fffbeb" r="21" stroke="#d97706" stroke-width="2.5"></circle>
+<g class="dial-needle" id="s8-dial-w"><line stroke="#d97706" stroke-linecap="round" stroke-width="3.5" x1="24" x2="24" y1="24" y2="7"></line><circle cx="24" cy="24" fill="#d97706" r="4"></circle></g>
+</svg>
+<div class="knob-slider-col">
+<div class="knob-head"><span class="c-w">w (rodá la bolita al fondo del valle)</span><output id="s8-w-out">0.40</output></div>
+<input class="r-w" id="s8-w" max="2.5" min="0" step="0.01" type="range" value="0.4"/>
+</div>
+</div>
+</div>
+</div>
+<div class="aha-pill" data-step="1" style="margin-top:10px;padding:10px 15px;font-size:14.5px">
+<div class="tag">💡 ¡Ah, claro!</div>
+<b>Encontrar la mejor recta = encontrar el punto más bajo de esta curva.</b> Todo el entrenamiento de una red neuronal es bajar hasta el fondo de un valle como este.
+      </div>
+</div>
+</section>
+ SLIDE 9: EL MAPA TOPOGRÁFICO EN 2D 
+<section class="slide" data-title="El mapa del error (2 perillas)" id="slide-9">
+<div class="slide-inner split wide-left">
+<div class="studio-card">
+<div style="font-size:13px;color:var(--muted);margin-bottom:8px">Arrastrá sobre el mapa (izquierda). Azul = valle (error bajo), naranja = montaña. La <b>★</b> es el fondo.</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<canvas id="s9-map" style="cursor:crosshair"></canvas>
+<canvas id="s9-data"></canvas>
+</div>
+<div class="stat-row" id="s9-out"></div>
+</div>
+<div>
+<div class="eyebrow" style="margin-bottom:5px">08 · Dos perillas = un terreno</div>
+<h2 style="font-size:clamp(24px,2.7vw,33px);margin-bottom:8px">¿Cómo se construye este mapa?</h2>
+<p style="font-size:14.2px;line-height:1.45;margin-bottom:6px">Con <span class="c-w">w</span> y <span class="c-b">b</span> a la vez, el mapa es literalmente un <b>doble <code>for</code></b> que prueba cada píxel de la grilla y lo pinta según su error:</p>
+<pre style="font-size:12.2px;line-height:1.48;padding:10px 14px"><code class="py">for w in grilla_w:          # 130 valores de w
+    for b in grilla_b:      # × 130 valores de b
+        pintar(w, b, color=L(w, b))</code></pre>
+<p style="font-size:13.4px;line-height:1.42;color:var(--muted);margin-top:6px;margin-bottom:0">Las líneas blancas son <b>curvas de nivel</b>: unen puntos con el mismo error (como alturas en un mapa de montaña). Vas a ver estos mapas de contorno en casi todos los papers de optimización.</p>
+<div class="step-collapse card" data-step="1" style="margin-top:8px !important;padding:9px 13px !important">
+<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:4px">📖 Cómo se lee en papers: $\min$ vs. $\arg\min$</div>
+<p style="font-size:13.4px;line-height:1.4;margin-bottom:5px">En programación, lo que le pasás a una función es su <b>argumento</b>. De ahí viene <b><code>arg</code></b>:</p>
+<table class="neat" style="font-size:12.8px;line-height:1.38">
+<tr>
+<td style="white-space:nowrap;padding:6px 8px">$\min_{\theta}\, L(\theta)$</td>
+<td style="padding:6px 8px"><b>¿Cuál es el error más bajo?</b> Devuelve el resultado: <b>0.34</b>.<br/><code>min(L(t) for t in grilla)</code></td>
+</tr>
+<tr>
+<td style="white-space:nowrap;padding:6px 8px">$\theta^* = \arg\min_{\theta}\, L(\theta)$</td>
+<td style="padding:6px 8px"><b>¿Qué <i>argumento</i> θ logra ese mínimo?</b> El asterisco <b><code>*</code></b> marca el valor <b>óptimo / mejor encontrado</b> (la ★): <b>(<span class="c-w">1.21</span>, <span class="c-b">2.58</span>)</b>.<br/><code>min(grilla, key=L)</code></td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 10: LA MONTAÑA EN LA NIEBLA (ESCENA CINEMÁTICA OSCURA) 
+<section class="slide dark" data-title="El problema: la montaña en la niebla" id="slide-10">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">09 · El gran obstáculo</div>
+<h2>La computadora no puede ver el mapa</h2>
+<p class="lead">Para dibujar el mapa anterior calculé el error en 16.900 combinaciones. Con 2 perillas tarda un instante. Con <b>mil millones de perillas</b>, no alcanzaría la edad del universo.</p>
+<div class="card" data-step="1" style="margin-top:16px">
+<p>Así que una red neuronal entrenando es exactamente como este explorador: <b>parado en una montaña, de noche, con niebla</b>.</p>
+<p style="color:var(--dark-muted);font-size:15px">No ve dónde está el valle. Solo puede iluminar el metro cuadrado donde está parado y medir su altura (el error actual).</p>
+</div>
+<div class="aha-pill" data-step="2">
+<div class="tag">💡 Pregunta clave</div>
+          Si estás en la niebla y querés bajar, tenés dos opciones: dar <b>pasos al azar</b> a ver si bajás... o <b>sentir con los pies hacia dónde está inclinado el suelo</b>.
+        </div>
+</div>
+<div class="fog-scene">
+<img alt="Explorador en una montaña con niebla" class="anim-kenburns parallax" src="/img/ch01-fog.jpg"/>
+<div class="lantern-glow"></div>
+<div class="fog-layer"></div>
+<div class="fog-layer fog-2"></div>
+</div>
+</div>
+</section>
+ SLIDE 11: ENTRENAR A CIEGAS (EN VIVO) 
+<section class="slide" data-title="Mirá a la computadora aprender en vivo" id="slide-11">
+<div class="slide-inner">
+<div class="eyebrow">10 · Primer algoritmo de entrenamiento</div>
+<h2>Entrenando a ciegas: pasos al azar</h2>
+<div class="split wide-left" style="gap:20px;align-items:start">
+<div class="studio-card">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<div><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">1. CAMINO EN EL MAPA</div><canvas id="s11-map"></canvas></div>
+<div><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">2. RECTA ACTUAL</div><canvas id="s11-data"></canvas></div>
+<div><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">3. CURVA DE LOSS</div><canvas id="s11-hist"></canvas></div>
+</div>
+<div class="btn-row">
+<button class="btn primary" id="s11-run">▶ Entrenar</button>
+<button class="btn" id="s11-reset">↺ Reiniciar</button>
+</div>
+<div class="stat-row" id="s11-out"></div>
+</div>
+<div>
+<pre><code class="py">w, b = 0.15, 14.0
+error = L(w, b)
+
+for paso in range(260):
+    w2 = w + uniform(-0.17, 0.17)
+    b2 = b + uniform(-0.90, 0.90)
+    if L(w2, b2) &lt; error:
+        w, b, error = w2, b2, L(w2, b2)</code></pre>
+<div class="aha-pill" data-step="1" style="margin-top:14px">
+<div class="tag">💡 Por qué hace falta el Capítulo <span class="auto-cap-num" data-cap-slug="derivada">02</span></div>
+            Fijate el contador de <b>desperdiciados (~85%)</b>. Con 2 perillas anda; con millones, adivinar al azar es imposible. En el próximo capítulo aprendemos a <b>sentir la inclinación del piso</b>: la <b>derivada</b>.
+          </div>
+</div>
+</div>
+</div>
+</section>
+ SLIDE 12: DEL UBER A CHATGPT (GRAN CIERRE CINEMÁTICO) 
+<section class="slide dark" data-title="Del Uber a ChatGPT: las 5 piezas" id="slide-12">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">11 · El panorama completo</div>
+<h2>Ya conocés las 5 piezas de toda la IA</h2>
+<p style="color:#cbd5e1;font-size:15.5px">Entre nuestro precio de Uber y un LLM gigante cambia el tamaño de cada pieza, <b>no la arquitectura mental</b>:</p>
+<div class="card" style="padding:10px 14px;margin-top:10px">
+<table class="neat" style="font-size:13px">
+<tr><th>Pieza</th><th>Nuestro Uber</th><th>Un LLM (y nuestra red)</th></tr>
+<tr><td><b>Modelo</b></td><td>$\cw\cx + \cb$</td><td>Bloques de red neuronal (desde Cap. <span class="auto-cap-num" data-cap-slug="neurona">22</span>)</td></tr>
+<tr><td><b>Parámetros</b></td><td>2 perillas</td><td>Millones / miles de millones</td></tr>
+<tr><td><b>Datos</b></td><td>10 viajes</td><td>Miles de millones de fragmentos de texto (Cap. <span class="auto-cap-num" data-cap-slug="tokens-embeddings">30</span>)</td></tr>
+<tr><td><b>Loss</b></td><td>MSE</td><td>Medidor de error para elegir texto (Cap. <span class="auto-cap-num" data-cap-slug="entropia">29</span>)</td></tr>
+<tr><td><b>Optimizador</b></td><td>Pasos al azar</td><td>Cálculo de inclinación para ajustar perillas (Caps. 2–4 y 13)</td></tr>
+</table>
+</div>
+<div class="aha-pill" style="margin-top:10px;padding:8px 12px;font-size:13px">
+<div class="tag">💡 Entrenamiento vs. Inferencia</div>
+<b>Entrenar:</b> girar las perillas $\theta$ con ejemplos para bajar $L$.  ·  <b>Inferencia:</b> congelar $\theta^*$ y solo llamar $f_{\theta^*}(x)$ sobre datos nuevos.
+        </div>
+<div class="btn-row" style="margin-top:14px">
+<a class="btn primary" href="/c/derivada" data-chapter-link="derivada">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="derivada">02</span> — La derivada →</a>
+<a class="btn ghost-dark" href="/">Mapa del Curso</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="De dos perillas a una catedral de miles de millones de perillas" class="anim-kenburns parallax" src="/img/ch01-scale.jpg"/>
+</div>
+</div>
+</section>

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>AIMaths — Resumen Visual Parte 2: Álgebra lineal (Caps. 06–10)</title>
+  <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="sheet.css">
+</head>
+<body>
+
+<!-- ===================== PÁGINA 1: CAPS. 06–08 ===================== -->
+<section class="sheet" id="page-1">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 2 · Álgebra lineal: Vectores y Matrices</h1>
+        <div class="sub">Cómo los números se vuelven flechas, similitudes y transformaciones del espacio — base de todo LLM.</div>
+      </div>
+      <div class="badge">CAPS. 06–10 · PÁG. 1/2</div>
+    </header>
+  </div>
+
+  <!-- CAP 06: VECTORES, NORMAS Y EMBEDDINGS -->
+  <div class="card accent-left">
+    <div class="sec-tag">Cap. 06 · Vectores, normas y embeddings (flechas con geometría)</div>
+    <div class="grid-2-wide">
+      <div>
+        <h2>Un vector es una flecha; un embedding es una idea</h2>
+        <p>Un vector $\mathbf{x} \in \mathbb{R}^d$ guarda $d$ coordenadas. Su largo real es la <b>norma $\ell_2$</b>: $\|\mathbf{x}\|_2 = \sqrt{\sum x_i^2}$. Para quedarte <i>solo con la dirección</i> dividís por su largo y obtenés el <b>vector unitario</b> $\hat{\mathbf{x}} = \mathbf{x} / \|\mathbf{x}\|_2$ (largo exacto $1$).</p>
+        <p><b>Superposición en alta dimensión:</b> en 2D entran solo 2 flechas a $90^\circ$. Pero en $d=512$ o $4096$, ¡casi cualquier par al azar cae cerca de $90^\circ$! Así un LLM guarda 50.000+ palabras y conceptos en 4.096 ejes sin pisarse.</p>
+      </div>
+      <div>
+        <div class="svg-wrap" style="margin-top:0">
+          <svg viewBox="0 0 280 106" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L9 5 L0 9 Z" fill="#18181b"/>
+              </marker>
+              <marker id="arrRed2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L9 5 L0 9 Z" fill="#e05a47"/>
+              </marker>
+              <marker id="arrTeal2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L9 5 L0 9 Z" fill="#0d9488"/>
+              </marker>
+            </defs>
+            <!-- Left: 2D vector & unit vector -->
+            <line x1="18" y1="88" x2="128" y2="88" stroke="#d4d4d8" stroke-width="1"/>
+            <line x1="18" y1="88" x2="18" y2="12" stroke="#d4d4d8" stroke-width="1"/>
+            <circle cx="18" cy="88" r="24" fill="none" stroke="#a7f3d0" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <!-- Full vector x -->
+            <line x1="18" y1="88" x2="108" y2="28" stroke="#18181b" stroke-width="2" marker-end="url(#arrInk)"/>
+            <text x="112" y="25" font-size="9" font-weight="800" fill="#18181b">x = (3, 2)</text>
+            <text x="26" y="42" font-size="7.8" fill="#52525b">‖x‖₂ = √13</text>
+            <!-- Unit vector x_hat -->
+            <line x1="18" y1="88" x2="38" y2="75" stroke="#0d9488" stroke-width="2.4" marker-end="url(#arrTeal2)"/>
+            <text x="43" y="84" font-size="8.2" font-weight="800" fill="#0d9488">x̂ (largo 1)</text>
+            <!-- Right: High-dim superposition -->
+            <line x1="146" y1="10" x2="146" y2="96" stroke="#e4e4e7" stroke-dasharray="3 3"/>
+            <text x="213" y="18" text-anchor="middle" font-size="8.2" font-weight="800" fill="#7c3aed">Alta dim (d = 4096)</text>
+            <circle cx="213" cy="58" r="28" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+            <line x1="213" y1="58" x2="239" y2="55" stroke="#e05a47" stroke-width="1.6" marker-end="url(#arrRed2)"/>
+            <line x1="213" y1="58" x2="210" y2="32" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrTeal2)"/>
+            <line x1="213" y1="58" x2="191" y2="69" stroke="#2563eb" stroke-width="1.4"/>
+            <path d="M213 48 L223 48 L223 58" fill="none" stroke="#7c3aed" stroke-width="1"/>
+            <text x="213" y="99" text-anchor="middle" font-size="7.6" font-weight="700" fill="#6b21a8">casi todo par cae a ≈90°</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-top:4px">
+      <div class="op-box">
+        <div class="op-sym">$\ell_1$ (Manhattan)</div>
+        <div class="op-desc">$\sum |x_i|$ · camina por cuadras; empuja pesos a <b>cero exacto</b> (sparsity).</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">$\ell_2$ (Euclídea)</div>
+        <div class="op-desc">$\sqrt{\sum x_i^2}$ · largo en línea recta; la norma por defecto en IA.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">$\ell_\infty$ (Pico máx.)</div>
+        <div class="op-desc">$\max_i |x_i|$ · solo mira la coordenada más grande (ataques/clipping).</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">RMS (Promedio)</div>
+        <div class="op-desc">$\sqrt{\frac{1}{d}\sum x_i^2}$ · divide por $d$ para que no se infle (<b>RMSNorm</b>).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAP 07 + CAP 08A SIDE BY SIDE -->
+  <div class="grid-2">
+    <!-- CAP 07 -->
+    <div class="card teal-left">
+      <div class="sec-tag teal">Cap. 07 · Producto punto, similitud coseno y Welch</div>
+      <h2>Medir qué tanto apuntan para el mismo lado</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 124" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="aB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#2563eb"/>
+            </marker>
+            <marker id="aG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#059669"/>
+            </marker>
+            <marker id="aR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#e11d48"/>
+            </marker>
+          </defs>
+          <!-- Left: 3 dot product signs -->
+          <text x="82" y="14" text-anchor="middle" font-size="8.4" font-weight="800" fill="#0d9488">Signo de a · b</text>
+          <!-- > 0 -->
+          <line x1="16" y1="44" x2="54" y2="44" stroke="#2563eb" stroke-width="1.8" marker-end="url(#aB)"/>
+          <line x1="16" y1="44" x2="48" y2="27" stroke="#059669" stroke-width="1.8" marker-end="url(#aG)"/>
+          <text x="72" y="42" font-size="8" font-weight="800" fill="#059669">&gt; 0 (similares)</text>
+          <!-- = 0 -->
+          <line x1="16" y1="78" x2="54" y2="78" stroke="#2563eb" stroke-width="1.8" marker-end="url(#aB)"/>
+          <line x1="16" y1="78" x2="16" y2="54" stroke="#7c3aed" stroke-width="1.8"/>
+          <rect x="16" y="71" width="7" height="7" fill="none" stroke="#7c3aed" stroke-width="1"/>
+          <text x="72" y="75" font-size="8" font-weight="800" fill="#7c3aed">= 0 (a ⊥ b, 90°)</text>
+          <!-- < 0 -->
+          <line x1="36" y1="106" x2="64" y2="106" stroke="#2563eb" stroke-width="1.8" marker-end="url(#aB)"/>
+          <line x1="36" y1="106" x2="10" y2="106" stroke="#e11d48" stroke-width="1.8" marker-end="url(#aR)"/>
+          <text x="72" y="109" font-size="8" font-weight="800" fill="#be123c">&lt; 0 (opuestos)</text>
+
+          <!-- Divider -->
+          <line x1="164" y1="8" x2="164" y2="118" stroke="#e4e4e7" stroke-dasharray="3 3"/>
+
+          <!-- Right: rey - hombre + mujer ≈ reina -->
+          <text x="247" y="14" text-anchor="middle" font-size="8.4" font-weight="800" fill="#b45309">Aritmética de embeddings</text>
+          <!-- Points -->
+          <circle cx="192" cy="94" r="3.5" fill="#2563eb"/>
+          <text x="192" y="108" text-anchor="middle" font-size="8" font-weight="700" fill="#1d4ed8">hombre</text>
+          <circle cx="294" cy="94" r="3.5" fill="#0d9488"/>
+          <text x="294" y="108" text-anchor="middle" font-size="8" font-weight="700" fill="#0f766e">mujer</text>
+          <circle cx="206" cy="40" r="3.5" fill="#d97706"/>
+          <text x="206" y="32" text-anchor="middle" font-size="8" font-weight="700" fill="#b45309">rey</text>
+          <circle cx="308" cy="40" r="4" fill="#e05a47"/>
+          <text x="304" y="32" text-anchor="middle" font-size="8.2" font-weight="800" fill="#be123c">reina</text>
+          <!-- Arrows -->
+          <line x1="196" y1="94" x2="288" y2="94" stroke="#71717a" stroke-width="1.3" stroke-dasharray="3 2"/>
+          <line x1="210" y1="40" x2="301" y2="40" stroke="#e05a47" stroke-width="1.8" marker-end="url(#aR)"/>
+          <line x1="193" y1="90" x2="205" y2="45" stroke="#d97706" stroke-width="1.3"/>
+          <line x1="295" y1="90" x2="307" y2="45" stroke="#d97706" stroke-width="1.3" stroke-dasharray="3 2"/>
+          <text x="255" y="68" text-anchor="middle" font-size="7.6" font-weight="700" fill="#52525b">+ género →</text>
+          <text x="247" y="120" text-anchor="middle" font-size="7.6" font-family="monospace" fill="#18181b">rey − hombre + mujer ≈ reina</text>
+        </svg>
+      </div>
+      <div class="formula-box">
+        $$\mathbf{a}\cdot\mathbf{b} = \sum a_i b_i = \|\mathbf{a}\|\|\mathbf{b}\|\cos\theta \quad\Rightarrow\quad \cos\theta = \hat{\mathbf{a}}\cdot\hat{\mathbf{b}}$$
+      </div>
+      <p><b>Coseno vs. producto punto:</b> el producto punto se infla si una flecha es larga. La <b>similitud coseno</b> normaliza ambas a largo 1 (siempre entre $-1$ y $+1$). Ortogonalidad: $\mathbf{a} \perp \mathbf{b} \iff \mathbf{a}\cdot\mathbf{b} = 0$.</p>
+      <div class="pill info" style="margin-top:4px">
+        <b>Cota de Welch:</b> si metés $N > d$ claves unitarias en $\mathbb{R}^d$, el solapamiento mínimo inevitable cumple $\max_{i\neq j}|\hat{\mathbf{k}}_i\cdot\hat{\mathbf{k}}_j| \ge \sqrt{\frac{N-d}{d(N-1)}}$.
+      </div>
+    </div>
+
+    <!-- CAP 08A -->
+    <div class="card blue-left">
+      <div class="sec-tag blue">Cap. 08 · Matrices como transformaciones</div>
+      <h2>$\mathbf{W}\mathbf{x}$ mueve toda la grilla (mirá las columnas)</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 124" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="aI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#e05a47"/>
+            </marker>
+            <marker id="aJ" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#0d9488"/>
+            </marker>
+            <marker id="aM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#2563eb"/>
+            </marker>
+          </defs>
+          <!-- Before: unit square -->
+          <text x="64" y="14" text-anchor="middle" font-size="8.2" font-weight="800" fill="#52525b">Antes (área = 1)</text>
+          <rect x="34" y="54" width="44" height="44" fill="#f4f4f5" stroke="#d4d4d8" stroke-width="1"/>
+          <line x1="34" y1="98" x2="78" y2="98" stroke="#e05a47" stroke-width="2.2" marker-end="url(#aI)"/>
+          <line x1="34" y1="98" x2="34" y2="54" stroke="#0d9488" stroke-width="2.2" marker-end="url(#aJ)"/>
+          <text x="80" y="109" text-anchor="middle" font-size="8.5" font-weight="800" fill="#e05a47">î = (1,0)</text>
+          <text x="20" y="54" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0d9488">ĵ</text>
+
+          <!-- Transform arrow -->
+          <line x1="106" y1="72" x2="146" y2="72" stroke="#2563eb" stroke-width="2" marker-end="url(#aM)"/>
+          <text x="126" y="64" text-anchor="middle" font-size="9" font-weight="800" fill="#1d4ed8">W · x</text>
+
+          <!-- After: parallelogram -->
+          <text x="242" y="14" text-anchor="middle" font-size="8.2" font-weight="800" fill="#1d4ed8">Después: área = |det(W)|</text>
+          <polygon points="172,98 250,82 288,32 210,48" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+          <line x1="172" y1="98" x2="248" y2="82" stroke="#e05a47" stroke-width="2.2" marker-end="url(#aI)"/>
+          <line x1="172" y1="98" x2="209" y2="50" stroke="#0d9488" stroke-width="2.2" marker-end="url(#aJ)"/>
+          <text x="266" y="95" text-anchor="middle" font-size="8" font-weight="800" fill="#e05a47">col 1 (Wî)</text>
+          <text x="188" y="42" text-anchor="middle" font-size="8" font-weight="800" fill="#0d9488">col 2 (Wĵ)</text>
+          <text x="232" y="71" text-anchor="middle" font-size="8.2" font-weight="800" fill="#1e40af">|det(W)|</text>
+          <text x="242" y="117" text-anchor="middle" font-size="7.6" fill="#be123c">Si det(W) = 0 → aplasta a línea (sin inversa)</text>
+        </svg>
+      </div>
+      <div class="formula-box">
+        $$\mathbf{W}\mathbf{x} = x_1\mathbf{c}_1 + x_2\mathbf{c}_2 \qquad\text{y ortogonal:}\quad \mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$$
+      </div>
+      <p><b>2 lecturas de $\mathbf{W}\mathbf{x}$:</b> por <b>filas</b> son $m$ productos punto a la vez; por <b>columnas</b> te dice exactamente adónde aterrizan $\hat{\mathbf{i}}$ y $\hat{\mathbf{j}}$. La <b>transpuesta</b> <code>W.T</code> ($\mathbf{W}^\top$) intercambia filas por columnas.</p>
+      <div class="pill good" style="margin-top:4px">
+        <b>Ortogonales ($\mathbf{Q}$):</b> rotan o espejan sin estirar ($\|\mathbf{Q}\mathbf{x}\|_2=\|\mathbf{x}\|_2$, $|\det|=1$). Su inversa es gratis: $\mathbf{Q}^{-1} = \mathbf{Q}^\top$.
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM TABLE PAGE 1 -->
+  <div class="card white">
+    <div class="sec-tag">PyTorch al toque · Caps. 06 al 08</div>
+    <table class="ref">
+      <thead>
+        <tr>
+          <th style="width:21%">Concepto</th>
+          <th style="width:19%">En papers</th>
+          <th style="width:37%">PyTorch 1-liner</th>
+          <th style="width:23%">Cuándo lo usás</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Norma $\ell_2$ y unitario</b></td>
+          <td>$\|\mathbf{x}\|_2$, $\hat{\mathbf{x}}$</td>
+          <td><code>x.norm()</code> · <code>F.normalize(x, dim=-1)</code></td>
+          <td>Quedarte solo con dirección (embeddings).</td>
+        </tr>
+        <tr>
+          <td><b>Producto punto / Coseno</b></td>
+          <td>$\mathbf{a}\cdot\mathbf{b}$, $\cos\theta$</td>
+          <td><code>a @ b</code> · <code>F.cosine_similarity(a, b, 0)</code></td>
+          <td>Búsqueda semántica y atención $QK^\top$.</td>
+        </tr>
+        <tr>
+          <td><b>Capa lineal y transpuesta</b></td>
+          <td>$\mathbf{W}\mathbf{x}$, $\mathbf{W}^\top$</td>
+          <td><code>W @ x</code> · <code>W.T</code> · <code>nn.Linear(d_in, d_out)</code></td>
+          <td>Transformar espacios de features.</td>
+        </tr>
+        <tr>
+          <td><b>Determinante y ortogonal</b></td>
+          <td>$\det(\mathbf{W})$, $\mathbf{Q}^\top\mathbf{Q}=\mathbf{I}$</td>
+          <td><code>torch.linalg.det(W)</code> · <code>Q.T @ Q</code></td>
+          <td>Chequear colapso y rotaciones estables.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 2 (Álgebra lineal)</span>
+    <span>Anclas: embeddings (rey/reina) · transformación de grilla · tensores (B,T,D)</span>
+    <span>Página 1 / 2</span>
+  </footer>
+</section>
+
+<!-- ===================== PÁGINA 2: CAPS. 08–10 ===================== -->
+<section class="sheet" id="page-2">
+  <div>
+    <header class="masthead">
+      <div>
+        <div class="kicker">AIMaths · Hoja de Referencia Visual (Imprimible A4)</div>
+        <h1>Parte 2 · Proyecciones, Tensores, SVD y LoRA</h1>
+        <div class="sub">Separar señales, operar en 4D sin loops y comprimir matrices gigantes en adaptadores diminutos.</div>
+      </div>
+      <div class="badge">CAPS. 08–10 · PÁG. 2/2</div>
+    </header>
+  </div>
+
+  <!-- TOP ROW: PROYECCIONES (CAP 08B) + TENSORES (CAP 09) -->
+  <div class="grid-2">
+    <!-- CAP 08B: PROYECCIONES ORTOGONALES -->
+    <div class="card purple-left">
+      <div class="sec-tag purple">Cap. 08 · Proyecciones ortogonales</div>
+      <h2>Separar señal o borrar sesgo con $\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top$</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 108" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="aP1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#18181b"/>
+            </marker>
+            <marker id="aP2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#7c3aed"/>
+            </marker>
+            <marker id="aP3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 Z" fill="#059669"/>
+            </marker>
+          </defs>
+          <!-- Axis u_hat -->
+          <line x1="22" y1="86" x2="306" y2="86" stroke="#d4d4d8" stroke-width="1.4"/>
+          <line x1="22" y1="86" x2="96" y2="86" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#aP2)"/>
+          <text x="54" y="101" text-anchor="middle" font-size="8.2" font-weight="800" fill="#7c3aed">û (eje sesgo)</text>
+          <!-- Vector x -->
+          <line x1="22" y1="86" x2="210" y2="22" stroke="#18181b" stroke-width="2.2" marker-end="url(#aP1)"/>
+          <text x="112" y="42" text-anchor="middle" font-size="8.8" font-weight="800" fill="#18181b">x ("reina")</text>
+          <!-- Shadow Px -->
+          <line x1="22" y1="86" x2="208" y2="86" stroke="#7c3aed" stroke-width="3" opacity="0.35"/>
+          <text x="184" y="101" text-anchor="middle" font-size="8.2" font-weight="800" fill="#6b21a8">P·x = (û·x)û (sombra)</text>
+          <!-- Residual x - Px -->
+          <line x1="210" y1="86" x2="210" y2="26" stroke="#059669" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#aP3)"/>
+          <rect x="202" y="78" width="8" height="8" fill="none" stroke="#059669" stroke-width="1.2"/>
+          <text x="266" y="53" text-anchor="middle" font-size="8.2" font-weight="800" fill="#047857">x − P·x</text>
+          <text x="266" y="65" text-anchor="middle" font-size="7.6" fill="#065f46">(limpio, a 90°)</text>
+        </svg>
+      </div>
+      <div class="formula-box">
+        $$\mathbf{P} = \hat{\mathbf{u}}\hat{\mathbf{u}}^\top \quad\text{cumple}\quad \mathbf{P}^2 = \mathbf{P} \;\text{ y }\; \mathbf{x}_{\text{limpio}} = \mathbf{x} - \mathbf{P}\mathbf{x}$$
+      </div>
+      <p><b>Idempotencia ($\mathbf{P}^2=\mathbf{P}$):</b> proyectar una sombra dos veces devuelve la misma sombra. En PyTorch: <code style="white-space:nowrap">P = torch.outer(u, u)</code> y <code style="white-space:nowrap">x_clean = x - P @ x</code>.</p>
+    </div>
+
+    <!-- CAP 09: TENSORES, BROADCASTING, BMM, EINSUM -->
+    <div class="card amber-left">
+      <div class="sec-tag amber">Cap. 09 · Tensores (B, T, D), broadcasting y einsum</div>
+      <h2>Batches, cabezas y expertos sin un solo <code>for</code></h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 330 64" xmlns="http://www.w3.org/2000/svg">
+          <!-- 3D Cube (B, T, D) -->
+          <polygon points="18,22 68,22 84,10 34,10" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <rect x="18" y="22" width="50" height="32" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+          <polygon points="68,22 84,10 84,42 68,54" fill="#fde68a" stroke="#d97706" stroke-width="1.2"/>
+          <text x="43" y="41" text-anchor="middle" font-size="8.2" font-weight="800" fill="#92400e">(B, T, D)</text>
+          <text x="43" y="62" text-anchor="middle" font-size="7.2" fill="#78350f">D (features)</text>
+          <text x="9" y="40" text-anchor="middle" font-size="7.2" fill="#78350f">T</text>
+          <text x="86" y="13" font-size="7.2" fill="#78350f">B</text>
+
+          <!-- Broadcasting + einsum summary -->
+          <rect x="106" y="6" width="218" height="52" rx="6" fill="#fafaf9" stroke="#e4e4e7"/>
+          <text x="114" y="20" font-size="7.8" font-weight="800" fill="#b45309">Broadcasting: alinea por la derecha</text>
+          <text x="114" y="33" font-size="7.6" font-family="monospace" fill="#18181b">(3, 4) + (4,) → estira el 1 sin copiar RAM</text>
+          <text x="114" y="48" font-size="7.6" font-weight="700" fill="#0d9488">bmm: (B,N,K)@(B,K,M) · expertos: (E,D,H)</text>
+        </svg>
+      </div>
+      <pre><code><span class="cm"># Batch matmul (misma B, contrae K):</span>
+out = torch.<span class="fn">bmm</span>(A, B)          <span class="cm"># (B,N,K)@(B,K,M)</span>
+<span class="cm"># E=16 expertos (E,D,H) en paralelo sin for:</span>
+y = torch.<span class="fn">einsum</span>(<span class="num">"btd,edh->bteh"</span>, x, W_exp)</code></pre>
+      <p style="margin-top:4px"><b>Regla de <code>einsum</code>:</b> las letras que desaparecen a la derecha (<code>d</code>) se multiplican y suman; las que quedan definen el shape final.</p>
+    </div>
+  </div>
+
+  <!-- CAP 10: AUTOVALORES, SVD, RANGO, KAPPA, LORA, FASTPOLAR-4 -->
+  <div class="card accent-left">
+    <div class="sec-tag">Cap. 10 · Lo que hay dentro de una matriz: Autovalores, SVD, $\kappa$, LoRA y FastPolar-4</div>
+    <h2>Toda matriz $\mathbf{W}$ se desarma en: rotar ($\mathbf{V}^\top$) → estirar ($\boldsymbol{\Sigma}$) → rotar ($\mathbf{U}$)</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 740 84" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#52525b"/>
+          </marker>
+        </defs>
+        <!-- SVD 3-step pipeline -->
+        <text x="195" y="12" text-anchor="middle" font-size="8.4" font-weight="800" fill="#1d4ed8">SVD: W = U · Σ · Vᵀ (vale para cualquier matriz m×n)</text>
+        <rect x="8" y="20" width="90" height="44" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+        <text x="53" y="37" text-anchor="middle" font-size="9" font-weight="800" fill="#1d4ed8">1. Rotar (Vᵀ)</text>
+        <text x="53" y="53" text-anchor="middle" font-size="7.6" fill="#52525b">alinea a ejes clave</text>
+
+        <line x1="98" y1="42" x2="120" y2="42" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrS)"/>
+
+        <rect x="124" y="20" width="136" height="44" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+        <text x="192" y="37" text-anchor="middle" font-size="9" font-weight="800" fill="#b45309">2. Estirar (Σ = diag σᵢ)</text>
+        <text x="192" y="53" text-anchor="middle" font-size="7.6" font-family="monospace" fill="#92400e">σ₁ ≥ σ₂ ≥ … · rango=#(σᵢ&gt;0)</text>
+
+        <line x1="260" y1="42" x2="282" y2="42" stroke="#52525b" stroke-width="1.4" marker-end="url(#arrS)"/>
+
+        <rect x="286" y="20" width="90" height="44" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+        <text x="331" y="37" text-anchor="middle" font-size="9" font-weight="800" fill="#047857">3. Rotar (U)</text>
+        <text x="331" y="53" text-anchor="middle" font-size="7.6" fill="#52525b">ubica en salida</text>
+
+        <!-- Divider -->
+        <line x1="392" y1="8" x2="392" y2="76" stroke="#e4e4e7" stroke-dasharray="3 3"/>
+
+        <!-- LoRA visual -->
+        <text x="566" y="12" text-anchor="middle" font-size="8.4" font-weight="800" fill="#e05a47">LoRA: congelá W₀ y entrená ΔW = B · A (rango r ≪ d)</text>
+        <!-- W0 big square -->
+        <rect x="410" y="20" width="48" height="48" rx="4" fill="#f4f4f5" stroke="#71717a" stroke-width="1.3"/>
+        <text x="434" y="42" text-anchor="middle" font-size="8.8" font-weight="800" fill="#52525b">W₀ ❄️</text>
+        <text x="434" y="55" text-anchor="middle" font-size="7.2" font-family="monospace" fill="#71717a">d×d</text>
+        <text x="470" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#18181b">+</text>
+        <!-- B tall skinny -->
+        <rect x="484" y="20" width="16" height="48" rx="3" fill="#fff1f2" stroke="#e05a47" stroke-width="1.5"/>
+        <text x="492" y="47" text-anchor="middle" font-size="8.5" font-weight="800" fill="#be123c">B</text>
+        <text x="492" y="78" text-anchor="middle" font-size="7.2" font-family="monospace" fill="#be123c">d×r</text>
+        <text x="509" y="47" text-anchor="middle" font-size="10" font-weight="800" fill="#52525b">·</text>
+        <!-- A wide skinny -->
+        <rect x="518" y="36" width="48" height="16" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+        <text x="542" y="47" text-anchor="middle" font-size="8.5" font-weight="800" fill="#b45309">A</text>
+        <text x="542" y="64" text-anchor="middle" font-size="7.2" font-family="monospace" fill="#b45309">r×d</text>
+
+        <!-- Savings callout -->
+        <rect x="580" y="20" width="152" height="48" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+        <text x="656" y="35" text-anchor="middle" font-size="8.2" font-weight="800" fill="#047857">4096×4096 con r = 8</text>
+        <text x="656" y="49" text-anchor="middle" font-size="7.8" font-family="monospace" fill="#065f46">16.7M → 65K pesos</text>
+        <text x="656" y="61" text-anchor="middle" font-size="7.6" font-weight="800" fill="#059669">¡99.6% de ahorro!</text>
+        <text x="195" y="77" text-anchor="middle" font-size="7.5" fill="#52525b">Si σₖ ≈ 0 podés tirarlo (Eckart-Young: mejor compresión rango k)</text>
+      </svg>
+    </div>
+
+    <div class="grid-4" style="margin-top:4px">
+      <div class="op-box">
+        <div class="op-sym">$\mathbf{A}\mathbf{v} = \lambda\mathbf{v}$</div>
+        <div class="op-desc"><b>Autovectores:</b> ejes que $\mathbf{A}$ solo estira por $\lambda$ (sin girar).</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">$\kappa = \sigma_{\max}/\sigma_{\min}$</div>
+        <div class="op-desc"><b>Condición:</b> $\kappa=1$ ortogonal ideal; $\kappa \gg 1$ señal explota/muere.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">FastPolar-4</div>
+        <div class="op-desc">4 pasos Newton-Schulz llevan $\sigma_i \to 1$ ($\mathbf{U}\mathbf{V}^\top$) <b>sin SVD</b>.</div>
+      </div>
+      <div class="op-box">
+        <div class="op-sym">Átomos rango-2</div>
+        <div class="op-desc">$\mathbf{u}_1\mathbf{v}_1^\top + \mathbf{u}_2\mathbf{v}_2^\top$: 4 vectores guardan un recuerdo (64× menos).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: DICCIONARIO RÁPIDO + ALERTAS DE SÍMBOLOS SOBRECARGADOS -->
+  <div class="card white">
+    <div class="sec-tag">Diccionario rápido (Caps. 08–10) + Alertas de lectura</div>
+    <table class="ref">
+      <thead>
+        <tr>
+          <th style="width:22%">Concepto</th>
+          <th style="width:24%">Fórmula</th>
+          <th style="width:31%">PyTorch 1-liner</th>
+          <th style="width:23%">Idea clave</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Proyección ortogonal</b></td>
+          <td>$\mathbf{P}=\hat{\mathbf{u}}\hat{\mathbf{u}}^\top$, $\mathbf{P}^2=\mathbf{P}$</td>
+          <td><code>P = torch.outer(u, u); x - P @ x</code></td>
+          <td>Extraer señal o borrar un sesgo.</td>
+        </tr>
+        <tr>
+          <td><b>SVD y rango</b></td>
+          <td>$\mathbf{W}=\mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$</td>
+          <td><code>U, S, Vh = torch.linalg.svd(W)</code></td>
+          <td>Rango = ejes vivos ($\sigma_i > 0$).</td>
+        </tr>
+        <tr>
+          <td><b>Condición $\kappa$</b></td>
+          <td>$\kappa = \sigma_{\max}/\sigma_{\min}$</td>
+          <td><code>S[0] / S[-1]</code> · <code>linalg.cond(W)</code></td>
+          <td>Mide estabilidad numérica.</td>
+        </tr>
+        <tr>
+          <td><b>LoRA / Átomo r-2</b></td>
+          <td>$\Delta\mathbf{W}=\mathbf{B}\mathbf{A}$, $\sum_{j=1}^2 \mathbf{u}_j\mathbf{v}_j^\top$</td>
+          <td><code>W0 + (B @ A) * (alpha / r)</code></td>
+          <td>Adaptación y memoria de rango bajo.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pill warn" style="margin-top:5px">
+      <b>⚠️ Símbolos sobrecargados para no confundir:</b>
+      <b>$\hat{\mathbf{x}}$ vs. $\hat{y}$</b>: sombrero en vector negrita = <i>unitario</i> ($\|\hat{\mathbf{x}}\|_2=1$); sombrero en escalar = <i>predicción</i> del modelo. ·
+      <b>$\mathbf{Q}$</b>: acá es matriz <i>ortogonal</i> ($\mathbf{Q}^\top\mathbf{Q}=\mathbf{I}$); en Transformers será la matriz de <i>Queries</i>. ·
+      <b>$\ell_p$</b> ($\ell_1, \ell_2, \ell_\infty$): normas de vector — no confundir con $L$ (loss) ni $L$ (cantidad de capas).
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>AIMaths · Parte 2 (Álgebra lineal)</span>
+    <span>Siguiente bloque → Parte 3: Redes neuronales (Caps. 11–15)</span>
+    <span>Página 2 / 2</span>
+  </footer>
+</section>
+
+<script src="../../vendor/katex/katex.min.js"></script>
+<script src="../../vendor/katex/contrib/auto-render.min.js"></script>
+<script>
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false }
+    ],
+    throwOnError: false
+  });
+</script>
+</body>
+</html>
