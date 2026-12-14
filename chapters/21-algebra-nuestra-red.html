@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>21 · Álgebra en nuestra red: FastPolar-4 y Rank-2 — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="21">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 21 · Álgebra en nuestra red: FastPolar-4 y Rank-2</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 07</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 21</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Álgebra en nuestra red">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 21 · Parte 2 — Por dentro de una matriz (6 de 6)</div>
+        <h1>Álgebra en nuestra red: FastPolar-4 y Rank-2</h1>
+        <p class="lead">Todo lo que aprendiste en la Parte 2 no es teoría de pizarrón: está corriendo <b>hoy mismo adentro de tu proyecto <code>red/</code></b>.</p>
+        <p style="color:var(--muted);font-size:15px">Hoy conectamos ortogonalidad, rango y SVD directo con <b><code>FastPolar-4</code></b> (Muon) y los <b>átomos Rank-2</b> de tu memoria episódica.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 21 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch10f-cover.jpg" alt="Cuatro lentes iterativas enderezando una grilla torcida en una grilla ortogonal perfecta" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PROBLEMA 1 — ORTOGONALIZAR UN GRADIENTE SIN SVD -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: volver ortogonal un gradiente en milisegundos">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Problema real en el optimizador Muon</div>
+        <h2>Queremos bajar $\kappa$ a `1` en cada paso… pero la SVD es lentísima en GPU</h2>
+        <p style="font-size:15px">El optimizador <b>Muon</b> (Cap. 24) hace algo genial: agarra la matriz de gradiente $\mathbf{G}$ y reemplaza todos sus valores singulares $\sigma_i$ por <b>`1`</b> (el <i>factor polar</i> $\mathbf{U}\mathbf{V}^\top$, con $\kappa = 1$ perfecto).</p>
+        <p style="font-size:15px">El problema: correr <code>torch.linalg.svd(G)</code> en cada paso del entrenamiento frena la GPU 10×.</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 Existe ESTO: iteración de Newton-Schulz (<code>FastPolar-4</code>)</div>
+          Solo usando <b>4 multiplicaciones de matrices</b> en <code>bf16</code> (lo que la GPU hace a máxima velocidad), empujás todos los $\sigma_i$ hacia <code>1.0</code> sin llamar jamás a <code>svd()</code>!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">La receta de 4 pasos (polinomio quíntico en GPU):</div>
+        <div class="formula-stage" style="padding:12px;font-size:15px">
+          $$\mathbf{X}_{k+1} = a\,\mathbf{X}_k + b\,(\mathbf{X}_k\mathbf{X}_k^\top)\mathbf{X}_k + c\,(\mathbf{X}_k\mathbf{X}_k^\top)^2\mathbf{X}_k$$
+        </div>
+        <p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Cada paso aplica una curva mágica $p(\sigma) = a\sigma + b\sigma^3 + c\sigma^5$ que empuja cualquier $\sigma \in (0, 1]$ directo hacia <code>1.0</code> en solo 4 iteraciones!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LABORATORIO INTERACTIVO DE FASTPOLAR-4 -->
+  <section class="slide" id="slide-3" data-title="Laboratorio: mirá cómo 4 pasos aplastan todos los σ hacia 1">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · Miralo converger en vivo</div>
+        <h2>Avanzá de paso 0 a paso 4 y mirá morir al número de condición $\kappa$</h2>
+        <p style="font-size:14.6px">Arrancamos con 5 valores singulares desparejos (`[1.0, 0.65, 0.35, 0.15, 0.05]`, $\kappa = 20$). Apretá los pasos de Newton-Schulz:</p>
+
+        <div class="btn-row" id="c10f-steps" style="margin:12px 0;gap:6px;flex-wrap:wrap">
+          <button class="btn primary" data-st="0">Paso 0</button>
+          <button class="btn" data-st="1">Paso 1</button>
+          <button class="btn" data-st="2">Paso 2</button>
+          <button class="btn" data-st="3">Paso 3</button>
+          <button class="btn" data-st="4">Paso 4</button>
+        </div>
+
+        <pre style="font-size:12.2px;margin-top:8px"><code class="py"># FastPolar-4 (4 iteraciones, 100% matmul en BF16)
+X = G / (G.norm() + 1e-7)
+for _ in range(4):
+    A = X @ X.T
+    X = 3.4445*X - 4.7750*(A @ X) + 2.0315*(A @ A @ X)</code></pre>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Los 5 valores singulares convergiendo a la línea verde (<code>1.0</code>):</div>
+        <canvas id="c10f-s3-canvas"></canvas>
+        <div class="stat-row" id="c10f-s3-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: PROBLEMA 2 — ATOMOS RANK-2 EN HYPERCARTRIDGE -->
+  <section class="slide" id="slide-4" data-title="Átomos Rank-2 en nuestra memoria episódica">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">03 · Rango 2 en tu proyecto <code>red/</code></div>
+        <h2>¿Cómo guarda recuerdos rápidos <code>HyperCartridgeModel</code> sin explotar VRAM?</h2>
+        <p style="font-size:15px">En vez de guardar una matriz entera `D × D` por cada recuerdo o episodio nuevo, tu arquitectura guarda <b>átomos de Rango 2</b> (exactamente la idea del Cap. 17 y 10D!):</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\Delta\mathbf{M} = \mathbf{u}_1\mathbf{v}_1^\top + \mathbf{u}_2\mathbf{v}_2^\top$$
+        </div>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">🧩 Lo mejor de dos mundos</div>
+          <b>Rango 1</b> a veces es demasiado rígido (una sola dirección), y una matriz entera es carísima. <b>Rango 2</b> cuesta solo 4 vectores (`4D` floats) y ya permite capturar pares de asociación + corrección al instante!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Aplicar un átomo Rank-2 a un vector $\mathbf{x}$ cuesta solo $O(D)$:</div>
+        <pre style="font-size:12.4px"><code class="py"># Sin materializar nunca la matriz (D, D)!
+# u1, v1, u2, v2 tienen shape (D,)
+y = (torch.dot(v1, x) * u1) + (torch.dot(v2, x) * u2)
+# 2 productos punto + 2 sumas -> ultrarrápido y liviano!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: COTA DE WELCH REVISITADA -->
+  <section class="slide" id="slide-5" data-title="Empaquetar millones de direcciones: la cota de Welch en acción">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Por qué el espacio de alta dimensión es un súper poder</div>
+        <h2>¿Por qué caben tantos átomos y conceptos en un vector de <code>D = 512</code>?</h2>
+        <p style="font-size:15px">En 2D solo caben 2 direcciones a `90°` exactos. Pero en `D = 512`, si aceptás que estén a <b>`85°–95°`</b> (casi perpendiculares, coseno $\approx 0$), podés empaquetar <b>decenas de miles de direcciones casi independientes</b>!</p>
+        <p style="font-size:15px">Eso es lo que mide la <b>cota de Welch</b> (Cap. 07) y lo que permite que tanto los LLMs como tus bancos episódicos guarden miles de hechos sin pisarse entre sí.</p>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobalo vos mismo con 1.000 vectores aleatorios en 512D:</div>
+        <pre style="font-size:12.4px"><code class="py">V = torch.randn(1000, 512)
+V = V / V.norm(dim=1, keepdim=True)
+G = V @ V.T - torch.eye(1000)
+
+# Producto punto promedio entre pares distintos:
+print("Coseno promedio:", G.abs().mean().item())  # -> ~0.035!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: MAPA MENTAL DE TODA LA PARTE 2 -->
+  <section class="slide" id="slide-6" data-title="Mapa completo de la Parte 2: todo lo que ya dominás">
+    <div class="slide-inner">
+      <div class="eyebrow">05 · Mirá todo el camino que recorriste</div>
+      <h2>Todo el Álgebra Lineal de la IA en 1 solo mapa</h2>
+      <div class="card" style="padding:14px 18px;margin-top:12px">
+        <table class="neat" style="font-size:13.2px">
+          <tr><th>Bloque</th><th>Lo que ahora entendés de verdad</th></tr>
+          <tr><td><b>Vectores y Producto Punto</b></td><td>Listas con geometría, norma, similitud coseno y superposición.</td></tr>
+          <tr><td><b>Matrices paso a paso</b></td><td>Tablas `W @ x`, `A @ B`, movimiento del espacio, $\det$, `W.T`, `I`, `W⁻¹`, ortogonales `Q` y proyecciones `P`.</td></tr>
+          <tr><td><b>Tensores y PyTorch</b></td><td>Shapes `(B, T, D)`, broadcasting, `@` vs `bmm` y `torch.einsum`.</td></tr>
+          <tr><td><b>Por dentro de una matriz</b></td><td>Autovectores ($\mathbf{W}\mathbf{v}=\lambda\mathbf{v}$), Rango, SVD ($\mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top$), LoRA ($\mathbf{B}\mathbf{A}$), $\kappa$ y `FastPolar-4`.</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: CIERRE DE LA PARTE 2 + PDF RESUMEN -->
+  <section class="slide dark" id="slide-7" data-title="¡Parte 2 completada! PDF Resumen y puente a Redes Neuronales">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · Fin de la Parte 2 — Álgebra lineal</div>
+        <h2>¡Completaste toda la Parte 2! Ahora construimos redes neuronales</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Ya tenés <b>Cálculo (Parte 1)</b> + <b>Álgebra Lineal (Parte 2)</b>. En el próximo capítulo juntamos ambos mundos y armamos tu primera neurona y por qué hace falta la no-linealidad.</p>
+
+        <div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
+          <a class="btn primary" href="22-neurona.html">Siguiente: Parte 3 · La neurona →</a>
+          <a class="btn ghost-dark" href="../pdfs/parte-02-algebra.pdf" target="_blank">📄 Descargar PDF Resumen Parte 2</a>
+          <a class="btn ghost-dark" href="20-condicion-estabilidad.html">← Repasar anterior</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch10f-cover.jpg" alt="FastPolar-4 y átomos Rank-2" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch21-deck.js"></script>
+</body>
+</html>

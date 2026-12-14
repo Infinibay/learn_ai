@@ -1,439 +1,296 @@
-// Interactive widgets for Chapter 08: Matrices — transformaciones del espacio
+// Interactive visuals for Chapter 08A — ¿Qué es una matriz? (W · x)
 (function () {
-  const { Plot, C, linkSymbols } = window.AIMPlot;
-  const resizers = [];
-  window.addEventListener("resize", () => resizers.forEach((f) => f()));
+  const W = [
+    [10, 2],
+    [8, 3],
+    [12, 1],
+  ];
+  const ROW_COLORS = ["#dc2626", "#2563eb", "#059669"];
+  const ROW_BG = ["#fff1f0", "#eff6ff", "#ecfdf5"];
+  const ROW_NAMES = ["Chofer 0", "Chofer 1", "Chofer 2"];
 
-  // ============ SLIDE 3: Matrix x Vector = Parallel Dot Products ============
-  function initSlide3() {
-    const cv = document.getElementById("c8-s3-canvas");
-    const stats = document.getElementById("c8-s3-stats");
-    if (!cv) return;
-    const p = new Plot(cv, { aspect: 0.56 });
-    const btns = document.querySelectorAll("#slide-3 [data-row]");
+  // ==================== SLIDE 4: SHAPE EXPLORER ====================
+  function initSlide4() {
+    const grid = document.getElementById("c8a-s4-grid");
+    const stats = document.getElementById("c8a-s4-stats");
+    const code = document.getElementById("c8a-s4-code");
+    const btns = document.querySelectorAll("#c8a-s4-btns button");
+    if (!grid || !btns.length) return;
 
-    const W = [
-      [1.0,  2.0],
-      [-1.0, 0.5],
-      [0.5, -1.5],
-    ];
-    const X = [2.0, 1.0];
-    const Y = W.map((r) => r[0] * X[0] + r[1] * X[1]);
-    let activeRow = 0;
-
-    function draw() {
-      p.clear();
-      const c = p.ctx;
-      const w = p.W, h = p.H;
-
-      const cellW = Math.min(54, w * 0.11);
-      const cellH = Math.min(44, h * 0.21);
-      const startY = (h - 3 * cellH) / 2;
-
-      const wx = w * 0.08;
-      const xx = wx + 2 * cellW + w * 0.10;
-      const yx = xx + cellW + w * 0.14;
-
-      c.font = "700 13px 'Plus Jakarta Sans', sans-serif";
-      c.textAlign = "center";
-      c.fillStyle = C.ink;
-      c.fillText("W (3×2)", wx + cellW, startY - 14);
-      c.fillStyle = C.x;
-      c.fillText("x (2)", xx + cellW / 2, startY - 14);
-      c.fillStyle = C.y;
-      c.fillText("y = Wx (3)", yx + cellW / 2, startY - 14);
-
-      for (let r = 0; r < 3; r++) {
-        const isAct = r === activeRow;
-        for (let col = 0; col < 2; col++) {
-          const rx = wx + col * cellW;
-          const ry = startY + r * cellH;
-          c.fillStyle = isAct ? "rgba(217,119,6,0.16)" : "#f8f5ef";
-          c.strokeStyle = isAct ? C.w : "rgba(24,24,27,0.14)";
-          c.lineWidth = isAct ? 2 : 1;
-          c.beginPath();
-          c.roundRect ? c.roundRect(rx + 2, ry + 2, cellW - 4, cellH - 4, 8) : c.rect(rx + 2, ry + 2, cellW - 4, cellH - 4);
-          c.fill();
-          c.stroke();
-
-          c.fillStyle = isAct ? C.w : C.ink;
-          c.font = `${isAct ? "700" : "500"} 13px 'JetBrains Mono', monospace`;
-          c.textAlign = "center";
-          c.fillText(W[r][col].toFixed(1), rx + cellW / 2, ry + cellH / 2 + 5);
+    function renderGrid(rows, cols, selR = 0, selC = 0) {
+      grid.style.gridTemplateColumns = `repeat(${cols}, 62px)`;
+      grid.innerHTML = "";
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement("div");
+          cell.className = "shape-cell" + (r === selR && c === selC ? " active" : "");
+          cell.innerHTML = `<span>W[${r},${c}]</span><span class="idx">f${r} · c${c}</span>`;
+          cell.onclick = () => renderGrid(rows, cols, r, c);
+          grid.appendChild(cell);
         }
       }
-
-      c.fillStyle = C.text;
-      c.font = "700 20px 'Plus Jakarta Sans', sans-serif";
-      c.textAlign = "center";
-      c.fillText("·", (wx + 2 * cellW + xx) / 2, startY + 1.5 * cellH + 6);
-
-      const xStartY = startY + cellH * 0.5;
-      for (let r = 0; r < 2; r++) {
-        const ry = xStartY + r * cellH;
-        c.fillStyle = "rgba(37,99,235,0.12)";
-        c.strokeStyle = C.x;
-        c.lineWidth = 2;
-        c.beginPath();
-        c.roundRect ? c.roundRect(xx + 2, ry + 2, cellW - 4, cellH - 4, 8) : c.rect(xx + 2, ry + 2, cellW - 4, cellH - 4);
-        c.fill();
-        c.stroke();
-
-        c.fillStyle = C.x;
-        c.font = "700 13px 'JetBrains Mono', monospace";
-        c.textAlign = "center";
-        c.fillText(X[r].toFixed(1), xx + cellW / 2, ry + cellH / 2 + 5);
-      }
-
-      c.fillStyle = C.text;
-      c.font = "700 20px 'Plus Jakarta Sans', sans-serif";
-      c.fillText("=", (xx + cellW + yx) / 2, startY + 1.5 * cellH + 6);
-
-      for (let r = 0; r < 3; r++) {
-        const isAct = r === activeRow;
-        const ry = startY + r * cellH;
-        c.fillStyle = isAct ? "rgba(5,150,105,0.18)" : "#f8f5ef";
-        c.strokeStyle = isAct ? C.y : "rgba(24,24,27,0.14)";
-        c.lineWidth = isAct ? 2.2 : 1;
-        c.beginPath();
-        c.roundRect ? c.roundRect(yx + 2, ry + 2, cellW - 4, cellH - 4, 8) : c.rect(yx + 2, ry + 2, cellW - 4, cellH - 4);
-        c.fill();
-        c.stroke();
-
-        c.fillStyle = isAct ? C.y : C.text;
-        c.font = `${isAct ? "700" : "500"} 13px 'JetBrains Mono', monospace`;
-        c.textAlign = "center";
-        c.fillText(Y[r].toFixed(1), yx + cellW / 2, ry + cellH / 2 + 5);
-      }
-
-      const row = W[activeRow];
-      stats.innerHTML = `<span class="stat-chip"><span class="c-w">Fila ${activeRow}</span> · <span class="c-x">x</span> = (${row[0].toFixed(1)})(${X[0].toFixed(1)}) + (${row[1].toFixed(1)})(${X[1].toFixed(1)})</span>
-        <span class="stat-chip good">y[${activeRow}] = <b>${Y[activeRow].toFixed(1)}</b></span>`;
+      stats.innerHTML =
+        `<span class="stat-chip">Filas (salidas): <b>${rows}</b></span>` +
+        `<span class="stat-chip">Cols (entradas): <b>${cols}</b></span>` +
+        `<span class="stat-chip">Celda: <b>W[${selR}, ${selC}]</b></span>`;
+      code.textContent =
+        `W = torch.zeros(${rows}, ${cols})  # ${rows} filas, ${cols} columnas\n` +
+        `W[${selR}, ${selC}]               # fila ${selR}, columna ${selC}`;
     }
 
     btns.forEach((b) => {
       b.onclick = () => {
         btns.forEach((x) => x.classList.remove("primary"));
         b.classList.add("primary");
-        activeRow = +b.dataset.row;
-        draw();
+        renderGrid(parseInt(b.dataset.r, 10), parseInt(b.dataset.c, 10), 0, 0);
       };
     });
-
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
+    renderGrid(3, 2, 0, 0);
   }
 
-  // ============ SLIDE 4: 2D Linear Transformation Studio ============
-  function initSlide4() {
-    const cv = document.getElementById("c8-s4-canvas");
-    const stats = document.getElementById("c8-s4-stats");
-    if (!cv) return;
-    const p = new Plot(cv, { xmin: -3.2, xmax: 3.2, ymin: -2.6, ymax: 2.6, xlabel: "x", ylabel: "y", aspect: 0.78 });
+  // ==================== SLIDE 5: W @ x ANIMATED CANVAS ====================
+  function initSlide5() {
+    const canvas = document.getElementById("c8a-s5-canvas");
+    const stats = document.getElementById("c8a-s5-stats");
+    const playBtn = document.getElementById("c8a-s5-play");
+    const kmSlider = document.getElementById("c8a-km");
+    const minSlider = document.getElementById("c8a-min");
+    const kmVal = document.getElementById("c8a-km-val");
+    const minVal = document.getElementById("c8a-min-val");
+    const rowBtns = document.querySelectorAll("#slide-5 button[data-row]");
+    if (!canvas) return;
 
-    const sA = document.getElementById("c8-a"), oA = document.getElementById("c8-a-out");
-    const sB = document.getElementById("c8-b"), oB = document.getElementById("c8-b-out");
-    const sC = document.getElementById("c8-c"), oC = document.getElementById("c8-c-out");
-    const sD = document.getElementById("c8-d"), oD = document.getElementById("c8-d-out");
-    const btns = document.querySelectorAll("#slide-4 [data-mat]");
+    let activeRow = 0;
+    let timer = null;
 
-    let cur = [1, 0, 0, 1];
-    let target = [1, 0, 0, 1];
-    let raf = null;
-
-    function transform(m, x, y) {
-      return [m[0] * x + m[1] * y, m[2] * x + m[3] * y];
+    function getX() {
+      return [parseInt(kmSlider.value, 10), parseInt(minSlider.value, 10)];
     }
 
     function draw() {
-      const [a, b, c, d] = cur;
-      oA.textContent = a.toFixed(2);
-      oB.textContent = b.toFixed(2);
-      oC.textContent = c.toFixed(2);
-      oD.textContent = d.toFixed(2);
+      const [km, mins] = getX();
+      kmVal.textContent = km;
+      minVal.textContent = mins;
 
-      p.clear();
-      p.axes(1, 1);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.parentElement.clientWidth - 24 || 460;
+      const cssH = 265;
+      canvas.style.width = cssW + "px";
+      canvas.style.height = cssH + "px";
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
 
-      p.clip((ctx) => {
-        ctx.lineWidth = 1.2;
-        for (let k = -4; k <= 4; k++) {
-          ctx.strokeStyle = k === 0 ? "rgba(37,99,235,0.42)" : "rgba(37,99,235,0.16)";
-          const [x1, y1] = transform(cur, k, -4);
-          const [x2, y2] = transform(cur, k, 4);
+      const results = W.map((row) => row[0] * km + row[1] * mins);
+      const cellW = 54, cellH = 38, gap = 8;
+      const startX = 24, startY = 42;
+
+      // Labels
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "center";
+      ctx.fillText("Matriz W (3 × 2)", startX + cellW + gap / 2, 22);
+
+      // Draw W
+      for (let r = 0; r < 3; r++) {
+        const isAct = r === activeRow;
+        for (let c = 0; c < 2; c++) {
+          const x = startX + c * (cellW + gap);
+          const y = startY + r * (cellH + gap);
+          ctx.fillStyle = isAct ? ROW_BG[r] : "#ffffff";
+          ctx.strokeStyle = isAct ? ROW_COLORS[r] : "#cbd5e1";
+          ctx.lineWidth = isAct ? 2.4 : 1.2;
           ctx.beginPath();
-          ctx.moveTo(p.X(x1), p.Y(y1));
-          ctx.lineTo(p.X(x2), p.Y(y2));
+          ctx.roundRect(x, y, cellW, cellH, 8);
+          ctx.fill();
           ctx.stroke();
 
-          ctx.strokeStyle = k === 0 ? "rgba(124,58,237,0.42)" : "rgba(124,58,237,0.16)";
-          const [x3, y3] = transform(cur, -4, k);
-          const [x4, y4] = transform(cur, 4, k);
-          ctx.beginPath();
-          ctx.moveTo(p.X(x3), p.Y(y3));
-          ctx.lineTo(p.X(x4), p.Y(y4));
-          ctx.stroke();
+          ctx.fillStyle = isAct ? ROW_COLORS[r] : "#334155";
+          ctx.font = "700 15px ui-monospace, monospace";
+          ctx.fillText(String(W[r][c]), x + cellW / 2, y + 24);
         }
+      }
 
-        const p0 = transform(cur, 0, 0);
-        const p1 = transform(cur, 1, 0);
-        const p2 = transform(cur, 1, 1);
-        const p3 = transform(cur, 0, 1);
-        const det = a * d - b * c;
-        ctx.fillStyle = Math.abs(det) < 0.05
-          ? "rgba(225,29,72,0.20)"
-          : det < 0
-          ? "rgba(225,29,72,0.14)"
-          : "rgba(5,150,105,0.16)";
-        ctx.strokeStyle = det < 0 ? C.e : C.y;
-        ctx.lineWidth = 1.8;
+      // @ symbol
+      const atX = startX + 2 * (cellW + gap) + 14;
+      ctx.fillStyle = "#475569";
+      ctx.font = "800 20px ui-monospace, monospace";
+      ctx.fillText("@", atX, startY + cellH + gap + 22);
+
+      // Draw x
+      const xBoxX = atX + 26;
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.fillText("Viaje x", xBoxX + cellW / 2, 22);
+      const xVals = [km, mins];
+      const xTags = ["km", "min"];
+      for (let i = 0; i < 2; i++) {
+        const y = startY + 22 + i * (cellH + gap);
+        ctx.fillStyle = "#fef3c7";
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(p.X(p0[0]), p.Y(p0[1]));
-        ctx.lineTo(p.X(p1[0]), p.Y(p1[1]));
-        ctx.lineTo(p.X(p2[0]), p.Y(p2[1]));
-        ctx.lineTo(p.X(p3[0]), p.Y(p3[1]));
-        ctx.closePath();
+        ctx.roundRect(xBoxX, y, cellW, cellH, 8);
         ctx.fill();
         ctx.stroke();
-      });
+        ctx.fillStyle = "#92400e";
+        ctx.font = "700 15px ui-monospace, monospace";
+        ctx.fillText(String(xVals[i]), xBoxX + cellW / 2, y + 20);
+        ctx.font = "600 10px system-ui, sans-serif";
+        ctx.fillText(xTags[i], xBoxX + cellW / 2, y + 33);
+      }
 
-      const [ix, iy] = transform(cur, 1, 0);
-      const [jx, jy] = transform(cur, 0, 1);
-      const [vx, vy] = transform(cur, 1, 1);
+      // = symbol
+      const eqX = xBoxX + cellW + 20;
+      ctx.fillStyle = "#475569";
+      ctx.font = "800 20px ui-monospace, monospace";
+      ctx.fillText("=", eqX, startY + cellH + gap + 22);
 
-      p.arrow(0, 0, ix, iy, C.x, 3.2);
-      p.arrow(0, 0, jx, jy, C.b, 3.2);
-      p.arrow(0, 0, vx, vy, C.w, 2.8);
-      p.dot(vx, vy, C.w, 5.5);
+      // Draw y
+      const yBoxX = eqX + 22;
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.fillText("Precios y", yBoxX + (cellW + 10) / 2, 22);
+      for (let r = 0; r < 3; r++) {
+        const isAct = r === activeRow;
+        const y = startY + r * (cellH + gap);
+        ctx.fillStyle = isAct ? ROW_BG[r] : "#ffffff";
+        ctx.strokeStyle = isAct ? ROW_COLORS[r] : "#cbd5e1";
+        ctx.lineWidth = isAct ? 2.4 : 1.2;
+        ctx.beginPath();
+        ctx.roundRect(yBoxX, y, cellW + 10, cellH, 8);
+        ctx.fill();
+        ctx.stroke();
 
-      p.label("î", p.X(ix) + 7, p.Y(iy) - 5, C.x, "left", 13);
-      p.label("ĵ", p.X(jx) + 7, p.Y(jy) - 5, C.b, "left", 13);
-      p.label("Wx", p.X(vx) + 7, p.Y(vy) - 5, C.w, "left", 12);
+        ctx.fillStyle = isAct ? ROW_COLORS[r] : "#334155";
+        ctx.font = "800 15px ui-monospace, monospace";
+        ctx.fillText("$" + results[r], yBoxX + (cellW + 10) / 2, y + 24);
+      }
 
-      const det = a * d - b * c;
-      const detChip = Math.abs(det) < 0.04
-        ? `<span class="stat-chip warn">Área = <b>0.00</b> (¡Aplastado a 1D!)</span>`
-        : det < 0
-        ? `<span class="stat-chip warn">Área: <b>×${Math.abs(det).toFixed(2)}</b> (espacio espejado)</span>`
-        : `<span class="stat-chip good">Área: <b>×${det.toFixed(2)}</b></span>`;
+      // Equation breakdown banner at bottom
+      const row = W[activeRow];
+      const p1 = row[0] * km;
+      const p2 = row[1] * mins;
+      const total = p1 + p2;
+      const bannerY = startY + 3 * (cellH + gap) + 16;
+      ctx.fillStyle = ROW_BG[activeRow];
+      ctx.strokeStyle = ROW_COLORS[activeRow];
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(16, bannerY, cssW - 32, 54, 10);
+      ctx.fill();
+      ctx.stroke();
 
-      stats.innerHTML = `<span class="stat-chip"><span class="c-w">Wx</span> = [${vx.toFixed(2)}, ${vy.toFixed(2)}]</span>${detChip}`;
+      ctx.fillStyle = ROW_COLORS[activeRow];
+      ctx.font = "700 13px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${ROW_NAMES[activeRow]} (fila ${activeRow}):`, 28, bannerY + 21);
+      ctx.font = "700 14px ui-monospace, monospace";
+      ctx.fillText(
+        `${row[0]}×${km} + ${row[1]}×${mins} = ${p1} + ${p2} = $${total}`,
+        28,
+        bannerY + 42
+      );
+
+      stats.innerHTML =
+        `<span class="stat-chip">y = <b>[${results.join(", ")}]</b></span>` +
+        `<span class="stat-chip">Más barato: <b>${ROW_NAMES[results.indexOf(Math.min(...results))]}</b></span>`;
     }
 
-    function animateTo(next) {
-      target = next.slice();
-      sA.value = target[0]; sB.value = target[1];
-      sC.value = target[2]; sD.value = target[3];
-      if (raf) cancelAnimationFrame(raf);
-      const tick = () => {
-        let done = true;
-        for (let i = 0; i < 4; i++) {
-          const diff = target[i] - cur[i];
-          if (Math.abs(diff) > 0.004) { cur[i] += diff * 0.2; done = false; }
-          else cur[i] = target[i];
-        }
-        draw();
-        if (!done) raf = requestAnimationFrame(tick);
-        else raf = null;
-      };
-      raf = requestAnimationFrame(tick);
-    }
-
-    const onSlider = () => {
-      btns.forEach((x) => x.classList.remove("primary"));
-      if (raf) { cancelAnimationFrame(raf); raf = null; }
-      cur = [+sA.value, +sB.value, +sC.value, +sD.value];
-      target = cur.slice();
+    function setRow(r) {
+      activeRow = r;
+      rowBtns.forEach((b) => b.classList.toggle("primary", parseInt(b.dataset.row, 10) === r));
       draw();
+    }
+
+    rowBtns.forEach((b) => {
+      b.onclick = () => {
+        if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "▶ Animar las 3 filas"; }
+        setRow(parseInt(b.dataset.row, 10));
+      };
+    });
+
+    playBtn.onclick = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        playBtn.textContent = "▶ Animar las 3 filas";
+        return;
+      }
+      playBtn.textContent = "⏸ Pausar";
+      setRow(0);
+      let step = 0;
+      timer = setInterval(() => {
+        step = (step + 1) % 3;
+        setRow(step);
+      }, 1400);
     };
-    [sA, sB, sC, sD].forEach((s) => s.addEventListener("input", onSlider));
+
+    kmSlider.oninput = draw;
+    minSlider.oninput = draw;
+    window.addEventListener("resize", draw);
+    document.addEventListener("aim:slide", draw);
+    setRow(0);
+  }
+
+  // ==================== SLIDE 6: SHAPE FIT CHECKER ====================
+  function initSlide6() {
+    const fit = document.getElementById("c8a-s6-fit");
+    const msg = document.getElementById("c8a-s6-msg");
+    const code = document.getElementById("c8a-s6-code");
+    const btns = document.querySelectorAll("#c8a-s6-btns button");
+    if (!fit || !btns.length) return;
+
+    const CASES = [
+      {
+        m: 3, n: 2, x: 2, ok: true,
+        text: "✅ Encastran perfecto: cada fila de W tiene 2 columnas y x tiene 2 números. El 2 desaparece y salen 3 precios.",
+        code: "W = torch.randn(3, 2)\nx = torch.randn(2)\ny = W @ x   # -> shape (3,)  OK!",
+      },
+      {
+        m: 5, n: 4, x: 4, ok: true,
+        text: "✅ Encastran perfecto: 5 choferes que cobran por 4 rasgos, multiplicados por un viaje de 4 rasgos → salen 5 precios.",
+        code: "W = torch.randn(5, 4)\nx = torch.randn(4)\ny = W @ x   # -> shape (5,)  OK!",
+      },
+      {
+        m: 3, n: 2, x: 3, ok: false,
+        text: "💥 ¡Error! Cada fila de W tiene solo 2 columnas, pero x trae 3 números. Sobra 1 número sin pareja → RuntimeError.",
+        code: "W = torch.randn(3, 2)\nx = torch.randn(3)\n# W @ x  -> RuntimeError: size mismatch (2 vs 3)!",
+      },
+    ];
+
+    function render(idx) {
+      const c = CASES[idx];
+      const midCls = c.ok ? "pill-mid" : "pill-err";
+      const resHtml = c.ok
+        ? `<span>→</span><span class="pill-dim pill-out">(${c.m},)</span>`
+        : `<span>→</span><span class="pill-dim pill-err">💥 Error</span>`;
+      fit.innerHTML =
+        `(<span class="pill-dim pill-out">${c.m}</span>, <span class="pill-dim ${midCls}">${c.n}</span>)` +
+        `<span>@</span>` +
+        `(<span class="pill-dim ${midCls}">${c.x}</span>,)` +
+        resHtml;
+      msg.textContent = c.text;
+      msg.style.background = c.ok ? "#ecfdf5" : "#fff1f2";
+      msg.style.color = c.ok ? "#065f46" : "#9f1239";
+      code.textContent = c.code;
+    }
 
     btns.forEach((b) => {
       b.onclick = () => {
         btns.forEach((x) => x.classList.remove("primary"));
         b.classList.add("primary");
-        animateTo(b.dataset.mat.split(",").map(Number));
+        render(parseInt(b.dataset.case, 10));
       };
     });
-
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 6: Matrix Multiplication Order (RS != SR) ============
-  function initSlide6() {
-    const cv = document.getElementById("c8-s6-canvas");
-    const stats = document.getElementById("c8-s6-stats");
-    const btnAB = document.getElementById("c8-s6-ab");
-    const btnBA = document.getElementById("c8-s6-ba");
-    if (!cv) return;
-    const p = new Plot(cv, { xmin: -2.8, xmax: 2.8, ymin: -2.4, ymax: 2.4, xlabel: "x", ylabel: "y", aspect: 0.72 });
-
-    let mode = "RS";
-
-    function applyM(m, pts) {
-      return pts.map(([x, y]) => [m[0] * x + m[1] * y, m[2] * x + m[3] * y]);
-    }
-
-    function drawPoly(pts, fill, stroke, dash = []) {
-      p.clip((c) => {
-        c.fillStyle = fill;
-        c.strokeStyle = stroke;
-        c.lineWidth = 2.2;
-        c.setLineDash(dash);
-        c.beginPath();
-        pts.forEach(([x, y], i) => (i ? c.lineTo(p.X(x), p.Y(y)) : c.moveTo(p.X(x), p.Y(y))));
-        c.closePath();
-        c.fill();
-        c.stroke();
-        c.setLineDash([]);
-      });
-    }
-
-    function draw() {
-      p.clear();
-      p.axes(1, 1);
-
-      const sq = [[0, 0], [1, 0], [1, 1], [0, 1]];
-      drawPoly(sq, "rgba(24,24,27,0.06)", "rgba(24,24,27,0.3)", [4, 3]);
-
-      const M = mode === "RS" ? [0, -1, 2, 0] : [0, -2, 1, 0];
-      const out = applyM(M, sq);
-      drawPoly(out, mode === "RS" ? "rgba(37,99,235,0.16)" : "rgba(217,119,6,0.18)", mode === "RS" ? C.x : C.w);
-
-      const [vx, vy] = [M[0] + M[1], M[2] + M[3]];
-      p.arrow(0, 0, vx, vy, mode === "RS" ? C.x : C.w, 3);
-      p.dot(vx, vy, mode === "RS" ? C.x : C.w, 6);
-      p.label(`[${vx}, ${vy}]`, p.X(vx) + (vx < 0 ? -10 : 10), p.Y(vy) - 8, mode === "RS" ? C.x : C.w, vx < 0 ? "right" : "left", 12.5);
-
-      if (mode === "RS") {
-        stats.innerHTML = `<span class="stat-chip"><b>R · S</b> = [[0, −1], [2, 0]]</span>
-          <span class="stat-chip good">Rectángulo <b>vertical</b> (alto = 2, ancho = 1)</span>`;
-      } else {
-        stats.innerHTML = `<span class="stat-chip"><b>S · R</b> = [[0, −2], [1, 0]]</span>
-          <span class="stat-chip warn">Rectángulo <b>horizontal</b> (ancho = 2, alto = 1) → ¡Distinto!</span>`;
-      }
-    }
-
-    btnAB.onclick = () => {
-      mode = "RS";
-      btnAB.classList.add("primary");
-      btnBA.classList.remove("primary");
-      draw();
-    };
-    btnBA.onclick = () => {
-      mode = "SR";
-      btnBA.classList.add("primary");
-      btnAB.classList.remove("primary");
-      draw();
-    };
-
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 9: Orthogonal Projection P = u_hat @ u_hat.T ============
-  function initSlide9Projection() {
-    const cv = document.getElementById("c8-s9-canvas");
-    if (!cv) return;
-    const p = new Plot(cv, { xmin: -3.4, xmax: 3.4, ymin: -2.8, ymax: 2.8, xlabel: "x₁", ylabel: "x₂", aspect: 0.7 });
-    const angSlider = document.getElementById("c8-s9-ang");
-    const angOut = document.getElementById("c8-s9-ang-out");
-    const btnP2 = document.getElementById("c8-s9-p2");
-    const stats = document.getElementById("c8-s9-stats");
-
-    let x = [2.4, 2.0];
-    let showP2 = false;
-    let dragging = false;
-
-    function draw() {
-      const deg = +angSlider.value;
-      angOut.textContent = `${deg}°`;
-      const rad = (deg * Math.PI) / 180;
-      const u = [Math.cos(rad), Math.sin(rad)];
-      const dot = u[0] * x[0] + u[1] * x[1];
-      const px = [dot * u[0], dot * u[1]];
-      const perp = [x[0] - px[0], x[1] - px[1]];
-      // P^2 x = (u · px) u
-      const dot2 = u[0] * px[0] + u[1] * px[1];
-      const p2x = [dot2 * u[0], dot2 * u[1]];
-      const orthoCheck = px[0] * perp[0] + px[1] * perp[1];
-
-      p.resize();
-      p.clear();
-      p.axes(1, 1);
-
-      // Subspace line span(u)
-      p.segment(-5 * u[0], -5 * u[1], 5 * u[0], 5 * u[1], "rgba(124,58,237,0.28)", 2, [5, 4]);
-
-      // Perpendicular drop from x to Px (equals (I - P)x shifted to Px)
-      p.segment(px[0], px[1], x[0], x[1], C.e, 2.2, [4, 3]);
-      // Also draw (I - P)x from origin lightly
-      p.arrow(0, 0, perp[0], perp[1], "rgba(225,29,72,0.45)", 2.0);
-
-      // Right-angle marker at Px if perp length is non-trivial
-      const perpLen = Math.hypot(perp[0], perp[1]);
-      if (perpLen > 0.25) {
-        const s = 0.22;
-        const nu = [perp[0] / perpLen, perp[1] / perpLen];
-        const signU = dot >= 0 ? -1 : 1;
-        const pA = [px[0] + signU * u[0] * s, px[1] + signU * u[1] * s];
-        const pB = [pA[0] + nu[0] * s, pA[1] + nu[1] * s];
-        const pC = [px[0] + nu[0] * s, px[1] + nu[1] * s];
-        p.segment(pA[0], pA[1], pB[0], pB[1], C.e, 1.4);
-        p.segment(pB[0], pB[1], pC[0], pC[1], C.e, 1.4);
-      }
-
-      // Unit direction u_hat, x, and Px
-      p.arrow(0, 0, u[0], u[1], C.b, 2.6);
-      p.arrow(0, 0, x[0], x[1], C.x, 3.0);
-      p.arrow(0, 0, px[0], px[1], C.y, 3.6);
-      if (showP2) {
-        p.dot(p2x[0], p2x[1], C.w, 9);
-        p.label("P²x = Px", p.X(p2x[0]) + 8, p.Y(p2x[1]) + 16, C.w, "left", 11.5);
-      }
-      p.dot(x[0], x[1], C.x, 7.5);
-      p.dot(px[0], px[1], C.y, 5.5);
-
-      p.label("x", p.X(x[0]) + 8, p.Y(x[1]) - 6, C.x, "left", 13);
-      p.label("û", p.X(u[0]) + 6, p.Y(u[1]) + 14, C.b, "left", 12);
-      p.label("Px", p.X(px[0]) + 8, p.Y(px[1]) - 8, C.y, "left", 12.5);
-      p.label("(I−P)x", p.X((x[0] + px[0]) / 2) + 8, p.Y((x[1] + px[1]) / 2), C.e, "left", 11.5);
-
-      stats.innerHTML = `<span class="stat-chip good"><b>Px</b> = [${px[0].toFixed(2)}, ${px[1].toFixed(2)}]</span>
-        <span class="stat-chip">Px · (I−P)x = <b>${orthoCheck.toFixed(3)}</b> (⊥)</span>
-        <span class="stat-chip">${showP2 ? "🔁 ‖P²x − Px‖ = 0.000" : `Sombra = ${dot.toFixed(2)}`}</span>`;
-    }
-
-    angSlider.addEventListener("input", draw);
-    btnP2.onclick = () => {
-      showP2 = !showP2;
-      btnP2.classList.toggle("primary", showP2);
-      draw();
-    };
-
-    function setX(e) {
-      const r = cv.getBoundingClientRect();
-      const mx = Math.max(-3.1, Math.min(3.1, Math.round(p.invX(e.clientX - r.left) * 10) / 10));
-      const my = Math.max(-2.5, Math.min(2.5, Math.round(p.invY(e.clientY - r.top) * 10) / 10));
-      x = [mx, my];
-      draw();
-    }
-    cv.addEventListener("pointerdown", (e) => { dragging = true; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; setX(e); });
-    cv.addEventListener("pointermove", (e) => { if (dragging) setX(e); });
-    const stop = () => { dragging = false; cv.style.cursor = "grab"; };
-    cv.addEventListener("pointerup", stop);
-    cv.addEventListener("pointercancel", stop);
-
-    resizers.push(draw);
-    draw();
+    render(0);
   }
 
   document.addEventListener("aim:ready", () => {
-    linkSymbols("#slide-2");
-    initSlide3();
     initSlide4();
+    initSlide5();
     initSlide6();
-    initSlide9Projection();
   });
 })();

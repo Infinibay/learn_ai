@@ -1,518 +1,287 @@
-// Interactive widgets for Chapter 25: Generar texto y sus límites
+// Interactive widgets for Chapter 14: Generalizar y no memorizar
 (function () {
   const { Plot, C, linkSymbols } = window.AIMPlot;
   const resizers = [];
   window.addEventListener("resize", () => resizers.forEach((f) => f()));
 
-  function renderDynamicMath(el) {
-    if (!el || !window.renderMathInElement) return;
-    window.renderMathInElement(el, {
-      delimiters: [
-        { left: "$$", right: "$$", display: true },
-        { left: "\\(", right: "\\)", display: false },
-        { left: "$", right: "$", display: false },
-      ],
-      trust: true,
-      strict: false,
-      throwOnError: false,
-      macros: {
-        "\\cw": "{\\color{#d97706}w}",
-        "\\cb": "{\\color{#7c3aed}b}",
-        "\\cx": "{\\color{#2563eb}x}",
-        "\\cy": "{\\color{#059669}y}",
-        "\\cyh": "{\\color{#0d9488}\\hat{y}}",
-        "\\cerr": "{\\color{#e11d48}e}",
-      },
-    });
-  }
-
-  // ============ SLIDE 2, 7, 11: Symbol linkers ============
-  function initLinkers() {
-    linkSymbols("#slide-2");
-    linkSymbols("#slide-7");
-    linkSymbols("#slide-11");
-  }
-
-  // ============ SLIDE 4: Interactive Decoding Playground (Temp, Top-k, Top-p, Min-P) ============
-  function initSlide4() {
-    const cv = document.getElementById("c25-s4-canvas");
-    if (!cv) return;
-    const sTemp = document.getElementById("c25-s4-t");
-    const sK = document.getElementById("c25-s4-k");
-    const sP = document.getElementById("c25-s4-p");
-    const sMinP = document.getElementById("c25-s4-minp");
-    const oTemp = document.getElementById("c25-s4-t-out");
-    const oK = document.getElementById("c25-s4-k-out");
-    const oP = document.getElementById("c25-s4-p-out");
-    const oMinP = document.getElementById("c25-s4-minp-out");
-    const btnRoll = document.getElementById("c25-s4-roll");
-    const btnGreedy = document.getElementById("c25-s4-greedy");
-    const btnWild = document.getElementById("c25-s4-wild");
-    const pickedEl = document.getElementById("c25-s4-picked");
-    const infoEl = document.getElementById("c25-s4-info");
-
-    const WORDS = [
-      { w: "facturas",   z: 4.10 },
-      { w: "pan",        z: 3.65 },
-      { w: "medialunas", z: 3.15 },
-      { w: "bizcochos",  z: 2.35 },
-      { w: "café",       z: 1.70 },
-      { w: "helado",     z: 0.75 },
-      { w: "tornillos",  z: -0.45 },
-      { w: "galaxias",   z: -1.30 },
-    ];
-
-    let pickedIdx = -1;
-    let history = [];
-
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: 0, ymax: 1,
-      aspect: 0.62, pad: { l: 22, r: 14, t: 24, b: 44 },
-    });
-
-    function computeDist() {
-      const temp = +sTemp.value;
-      const topK = +sK.value;
-      const topP = +sP.value;
-      const minP = +sMinP.value;
-
-      const scaled = WORDS.map((d) => d.z / temp);
-      const maxZ = Math.max(...scaled);
-      const exps = scaled.map((v) => Math.exp(v - maxZ));
-      const sumE = exps.reduce((a, b) => a + b, 0);
-      const rawProbs = exps.map((e) => e / sumE);
-      const pMax = Math.max(...rawProbs);
-
-      // 1) Top-k + Min-P relative threshold (WORDS está ordenado descendente)
-      const aliveKM = rawProbs.map((pr, i) => i < topK && pr >= minP * pMax);
-      const kmSum = rawProbs.reduce((acc, pr, i) => acc + (aliveKM[i] ? pr : 0), 0) || 1;
-      const probsKM = rawProbs.map((pr, i) => (aliveKM[i] ? pr / kmSum : 0));
-
-      // 2) Top-p nucleus sobre sobrevivientes renormalizados (consistente con Slide 11)
-      let cum = 0;
-      const alive = probsKM.map((pr, i) => {
-        if (!aliveKM[i]) return false;
-        const keep = topP >= 1.0 || i === 0 || cum <= topP;
-        cum += pr;
-        return keep;
-      });
-
-      const keptSum = probsKM.reduce((acc, pr, i) => acc + (alive[i] ? pr : 0), 0) || 1;
-      const finalProbs = probsKM.map((pr, i) => (alive[i] ? pr / keptSum : 0));
-
-      return { rawProbs, finalProbs, alive, keptCount: alive.filter(Boolean).length, pMax };
+  // Gaussian elimination with partial pivoting to solve A * coef = b
+  function solveLinear(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      }
+      if (piv !== col) { const tmp = M[col]; M[col] = M[piv]; M[piv] = tmp; }
+      const diag = M[col][col];
+      if (Math.abs(diag) < 1e-12) continue;
+      for (let r = col + 1; r < n; r++) {
+        const f = M[r][col] / diag;
+        for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+      }
     }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) {
+      let s = M[r][n];
+      for (let c = r + 1; c < n; c++) s -= M[r][c] * x[c];
+      x[r] = Math.abs(M[r][r]) < 1e-12 ? 0 : s / M[r][r];
+    }
+    return x;
+  }
 
-    function draw() {
-      const temp = +sTemp.value;
-      const topK = +sK.value;
-      const topP = +sP.value;
-      const minP = +sMinP.value;
-      oTemp.textContent = temp.toFixed(2);
-      oK.textContent = topK;
-      oP.textContent = topP.toFixed(2);
-      oMinP.textContent = minP.toFixed(2);
+  // Fit polynomial of degree d on scaled x in [-1, 1]
+  function fitPoly(xs, ys, deg) {
+    const m = deg + 1;
+    const A = Array.from({ length: m }, () => new Array(m).fill(0));
+    const b = new Array(m).fill(0);
+    for (let k = 0; k < xs.length; k++) {
+      const u = xs[k] / 2.2; // scale [-2.2, 2.2] -> [-1, 1]
+      const pows = [1];
+      for (let j = 1; j < m; j++) pows.push(pows[j - 1] * u);
+      for (let i = 0; i < m; i++) {
+        b[i] += pows[i] * ys[k];
+        for (let j = 0; j < m; j++) A[i][j] += pows[i] * pows[j];
+      }
+    }
+    // Tiny ridge for numerical stability only
+    for (let i = 0; i < m; i++) A[i][i] += 1e-9;
+    const coef = solveLinear(A, b);
+    return (x) => {
+      const u = x / 2.2;
+      let val = 0, p = 1;
+      for (let i = 0; i < coef.length; i++) { val += coef[i] * p; p *= u; }
+      return val;
+    };
+  }
 
-      const { rawProbs, finalProbs, alive, keptCount } = computeDist();
-      const c = p.ctx;
-      p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const plotH = p.H - pad.t - pad.b;
-      const bw = plotW / WORDS.length;
-      const ymax = Math.max(0.45, ...finalProbs, ...rawProbs) * 1.15;
+  // ============ SLIDE 3: Polynomial Degree Playground ============
+  function initSlide3() {
+    const cv = document.getElementById("c14-s3-canvas");
+    if (!cv) return;
+    const p = new Plot(cv, { xmin: -2.4, xmax: 2.4, ymin: -2.3, ymax: 2.3, xlabel: "x", ylabel: "y", aspect: 0.58 });
+    const sdeg = document.getElementById("c14-s3-deg"), odeg = document.getElementById("c14-s3-deg-out");
+    const stats = document.getElementById("c14-s3-stats");
+    const btnRegen = document.getElementById("c14-s3-regen");
 
-      c.strokeStyle = C.axis; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(pad.l, p.H - pad.b); c.lineTo(p.W - pad.r, p.H - pad.b); c.stroke();
+    const trueFn = (x) => Math.sin(1.35 * x) + 0.15 * x;
 
-      WORDS.forEach((d, i) => {
-        const isAlive = alive[i];
-        const isPicked = i === pickedIdx;
-        const val = isAlive ? finalProbs[i] : rawProbs[i];
-        const h = (val / ymax) * (plotH - 14);
-        const x = pad.l + i * bw + bw * 0.14;
-        const w = bw * 0.72;
-        const y = p.H - pad.b - h;
+    let trainX = [], trainY = [], valX = [], valY = [];
 
-        if (!isAlive) {
-          c.fillStyle = "rgba(113,113,122,0.18)";
-        } else if (isPicked) {
-          c.fillStyle = C.y;
-        } else {
-          c.fillStyle = C.x;
-        }
-
-        c.beginPath();
-        c.roundRect ? c.roundRect(x, y, w, Math.max(2, h), [6, 6, 0, 0]) : c.rect(x, y, w, Math.max(2, h));
-        c.fill();
-
-        if (isPicked && isAlive) {
-          c.strokeStyle = "#047857"; c.lineWidth = 2.5; c.stroke();
-        }
-
-        c.fillStyle = isAlive ? (isPicked ? C.y : C.ink) : "#a1a1aa";
-        c.font = isPicked ? "700 11.5px 'JetBrains Mono', monospace" : "600 10.5px 'JetBrains Mono', monospace";
-        c.textAlign = "center";
-        c.fillText(isAlive ? (val * 100).toFixed(1) + "%" : "0%", x + w / 2, y - 6);
-
-        c.save();
-        c.translate(x + w / 2, p.H - pad.b + 14);
-        c.fillStyle = isAlive ? C.ink : "#a1a1aa";
-        c.font = isPicked ? "700 11px 'Plus Jakarta Sans', sans-serif" : "600 10.5px 'Plus Jakarta Sans', sans-serif";
-        c.textAlign = "center";
-        c.fillText(d.w, 0, 0);
-        if (!isAlive) {
-          const tw = c.measureText(d.w).width;
-          c.strokeStyle = "#a1a1aa"; c.lineWidth = 1;
-          c.beginPath(); c.moveTo(-tw / 2, -3); c.lineTo(tw / 2, -3); c.stroke();
-        }
-        c.restore();
-      });
-
-      infoEl.innerHTML = `Sobreviven <b>${keptCount} de 8</b> palabras (Top-k=${topK}, Top-p=${topP.toFixed(2)}, Min-P=${minP.toFixed(2)}).`;
-      if (pickedIdx >= 0) {
-        const recent = history.slice(-4).map((w) => `<code>${w}</code>`).join(" · ");
-        pickedEl.innerHTML = `<span class="stat-chip good">🎲 Salió: <b>"${WORDS[pickedIdx].w}"</b></span>
-          <span class="stat-chip">Últimas: ${recent}</span>`;
-      } else {
-        pickedEl.innerHTML = `<span class="stat-chip">Apretá <b>🎲 Samplear</b> para sortear una palabra con estos filtros.</span>`;
+    function generateData(deterministic = false) {
+      // Deterministic nice initial noise so first impression is textbook clear
+      const fixedNoiseT = [0.22, -0.32, 0.28, -0.24, 0.34, -0.18, -0.30, 0.26, -0.22, 0.30, -0.25];
+      const fixedNoiseV = [-0.15, 0.18, -0.20, 0.14, -0.16, 0.22, -0.12, 0.16, -0.18];
+      trainX = []; trainY = []; valX = []; valY = [];
+      for (let i = 0; i < 11; i++) {
+        const x = -2.05 + (i / 10) * 4.1;
+        const eps = deterministic ? fixedNoiseT[i] : (Math.random() - 0.5) * 0.72;
+        trainX.push(x);
+        trainY.push(trueFn(x) + eps);
+      }
+      for (let i = 0; i < 9; i++) {
+        const x = -1.85 + (i / 8) * 3.7;
+        const eps = deterministic ? fixedNoiseV[i] : (Math.random() - 0.5) * 0.58;
+        valX.push(x);
+        valY.push(trueFn(x) + eps);
       }
     }
 
-    function sample() {
-      const { finalProbs } = computeDist();
-      const r = Math.random();
-      let acc = 0;
-      let chosen = 0;
-      for (let i = 0; i < finalProbs.length; i++) {
-        acc += finalProbs[i];
-        if (r <= acc) { chosen = i; break; }
+    function mse(fn, xs, ys) {
+      let s = 0;
+      for (let i = 0; i < xs.length; i++) {
+        const e = fn(xs[i]) - ys[i];
+        s += e * e;
       }
-      pickedIdx = chosen;
-      history.push(WORDS[chosen].w);
-      if (history.length > 12) history.shift();
-      draw();
+      return s / xs.length;
     }
 
-    [sTemp, sK, sP, sMinP].forEach((el) => el.addEventListener("input", () => { pickedIdx = -1; draw(); }));
-    btnRoll.onclick = sample;
-    btnGreedy.onclick = () => { sTemp.value = "0.1"; sK.value = "1"; sP.value = "1.0"; sMinP.value = "0.0"; sample(); };
-    btnWild.onclick = () => { sTemp.value = "2.2"; sK.value = "8"; sP.value = "1.0"; sMinP.value = "0.0"; sample(); };
-
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 5: Speculative Decoding Interactive Simulator ============
-  function initSlide5() {
-    const cv = document.getElementById("c25-s5-canvas");
-    if (!cv) return;
-    const sGamma = document.getElementById("c25-s5-gamma");
-    const oGamma = document.getElementById("c25-s5-gamma-out");
-    const btnStep = document.getElementById("c25-s5-step");
-    const out = document.getElementById("c25-s5-out");
-
-    const STEPS = [
-      { tok: "para",  q: 0.72, p: 0.78 },
-      { tok: "calcular", q: 0.65, p: 0.68 },
-      { tok: "el",    q: 0.80, p: 0.74 },
-      { tok: "costo", q: 0.58, p: 0.34 },
-      { tok: "total", q: 0.61, p: 0.59 },
-      { tok: "exacto", q: 0.52, p: 0.25 },
-    ];
-    let simSeed = 0;
-
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: 0, ymax: 1,
-      aspect: 0.56, pad: { l: 38, r: 14, t: 24, b: 38 },
-    });
-
     function draw() {
-      const gamma = +sGamma.value;
-      oGamma.textContent = gamma;
-      const slice = STEPS.slice(0, gamma);
+      const deg = +sdeg.value;
+      odeg.textContent = deg;
 
-      // Deterministic pseudo-random draws per step+seed so UI stays lively
-      let accepted = 0;
-      let rejectedAt = -1;
-      const statuses = slice.map((st, idx) => {
-        if (rejectedAt >= 0) return "skipped";
-        const u = ((Math.sin((idx + 1) * 12.9898 + simSeed * 78.233) * 43758.5453) % 1 + 1) % 1;
-        const accP = Math.min(1.0, st.p / st.q);
-        if (u <= accP) {
-          accepted++;
-          return "accepted";
-        } else {
-          rejectedAt = idx;
-          return "rejected";
-        }
-      });
-      const bonus = rejectedAt === -1 ? 1 : 1; // always get 1 target correction/bonus token!
-      const totalProduced = accepted + bonus;
+      const poly = fitPoly(trainX, trainY, deg);
+      const trErr = mse(poly, trainX, trainY);
+      const vaErr = mse(poly, valX, valY);
 
-      const c = p.ctx;
       p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const plotH = p.H - pad.t - pad.b;
+      p.axes(1, 1);
 
-      [0, 0.25, 0.5, 0.75, 1.0].forEach((v) => {
-        const py = p.H - pad.b - v * plotH;
-        c.strokeStyle = v === 0 ? C.axis : C.grid; c.lineWidth = v === 0 ? 1.4 : 1;
-        c.beginPath(); c.moveTo(pad.l, py); c.lineTo(p.W - pad.r, py); c.stroke();
-        c.fillStyle = C.text; c.font = "10px 'JetBrains Mono', monospace"; c.textAlign = "right";
-        c.fillText((v * 100).toFixed(0) + "%", pad.l - 5, py + 4);
-      });
+      // True underlying curve (dashed gray)
+      p.curve(trueFn, "rgba(113,113,122,0.5)", 2, [6, 4]);
 
-      const gw = plotW / gamma;
-      slice.forEach((st, i) => {
-        const cx = pad.l + i * gw + gw * 0.5;
-        const bw = Math.min(28, gw * 0.32);
-        const hQ = st.q * plotH;
-        const hP = st.p * plotH;
-        const stFlag = statuses[i];
+      // Fitted polynomial
+      const col = deg <= 1 ? C.w : (deg <= 4 ? C.yh : C.e);
+      p.curve(poly, col, 3.0);
 
-        c.globalAlpha = stFlag === "skipped" ? 0.3 : 1.0;
-        c.fillStyle = C.x;
-        c.fillRect(cx - bw - 1, p.H - pad.b - hQ, bw, hQ);
-        c.fillStyle = stFlag === "rejected" ? C.e : C.y;
-        c.fillRect(cx + 1, p.H - pad.b - hP, bw, hP);
-        c.globalAlpha = 1.0;
+      // Data points
+      for (let i = 0; i < trainX.length; i++) p.dot(trainX[i], trainY[i], C.x, 5.5);
+      for (let i = 0; i < valX.length; i++) p.dot(valX[i], valY[i], C.y, 5.5);
 
-        const tag = stFlag === "accepted" ? "✓" : (stFlag === "rejected" ? "✗→p" : "—");
-        c.fillStyle = stFlag === "accepted" ? C.y : (stFlag === "rejected" ? C.e : "#a1a1aa");
-        c.font = "700 11px 'JetBrains Mono', monospace"; c.textAlign = "center";
-        c.fillText(tag, cx, p.H - pad.b - Math.max(hQ, hP) - 6);
+      // Legend
+      p.label("● Train", p.pad.l + 10, p.pad.t + 15, C.x, "left", 11.5);
+      p.label("● Validation", p.pad.l + 68, p.pad.t + 15, C.y, "left", 11.5);
+      p.label("--- señal real", p.pad.l + 154, p.pad.t + 15, "#71717a", "left", 11.5);
 
-        c.fillStyle = C.ink; c.font = "600 10.5px 'Plus Jakarta Sans', sans-serif";
-        c.fillText(st.tok, cx, p.H - pad.b + 16);
-      });
+      const regime = deg <= 1 ? "📏 Underfitting"
+        : (vaErr > trErr * 3.0 || deg >= 7 ? "💥 Overfitting" : "✅ Buen ajuste");
+      const valCls = deg <= 1 ? "" : (vaErr > trErr * 3.0 || deg >= 7 ? " warn" : " good");
 
-      c.fillStyle = C.ink; c.font = "600 11px 'Plus Jakarta Sans', sans-serif"; c.textAlign = "left";
-      c.fillText("Azul = Draft q(x) · Verde/Rojo = Target p(x)", pad.l + 4, pad.t - 6);
-
-      const alphaAvg = 0.78;
-      const expTok = (1 - Math.pow(alphaAvg, gamma + 1)) / (1 - alphaAvg);
-      out.innerHTML = `<span class="stat-chip good">En esta ronda: <b>${totalProduced} tokens</b> en 1 pase Target</span>
-        <span class="stat-chip">Media esperada ($\\alpha=0.78$): <b>${expTok.toFixed(2)} tok/ronda</b></span>`;
-      renderDynamicMath(out);
+      stats.innerHTML = `
+        <span class="stat-chip">Train MSE: <b>${trErr.toFixed(3)}</b></span>
+        <span class="stat-chip${valCls}">Val MSE: <b>${vaErr > 99 ? ">99" : vaErr.toFixed(3)}</b></span>
+        <span class="stat-chip${valCls}"><b>${regime}</b></span>`;
     }
 
-    sGamma.addEventListener("input", draw);
-    btnStep.onclick = () => { simSeed++; draw(); };
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 6: Test-Time Compute Scaling ============
-  function initSlide6() {
-    const cv = document.getElementById("c25-s6-canvas");
-    if (!cv) return;
-    const sN = document.getElementById("c25-s6-n");
-    const oN = document.getElementById("c25-s6-n-out");
-    const out = document.getElementById("c25-s6-out");
-
-    const p = new Plot(cv, {
-      xmin: 1, xmax: 64, ymin: 0.25, ymax: 0.96,
-      xlabel: "Muestras N en inferencia", ylabel: "Precisión esperada",
-      aspect: 0.56, pad: { l: 48, r: 16, t: 20, b: 36 },
-    });
-
-    function draw() {
-      const N = +sN.value;
-      oN.textContent = N;
-
-      const accPass1 = () => 0.34;
-      const accMaj = (n) => 0.34 + 0.28 * (1 - Math.exp(-0.08 * (n - 1)));
-      const accORM = (n) => 0.34 + 0.38 * (1 - Math.exp(-0.10 * (n - 1)));
-      const accPRM = (n) => 0.34 + 0.50 * (1 - Math.exp(-0.12 * (n - 1)));
-
-      p.clear(); p.axes(16, 0.2);
-      p.curve(accPass1, "#71717a", 2.0);
-      p.curve(accMaj, C.w, 2.5);
-      p.curve(accORM, C.x, 2.8);
-      p.curve(accPRM, C.y, 3.0);
-
-      p.dot(N, accMaj(N), C.w, 6);
-      p.dot(N, accORM(N), C.x, 6);
-      p.dot(N, accPRM(N), C.y, 6);
-
-      p.label("PRM Tree", p.X(38), p.Y(accPRM(38)) - 10, C.y, "left", 10.5);
-      p.label("Best-of-N (ORM)", p.X(34), p.Y(accORM(34)) + 14, C.x, "left", 10.5);
-      p.label("Majority Vote", p.X(36), p.Y(accMaj(36)) + 14, C.w, "left", 10.5);
-      p.label("Pass@1", p.X(42), p.Y(0.34) - 8, "#71717a", "left", 10.5);
-
-      out.innerHTML = `<span class="stat-chip">Maj@${N}: <b>${(accMaj(N) * 100).toFixed(0)}%</b></span>
-        <span class="stat-chip">ORM: <b>${(accORM(N) * 100).toFixed(0)}%</b></span>
-        <span class="stat-chip good">PRM: <b>${(accPRM(N) * 100).toFixed(0)}%</b></span>`;
-    }
-
-    sN.addEventListener("input", draw);
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 8: Hallucinations Expected Score Bar Chart ============
-  function initSlide8() {
-    const cv = document.getElementById("c25-s8-canvas");
-    if (!cv) return;
-    const btns = document.querySelectorAll("#c25-s8-mode button");
-    const out = document.getElementById("c25-s8-out");
-    let mode = "std";
-
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: -1.5, ymax: 1.0,
-      aspect: 0.56, pad: { l: 48, r: 18, t: 24, b: 40 },
-    });
-
-    function draw() {
-      const eGuess = mode === "std" ? 0.25 : -1.25;
-      const eAbstain = 0.0;
-
-      const c = p.ctx;
-      p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const plotH = p.H - pad.t - pad.b;
-
-      const yMin = -1.6, yMax = 0.7;
-      const toY = (v) => p.H - pad.b - ((v - yMin) / (yMax - yMin)) * plotH;
-      const y0 = toY(0);
-
-      [-1.5, -1.0, -0.5, 0, 0.5].forEach((v) => {
-        const py = toY(v);
-        c.strokeStyle = v === 0 ? C.axis : C.grid;
-        c.lineWidth = v === 0 ? 1.6 : 1;
-        c.beginPath(); c.moveTo(pad.l, py); c.lineTo(p.W - pad.r, py); c.stroke();
-        c.fillStyle = C.text; c.font = "11px 'JetBrains Mono', monospace"; c.textAlign = "right";
-        c.fillText((v > 0 ? "+" : "") + v.toFixed(1), pad.l - 6, py + 4);
-      });
-
-      const items = [
-        { lbl: "Adivinar (alucinar)", v: eGuess, col: eGuess > 0 ? C.w : C.e },
-        { lbl: 'Decir "No sé"', v: eAbstain, col: C.y },
-      ];
-      const bw = Math.min(120, plotW * 0.3);
-      items.forEach((it, i) => {
-        const cx = pad.l + plotW * (i === 0 ? 0.3 : 0.72);
-        const yv = toY(it.v);
-        const top = Math.min(y0, yv);
-        const h = Math.max(4, Math.abs(yv - y0));
-
-        c.fillStyle = it.col;
-        c.beginPath();
-        c.roundRect ? c.roundRect(cx - bw / 2, top, bw, h, 6) : c.rect(cx - bw / 2, top, bw, h);
-        c.fill();
-
-        c.fillStyle = C.ink; c.font = "700 13px 'JetBrains Mono', monospace"; c.textAlign = "center";
-        const lblY = it.v >= 0 ? top - 8 : top + h + 16;
-        c.fillText((it.v > 0 ? "+" : "") + it.v.toFixed(2) + " pts", cx, lblY);
-
-        c.fillStyle = "#52525b"; c.font = "600 12px 'Plus Jakarta Sans', sans-serif";
-        c.fillText(it.lbl, cx, p.H - pad.b + 24);
-      });
-
-      if (mode === "std") {
-        out.className = "stat-chip warn";
-        out.innerHTML = `⚠️ <b>Gana alucinar (+0.25 &gt; 0.00):</b> la matemática premia inventar cuando no sabe!`;
-      } else {
-        out.className = "stat-chip good";
-        out.innerHTML = `✅ <b>Gana decir "No sé" (0.00 &gt; −1.25):</b> ahora al modelo le conviene abstenerse si duda.`;
-      }
-    }
-
-    btns.forEach((btn) => {
+    sdeg.addEventListener("input", draw);
+    document.querySelectorAll("[data-deg]").forEach((btn) => {
       btn.onclick = () => {
-        mode = btn.dataset.mode;
-        btns.forEach((b) => b.classList.toggle("primary", b === btn));
+        sdeg.value = btn.dataset.deg;
+        document.querySelectorAll("[data-deg]").forEach((b) => b.classList.remove("primary"));
+        btn.classList.add("primary");
         draw();
       };
     });
+    btnRegen.onclick = () => { generateData(false); draw(); };
+    resizers.push(() => { p.resize(); draw(); });
+    generateData(true);
+    draw();
+  }
 
+  // ============ SLIDE 5: Regularization & Early Stopping curves ============
+  function initSlide5() {
+    const cv = document.getElementById("c14-s5-canvas");
+    if (!cv) return;
+    const p = new Plot(cv, { xmin: 0, xmax: 100, ymin: 0, ymax: 1.4, xlabel: "épocas", ylabel: "Loss", aspect: 0.54 });
+    const sreg = document.getElementById("c14-s5-reg"), oreg = document.getElementById("c14-s5-reg-out");
+    const status = document.getElementById("c14-s5-status");
+
+    function draw() {
+      const reg = +sreg.value; // 0 .. 1
+      oreg.textContent = reg.toFixed(2);
+
+      // Realistic synthetic Train vs Val curves modulated by regularization strength
+      const trainFn = (t) => 0.04 + 0.16 * reg + 1.15 * Math.exp(-t / (18 + 10 * reg));
+      const overfitBump = (t) => Math.max(0, 1 - reg * 1.25) * 0.55 * Math.pow(Math.max(0, t - 26) / 74, 1.8);
+      const valFn = (t) => 0.16 + 0.08 * reg + 1.10 * Math.exp(-t / (19 + 8 * reg)) + overfitBump(t);
+
+      // Find best Early Stopping epoch
+      let bestT = 0, bestVal = Infinity;
+      for (let t = 1; t <= 100; t++) {
+        const v = valFn(t);
+        if (v < bestVal) { bestVal = v; bestT = t; }
+      }
+
+      p.clear();
+      p.axes(20, 0.4);
+
+      p.curve(trainFn, C.x, 2.6);
+      p.curve(valFn, C.y, 3.0);
+
+      // Early stopping marker
+      p.segment(bestT, 0, bestT, bestVal, C.w, 1.8, [5, 4]);
+      p.dot(bestT, bestVal, C.w, 6.5);
+      p.label(`Early Stop (ep ${bestT})`, p.X(bestT) + (bestT > 65 ? -8 : 8), p.Y(bestVal) - 10, C.w, bestT > 65 ? "right" : "left", 11);
+
+      p.label("— Train Loss", p.pad.l + 10, p.pad.t + 15, C.x, "left", 11.5);
+      p.label("— Validation Loss", p.pad.l + 10, p.pad.t + 31, C.y, "left", 11.5);
+
+      const gap = valFn(100) - trainFn(100);
+      if (reg < 0.25) {
+        status.className = "stat-chip warn";
+        status.innerHTML = `⚠️ <b>Overfitting fuerte:</b> a partir de la época ${bestT}, Train sigue bajando pero Val sube (brecha final = ${gap.toFixed(2)}).`;
+      } else if (reg < 0.75) {
+        status.className = "stat-chip good";
+        status.innerHTML = `✅ <b>Regularización equilibrada:</b> Val Loss se mantiene baja (${bestVal.toFixed(2)}) y casi no rebota.`;
+      } else {
+        status.className = "stat-chip";
+        status.innerHTML = `🧱 <b>Regularización muy alta:</b> cero overfitting, pero frenaste demasiado la capacidad del modelo.`;
+      }
+    }
+
+    sreg.addEventListener("input", draw);
     resizers.push(() => { p.resize(); draw(); });
     draw();
   }
 
-  // ============ SLIDE 10: Split Conformal Prediction Quantile ============
-  function initSlide10() {
-    const cv = document.getElementById("c25-s10-canvas");
+  // ============ SLIDE 6: Double Descent Visualizer ============
+  function initSlide6() {
+    const cv = document.getElementById("c14-s6-canvas");
     if (!cv) return;
-    const sAlpha = document.getElementById("c25-s10-alpha");
-    const oAlpha = document.getElementById("c25-s10-alpha-out");
-    const out = document.getElementById("c25-s10-out");
+    const p = new Plot(cv, { xmin: 0, xmax: 1.0, ymin: 0, ymax: 2.2, xlabel: "capacidad del modelo (parámetros)", ylabel: "Test Error", aspect: 0.54 });
+    const scap = document.getElementById("c14-s6-cap"), ocap = document.getElementById("c14-s6-cap-out");
+    const status = document.getElementById("c14-s6-status");
 
-    // 20 sorted nonconformity calibration scores s_i = 1 - p(y_i | x_i)
-    const SCORES = [
-      0.02, 0.04, 0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.18, 0.21,
-      0.24, 0.28, 0.32, 0.37, 0.42, 0.49, 0.56, 0.64, 0.75, 0.88,
-    ];
-
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: 0, ymax: 1,
-      aspect: 0.56, pad: { l: 42, r: 16, t: 24, b: 36 },
-    });
+    // Classic U-curve up to interpolation threshold x=0.45, sharp peak at 0.45, then modern second descent!
+    const testErr = (x) => {
+      if (x < 0.45) {
+        const u = (x - 0.23) / 0.22;
+        const base = 0.55 + 0.65 * u * u;
+        const spike = 1.15 * Math.exp(-Math.pow((x - 0.45) / 0.065, 2));
+        return base + spike;
+      }
+      const spike = 1.55 * Math.exp(-Math.pow((x - 0.45) / 0.075, 2));
+      const modern = 0.28 + 0.35 * Math.exp(-(x - 0.45) / 0.28);
+      return modern + spike;
+    };
+    const trainErr = (x) => (x < 0.45 ? Math.max(0.02, 1.05 * Math.pow(1 - x / 0.45, 1.7)) : 0.02);
 
     function draw() {
-      const alpha = +sAlpha.value;
-      oAlpha.textContent = alpha.toFixed(2);
+      const cap = +scap.value;
 
-      const n = SCORES.length;
-      const k = Math.min(n, Math.ceil((n + 1) * (1 - alpha)));
-      const qHat = SCORES[k - 1];
-      const avgSetSize = (1 + (1 - alpha) * 1.4).toFixed(2);
-
-      const c = p.ctx;
       p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const plotH = p.H - pad.t - pad.b;
 
-      [0, 0.25, 0.5, 0.75, 1.0].forEach((v) => {
-        const py = p.H - pad.b - v * plotH;
-        c.strokeStyle = v === 0 ? C.axis : C.grid; c.lineWidth = v === 0 ? 1.4 : 1;
-        c.beginPath(); c.moveTo(pad.l, py); c.lineTo(p.W - pad.r, py); c.stroke();
-        c.fillStyle = C.text; c.font = "10px 'JetBrains Mono', monospace"; c.textAlign = "right";
-        c.fillText(v.toFixed(2), pad.l - 5, py + 4);
+      // Highlight interpolation threshold region
+      p.clip((c) => {
+        c.fillStyle = "rgba(225,29,72,0.08)";
+        c.fillRect(p.X(0.39), p.Y(p.ymax), p.X(0.51) - p.X(0.39), p.Y(0) - p.Y(p.ymax));
       });
 
-      const gw = plotW / n;
-      SCORES.forEach((s, i) => {
-        const x = pad.l + i * gw + gw * 0.15;
-        const w = gw * 0.7;
-        const h = s * plotH;
-        const inside = i + 1 <= k;
-        c.fillStyle = i + 1 === k ? C.w : (inside ? C.x : "rgba(225,29,72,0.45)");
-        c.fillRect(x, p.H - pad.b - h, w, h);
-      });
+      p.axes(0.2, 0.5);
 
-      const pyQ = p.H - pad.b - qHat * plotH;
-      c.save();
-      c.strokeStyle = C.w; c.lineWidth = 2; c.setLineDash([6, 4]);
-      c.beginPath(); c.moveTo(pad.l, pyQ); c.lineTo(p.W - pad.r, pyQ); c.stroke();
-      c.restore();
+      p.curve(trainErr, "rgba(37,99,235,0.45)", 2, [5, 4]);
+      p.curve(testErr, C.e, 3.0);
 
-      c.fillStyle = C.w; c.font = "700 11.5px 'JetBrains Mono', monospace"; c.textAlign = "left";
-      c.fillText(`q̂ = s_(${k}) = ${qHat.toFixed(2)}`, pad.l + 6, pyQ - 6);
+      // Threshold vertical dashed line
+      p.segment(0.45, 0, 0.45, 2.15, "rgba(225,29,72,0.5)", 1.5, [4, 4]);
+      p.label("Parámetros ≈ Datos", p.X(0.45), p.pad.t + 14, C.e, "center", 11);
 
-      c.fillStyle = "#52525b"; c.font = "600 11px 'Plus Jakarta Sans', sans-serif"; c.textAlign = "center";
-      c.fillText("20 ejemplos de calibración ordenados (s_1 ... s_20)", pad.l + plotW * 0.5, p.H - 10);
+      const yv = testErr(cap);
+      const dotCol = cap < 0.36 ? C.w : (cap < 0.55 ? C.e : C.y);
+      p.dot(cap, Math.min(yv, 2.15), dotCol, 7.5);
 
-      out.innerHTML = `<span class="stat-chip good">Cobertura $\\ge$ <b>${Math.round((1 - alpha) * 100)}%</b> ($\\hat{q}=${qHat.toFixed(2)}$)</span>
-        <span class="stat-chip">Tamaño medio $|\\mathcal{C}(x_\\star)|\\approx$ <b>${avgSetSize}</b></span>`;
-      renderDynamicMath(out);
+      p.label("— Test Error", p.pad.l + 10, p.pad.t + 15, C.e, "left", 11.5);
+      p.label("--- Train Error", p.pad.l + 10, p.pad.t + 31, C.x, "left", 11.5);
+
+      if (cap < 0.16) {
+        ocap.textContent = "Underfitting";
+        status.className = "stat-chip";
+        status.innerHTML = `📏 <b>Underfitting:</b> pocos parámetros, ni siquiera ajusta bien Train.`;
+      } else if (cap < 0.36) {
+        ocap.textContent = "Mínimo clásico";
+        status.className = "stat-chip good";
+        status.innerHTML = `✅ <b>Zona dulce clásica:</b> buen equilibrio entre complejidad y datos.`;
+      } else if (cap < 0.56) {
+        ocap.textContent = "Umbral de interpolación";
+        status.className = "stat-chip warn";
+        status.innerHTML = `💥 <b>Pico de Overfitting:</b> los parámetros alcanzan justo para memorizar el ruido — ¡peor zona posible!`;
+      } else {
+        ocap.textContent = "Régimen sobreparametrizado";
+        status.className = "stat-chip good";
+        status.innerHTML = `🚀 <b>Double Descent (donde viven los LLMs):</b> con muchísimos parámetros, SGD elige soluciones suaves y el Test Error cae más bajo que nunca.`;
+      }
     }
 
-    sAlpha.addEventListener("input", draw);
+    scap.addEventListener("input", draw);
     resizers.push(() => { p.resize(); draw(); });
     draw();
   }
 
   document.addEventListener("aim:ready", () => {
-    initLinkers();
-    initSlide4();
+    linkSymbols("#slide-5");
+    linkSymbols("#slide-6");
+    initSlide3();
     initSlide5();
     initSlide6();
-    initSlide8();
-    initSlide10();
   });
 })();

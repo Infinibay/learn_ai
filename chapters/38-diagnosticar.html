@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>38 · Diagnosticar un entrenamiento — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .doc-btns { display: grid; grid-template-columns: 1fr; gap: 7px; margin: 10px 0; }
+    .doc-btn {
+      text-align: left; padding: 9px 12px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--surface);
+      cursor: pointer; font-family: var(--sans); font-size: 13.5px;
+      transition: all 0.16s ease; display: flex; align-items: center; gap: 8px;
+    }
+    .doc-btn:hover { border-color: var(--accent); transform: translateX(2px); }
+    .doc-btn.active { border-color: var(--accent); background: rgba(224,90,71,0.09); font-weight: 700; }
+    .diag-panel {
+      margin-top: 10px; padding: 11px 13px; border-radius: 12px;
+      background: var(--surface-tint); border: 1px solid var(--line); font-size: 13.5px;
+    }
+    .diag-panel p { margin: 0 0 6px; }
+    .diag-panel p:last-child { margin-bottom: 0; }
+    .legend-row { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+    .pill-grid.grid-4 { grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
+    .slide-inner, .split > *, .card, .studio-card, .diag-panel { min-width: 0; }
+    pre, .card, .formula-stage { max-width: 100%; overflow-x: auto; }
+    @media (max-width: 920px) {
+      .pill-grid.grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .legend-row { flex-wrap: wrap; gap: 6px 12px; }
+      .knob-unit { min-width: 0; }
+      table.neat { font-size: 12px; }
+    }
+    @media (max-width: 540px) {
+      .pill-grid.grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="38">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 38 · Diagnosticar un entrenamiento</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 12</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 38</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: el estetoscopio del investigador">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 38 · Parte 6 — Pensar como investigador</div>
+        <h1>Diagnosticar un entrenamiento</h1>
+        <p class="lead">Lanzar un <code>train.py</code> es fácil. Saber <b>por qué la loss se trabó, explotó, colapsó una compuerta o perdió diversidad</b> mirando el log es lo que distingue investigar en serio.</p>
+        <p style="color:var(--muted);font-size:15px">Hoy armamos tu caja forense completa: doctor de curvas, <code>grad_norm</code> y picos, NaNs reales, matemática del <code>WSD</code> cooldown, diagnóstico de <code>PKM/MoE</code>, colapso de entropía en <code>RLVR</code> y ablaciones causales de memoria.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 38 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch27-diagnosticar.jpg" alt="Panel de instrumentos y curvas de entrenamiento en laboratorio de IA" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EL TABLERO DE INSTRUMENTOS -->
+  <section class="slide" id="slide-2" data-title="Qué mirar en los logs además de la loss">
+    <div class="slide-inner">
+      <div class="eyebrow">01 · Más allá de train_loss</div>
+      <h2>Un entrenamiento sano se lee en 4 relojes</h2>
+      <p class="lead">Mirar solo <code>train_loss</code> es como manejar mirando únicamente el velocímetro. Estos son los 4 indicadores que nunca faltan en un buen log:</p>
+
+      <div class="pill-grid grid-4">
+        <div class="pill-card">
+          <div class="ico">📉</div>
+          <h4><code>train</code> vs <code>val</code></h4>
+          <p><code>train</code> te dice si el modelo aprende; <code>val</code> (datos que jamás vio) te dice si <b>generaliza</b> o solo memorizó.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">⚡</div>
+          <h4><code>grad_norm</code></h4>
+          <p>El largo $\|\nabla_\theta \mathcal{L}\|_2$ del empujón en cada paso. Avisa de inestabilidades <b>antes</b> de que explote la loss.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">🎛️</div>
+          <h4><code>lr</code> (schedule)</h4>
+          <p>Confirmá que el <i>warmup</i> subió bien y el <i>cooldown</i> está bajando. Un bug de schedule explica medio mundo de "se estancó".</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">📏</div>
+          <h4><code>BPB</code> / <code>PPL</code></h4>
+          <p>La métrica interpretable (Cap. 29): bits por byte o perplejidad. Te permite comparar arquitecturas distintas con justicia.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:14px">
+        <div class="tag">💡 Chequeo del Paso 0 (antes de esperar 4 horas)</div>
+        Al azar puro con 256 bytes la loss inicial <b>tiene</b> que valer $\ln(256) \approx 5.545$ ($8.00$ BPB); con $V=257$ (<code>0..255</code> + <code>PAD</code> en <code>red/</code>), $\ln(257) \approx 5.549$ ($8.0056$ BPB). Si en el paso 1 ves <code>14.2</code> o <code>0.01</code>, tenés un bug en targets o inicialización.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: INTERACTIVE LOSS-CURVE DOCTOR -->
+  <section class="slide" id="slide-3" data-title="Doctor interactivo de curvas de loss">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · Diagnóstico en vivo</div>
+        <h2>El Doctor de Curvas de Loss</h2>
+        <p style="font-size:14.2px">Elegí un escenario real de entrenamiento para ver las curvas de <b>train</b> y <b>val</b>, qué está pasando matemáticamente y qué perilla tocar:</p>
+
+        <div class="doc-btns" id="c27-doc-btns">
+          <button class="doc-btn active" data-sc="healthy"><span>✅</span><span>1. Sano (warmup + bajada + cooldown)</span></button>
+          <button class="doc-btn" data-sc="high_lr"><span>💥</span><span>2. LR muy alto (picos / oscilación / NaN)</span></button>
+          <button class="doc-btn" data-sc="low_lr"><span>🐢</span><span>3. LR muy bajo (estancado / lentísimo)</span></button>
+          <button class="doc-btn" data-sc="overfit"><span>📈</span><span>4. Overfitting (train baja, val sube)</span></button>
+          <button class="doc-btn" data-sc="dead"><span>🪦</span><span>5. Gradiente muerto / mala inicialización</span></button>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div class="legend-row">
+          <span><span class="leg-dot" style="background:var(--c-x)"></span>train_loss</span>
+          <span><span class="leg-dot" style="background:var(--c-w)"></span>val_loss (held-out)</span>
+          <span style="margin-left:auto;font-family:var(--mono);font-size:11px" id="c27-doc-tag"></span>
+        </div>
+        <canvas id="c27-s3-canvas"></canvas>
+        <div class="diag-panel" id="c27-doc-diag"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: GRAD_NORM, CLIPPING Y ANATOMÍA DE PICOS -->
+  <section class="slide" id="slide-4" data-title="¿Cómo frenar un pico de gradiente sin romper el entrenamiento?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Primero el problema: un solo batch arruina horas</div>
+        <h2>¿Cómo frenar un pico de gradiente antes de que rompa todo?</h2>
+        <p style="font-size:13.3px">Tu corrida viene sana con $\|g\|_2 \approx 0.4$, hasta que en el paso 18 entra un batch corrupto con $\|g\|_2 = \mathbf{5.0}$ (12× más grande!). <b>😱 ¡Oh no!</b> Ese solo paso rompe pesos de horas. Necesitamos un <b>cinturón de seguridad</b> que achique el largo sin cambiar la dirección:</p>
+
+        <div data-step="1" class="step-collapse">
+          <div style="font-size:12.5px;margin-bottom:4px"><b>💡 La idea:</b> con techo $c=1.0$, si $\|g\|_2=5.0$ lo multiplicás por $1.0/5.0 = \mathbf{0.2}$ (misma dirección, largo exacto <code>1.0</code>). En los papers y PyTorch, a esto se lo llama <b>Gradient Clipping</b>:</div>
+          <div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:14px">
+            $$g \;\leftarrow\; g \cdot \min\!\left(1,\; \frac{c}{\|g\|_2}\right)$$
+          </div>
+          <pre style="font-size:12px"><code class="py">loss.backward()
+grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+if grad_norm &lt;= 50.0: optimizer.step()  # Grad-Guard en red/</code></pre>
+        </div>
+
+        <div data-step="2" class="aha-pill" style="margin-top:8px;padding:9px 12px;font-size:12.8px">
+          <div class="tag">🔍 Forense: pico aislado vs. crecimiento sostenido</div>
+          <b>Pico aislado</b> (1 paso salta a <code>5×</code> y vuelve a <code>0.4</code>): batch tóxico; el clipping + <code>--max-grad-spike 50.0</code> lo salta sin daño. <b>Crecimiento sostenido</b> (<code>0.4 → 2 → 18 → 400</code>): el <code>lr</code> o el optimizador divergen.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px">GRAD_NORM POR PASO (ORIGINAL vs RECORTADO)</div>
+        <canvas id="c27-s4-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-e">Techo <code>max_norm</code> ($c$)</span><output id="c27-s4-clip-out">1.0</output></div>
+              <input type="range" class="r-e" id="c27-s4-clip" min="0.3" max="4.0" step="0.1" value="1.0">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row"><span class="stat-chip" id="c27-s4-status"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: POR QUÉ EXPLOTA UN ENTRENAMIENTO REAL -->
+  <section class="slide" id="slide-5" data-title="Más allá del LR: 3 causas reales de NaN">
+    <div class="slide-inner">
+      <div class="eyebrow">04 · Historias reales de guerra</div>
+      <h2>Cuando bajás el <code>lr</code> y sigue explotando</h2>
+      <p class="lead">Si <code>grad_norm</code> salta a miles incluso con un <code>lr</code> prudente, revisá estos 3 sospechosos clásicos de ingeniería:</p>
+
+      <div class="pill-grid" style="margin-top:14px">
+        <div class="pill-card">
+          <div class="ico">🔢</div>
+          <h4><code>fp16</code> overflow (usá <code>bf16</code>)</h4>
+          <p><code>fp16</code> solo llega hasta <code>65,504</code>: un logit o suma grande desborda a <code>inf → NaN</code>. <b><code>bf16</code></b> tiene el mismo rango que <code>fp32</code> (hasta $3\times 10^{38}$) y casi nunca desborda.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">➗</div>
+          <h4><code>log(0)</code> o <code>1 / 0</code> sin <code>eps</code></h4>
+          <p>En <code>RMSNorm</code>, coseno o entropía, una media cuadrática (RMS) o norma igual a <code>0</code> produce <code>inf</code> en el backward. Siempre sumá <code>eps=1e-6</code> adentro de la raíz o el <code>log</code>.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">💥</div>
+          <h4>Mutación in-place antes de <code>backward()</code></h4>
+          <p>Modificar un tensor in-place (<code>.copy_()</code> o <code>+=</code>) mientras <i>gradient checkpointing</i> todavía lo necesita para recomputar el forward corrompe las derivadas.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="llm-pill" style="margin-top:14px">
+        <div class="tag">🧠 Caso real en nuestro repo <code>red/</code></div>
+        Entrenando nuestra red grande en <code>red/</code>, un <code>.copy_()</code> in-place sobre los ring-buffers de memoria antes de <code>backward()</code> disparaba <code>grad_norm = 11,536</code>! Solo con diferir ese commit para después de <code>backward()</code>, el máximo <code>grad_norm</code> bajó de <b>3,041.98 → 0.30</b> durante 7,250 pasos sin un solo pico.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: MATEMÁTICA DEL WSD COOLDOWN -->
+  <section class="slide" id="slide-6" data-title="¿Por qué la loss baja de golpe al bajar el lr?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">05 · Primero el misterio: ¿por qué baja de golpe?</div>
+        <h2>¿Por qué la loss parece estancada y baja de golpe al final?</h2>
+        <p style="font-size:13.2px">Llevás 8,000 pasos y tu <code>val_loss</code> parece <b>estancada en una meseta</b>... pero apenas bajás el <code>lr</code> ($\eta$) al final, ¡se desploma! <b>😱 ¿Por qué estaba trabada?</b> Porque el ruido de mini-batches ($\xi_t$, desvío $\sigma$) te hace rebotar en una <b>bola de ruido $\propto \eta\,\sigma$</b> alrededor del fondo:</p>
+
+        <div data-step="1" class="step-collapse">
+          <div style="font-size:12.4px;margin-bottom:3px"><b>💡 La idea:</b> achicás $\eta$ al final para colapsar la bola de rebote (con $c$ = curvatura del pozo). En papers modernos se lo llama <b><code>WSD</code> Cooldown</b> (<i>Warmup–Stable–Decay</i>, <code>decay_frac=0.20, min_lr_ratio=0.02</code> en <code>red/</code>):</div>
+          <div class="formula-stage" style="margin:6px 0;padding:8px 10px;font-size:13.5px">
+            $$w_{t+1} \;=\; (1 - \eta c)\,w_t \;-\; \eta\,\xi_t \quad\Longrightarrow\quad \text{bola de ruido} \propto \eta\,\sigma$$
+          </div>
+          <div class="card" style="padding:8px 11px;font-size:12.5px;margin-bottom:6px;background:var(--surface-tint)">
+            <b>🔢 Ejemplo chiquito (valle angosto, $c=10$):</b> en $w=0.08$, $\nabla \mathcal{L} = 0.8$. Con $\eta=0.18$ saltás a $w' = 0.08 - 0.144 = \mathbf{-0.064}$ (rebotás!). Al bajar en cooldown a $\eta_{\min}=0.0036$, $w'$ cae directo a $0$.
+          </div>
+        </div>
+
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-b">Inicio del Cooldown (paso)</span><output id="c27-s6-cd-out">8000</output></div>
+              <input type="range" class="r-b" id="c27-s6-cd" min="4000" max="9000" step="250" value="8000">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div class="legend-row">
+          <span><span class="leg-dot" style="background:var(--c-b)"></span>LR schedule (WSD)</span>
+          <span><span class="leg-dot" style="background:var(--c-y)"></span>val_loss (BPB)</span>
+        </div>
+        <canvas id="c27-s6-canvas"></canvas>
+        <div class="stat-row" id="c27-s6-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: BPB Y PERPLEXITY EN VIVO -->
+  <section class="slide" id="slide-7" data-title="¿Cómo comparar loss entre distintos tokenizadores?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · Primero el problema: comparar peras con manzanas</div>
+        <h2>¿Cómo comparar modelos con distintos tokenizadores de forma justa?</h2>
+        <p style="font-size:13.2px">Tu modelo de bytes marca <code>loss = 1.45</code> y uno con BPE marca <code>loss = 2.80</code>. ¿Ganaste por goleada? <b>😱 ¡Oh no!</b> Si 100 bytes se parten en 25 tokens BPE (razón $25/100 = 0.25$), el BPE en realidad cuesta $(2.80/\ln 2)\times 0.25 = \mathbf{1.01}$ bits/byte contra $1.45/\ln 2 = \mathbf{2.09}$! A esa razón se la llama <b>fertilidad</b> ($\phi = T_{\text{tok}}/T_{\text{bytes}}$; en bytes $\phi = 1$) y la moneda universal es <b><code>BPB</code></b>:</p>
+
+        <div class="formula-stage" style="margin:8px 0;padding:10px">
+          $$\text{BPB} = \frac{\mathcal{L}}{\ln 2}\cdot \phi \qquad \text{PPL} = e^{\mathcal{L}} \qquad p_{\text{real}} = 2^{-\text{BPB}}$$
+        </div>
+
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Cross-Entropy Loss (nats por byte, $\phi=1$)</span><output id="c27-s7-loss-out">1.45</output></div>
+              <input type="range" class="r-x" id="c27-s7-loss" min="0.20" max="5.55" step="0.05" value="1.45">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c27-s7-stats"></div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">ESCALA DE REFERENCIA EN MODELOS DE BYTES</div>
+        <canvas id="c27-s7-canvas"></canvas>
+        <div class="aha-pill" style="margin-top:10px">
+          <div class="tag">📏 Referencias rápidas ($\phi=1$)</div>
+          <b>8.0 BPB</b> = azar puro · <b>2.1 BPB</b> = modelo chico (40M) · <b>0.99 BPB</b> = nuestro modelo <code>v4</code> en modo <code>b0</code>-only (~50% de probabilidad promedio en el próximo byte!).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: DIAGNÓSTICO DE PKM Y MOE -->
+  <section class="slide" id="slide-8" data-title="¿Cómo detectar expertos o slots de memoria muertos?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · Primero el problema: expertos muertos</div>
+        <h2>¿Cómo detectar cuando tus expertos o slots de memoria mueren?</h2>
+        <p style="font-size:13.5px">La loss baja, pero pagaste VRAM por 8 expertos y al abrir el log descubrís que <b>2 acaparan el 89% del tráfico</b> y 6 están muertos! <b>😱 ¡Oh no!</b> Necesitamos relojes internos de ruteo y cobertura para <b><code>MoE</code></b> y <b><code>PKM</code></b>:</p>
+
+        <div class="btn-row" id="c27-s8-btns" style="margin:8px 0">
+          <button class="btn primary" data-pkm="healthy">✅ Sano (equilibrado)</button>
+          <button class="btn" data-pkm="collapsed">💥 Colapso de ruteo</button>
+        </div>
+
+        <div class="card" style="padding:11px 14px;font-size:13.2px;margin-top:8px">
+          <p style="margin-bottom:6px"><b>Relojes MoE (Cap. 35):</b> carga por experto $f_k \approx 1/E$, <code>lb_loss</code> estable o sesgo <i>Aux-Loss-Free</i> sin dispararse, y divergencia de ruteo entre vueltas (en <code>red/</code>: <code>0.391</code>).</p>
+          <p style="margin:0"><b>Relojes PKM (Cap. 32):</b> <code>pkm_unique_slots</code> / <code>slot_coverage</code> (en <code>red/</code> paso 40k: <b>100.0%</b> slots vivos, rango efectivo <code>331.2/384</code>), <code>pkm_ortho</code> (Welch <code>|cos|=0.0436</code>) y <code>pkm_bal</code>.</p>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">CARGA POR EXPERTO MoE (% DE TOKENS EN RUTEO)</div>
+        <canvas id="c27-s8-canvas"></canvas>
+        <div class="stat-row" id="c27-s8-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: DIAGNÓSTICO DE RLVR: COLAPSO DE ENTROPÍA -->
+  <section class="slide" id="slide-9" data-title="¿Por qué un modelo en RLVR deja de mejorar de golpe?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">08 · Primero el problema: aprendizaje congelado</div>
+        <h2>¿Por qué un modelo en RLVR deja de aprender de golpe?</h2>
+        <p style="font-size:13.1px">Entrenás con <code>GRPO</code> (Cap. 34): <code>pass@1</code> sube de 24% a 68%, ¡pero de golpe <b>se congela</b> y <code>pass@64</code> empieza a <b>caer</b>! <b>😱 ¡Oh no!</b> Las $G=8$ respuestas del grupo salieron idénticas (todas <code>r=0</code>): con desvío $\sigma_r = 0$, la ventaja $\hat{A}_i = \mathbf{0}$ y el gradiente muere. En los papers esto se llama <b>colapso de entropía</b> (y genera <b>grupos degenerados</b>):</p>
+
+        <div data-step="1" class="step-collapse">
+          <div style="font-size:12.2px;color:var(--muted);margin-bottom:3px">Con $R$ = recompensa promedio y $H$ = entropía de la política $\pi_\theta$:</div>
+          <div class="formula-stage" style="margin:4px 0 6px;padding:8px 10px;font-size:13.5px">
+            $$R(H) \;\approx\; b - a\,e^H \qquad \text{y si todos coinciden: } \hat{A}_i = \frac{r_i - \bar{r}}{\sigma_r + \varepsilon} = 0$$
+          </div>
+        </div>
+
+        <div class="knob-rack" style="margin-top:6px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-e">Pasos de RLVR</span><output id="c27-s9-step-out">120</output></div>
+              <input type="range" class="r-e" id="c27-s9-step" min="0" max="500" step="25" value="120">
+            </div>
+          </div>
+        </div>
+
+        <div data-step="2" class="aha-pill" style="margin-top:8px;padding:9px 12px;font-size:12.8px">
+          <div class="tag">💡 Qué vigilar antes de que colapse $H(\pi_\theta)$</div>
+          Cuando $H \to 0$, desaparece la exploración y los grupos se vuelven degenerados ($\hat{A}_i = 0$). Vigilar siempre $H(\pi_\theta)$, deriva $D_{\text{KL}}(\pi_\theta\|\pi_{\text{ref}})$ y el cruce entre <code>pass@1</code> y <code>pass@64</code>!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div class="legend-row">
+          <span><span class="leg-dot" style="background:var(--c-b)"></span>Entropía H(π)</span>
+          <span><span class="leg-dot" style="background:var(--c-y)"></span>pass@1</span>
+          <span><span class="leg-dot" style="background:var(--c-w)"></span>pass@64</span>
+        </div>
+        <canvas id="c27-s9-canvas"></canvas>
+        <div class="stat-row" id="c27-s9-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: TESTS A/B Y ABLACIONES CAUSALES -->
+  <section class="slide" id="slide-10" data-title="¿Cómo probar que una memoria externa ayuda de verdad?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Primero la trampa: mejoras ilusorias</div>
+        <h2>¿Cómo probar que tu memoria externa sirve y no es ruido?</h2>
+        <p style="font-size:13.4px">Enchufás una memoria externa nueva, la <code>BPB</code> baja <code>0.005</code> y festejás... <b>😱 ¡Oh no!</b> ¿Y si solo mejoró porque sumaste parámetros extra y ni siquiera está leyendo el banco? Para saberlo corremos <b>ablaciones causales</b> con un control negativo (<b><code>WRONG-BANK</code></b>):</p>
+
+        <div class="card" style="padding:11px 14px;margin-top:8px">
+          <p style="font-size:13.4px;margin-bottom:6px">1. <b><code>MEM-ON</code>:</b> banco del documento correcto.</p>
+          <p style="font-size:13.4px;margin-bottom:6px">2. <b><code>MEM-OFF</code>:</b> memoria apagada (baseline puro).</p>
+          <p style="font-size:13.4px;margin-bottom:6px">3. <b><code>WRONG-BANK</code>:</b> banco real armado con <i>otro</i> documento.</p>
+          <p style="font-size:13.4px;margin:0"><b>Fórmulas clave:</b> $\text{Gain} = \text{OFF} - \text{ON} &gt; 0$, y $\text{wr\_delta} = \text{WRONG} - \text{OFF} \approx 0$.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:8px">Ejemplo real de control negativo en <code>red/</code></div>
+        <table class="neat" style="font-size:13.2px">
+          <tr><th>Experimento</th><th>MEM-OFF</th><th>MEM-ON</th><th>WRONG-BANK</th><th>Veredicto</th></tr>
+          <tr><td>Gate siempre abierto</td><td>2.0740</td><td>2.0941</td><td>2.0753</td><td style="color:var(--c-e)"><b>❌ Daña</b></td></tr>
+          <tr style="background:rgba(5,150,105,0.09)"><td><b>+ Compuerta Incertidumbre</b></td><td>2.0740</td><td><b>2.0688</b></td><td><b>2.0740</b></td><td style="color:var(--c-y)"><b>✅ Mejora sin dañar</b></td></tr>
+        </table>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px">
+          <div class="tag">🎯 Por qué <code>WRONG-BANK</code> es implacable</div>
+          Si enchufarle memoria ajena empeora la BPB, el lector está inyectando ruido a ciegas. Cuando <code>WRONG-BANK == MEM-OFF</code> (<code>wr_delta = 0.0000</code>) y <code>MEM-ON</code> gana, probaste causalmente que la compuerta distingue señal de ruido.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: CASO FORENSE REAL — AMNESIA EN FASE 2 -->
+  <section class="slide" id="slide-11" data-title="Caso forense: cuando la compuerta de memoria se apaga">
+    <div class="slide-inner">
+      <div class="eyebrow">10 · Caso forense real en train_decoupled_phase2.py</div>
+      <h2>Cuando la compuerta colapsa y hay que forzarla a leer</h2>
+      <p class="lead">Un diagnóstico real de <code>red/</code> mostró cómo un detalle del entrenamiento apagó por completo la memoria externa y cómo se resolvió con 3 controles causales:</p>
+
+      <div class="pill-grid" style="margin-top:12px">
+        <div class="pill-card">
+          <div class="ico">📉</div>
+          <h4>1. El síntoma (Fase 1, 0..25k)</h4>
+          <p>Con <code>l2_bank=None</code>, la atención local ya veía todo el trozo de 2 KB. La compuerta colapsó de <code>0.19 → 0.014</code> y el core memorizó los hechos adentro de sus pesos.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">🔄</div>
+          <h4>2. La trampa (Step 41k, v4)</h4>
+          <p>Inyectar <code>2,048</code> páginas distractoras sin pérdida contrastiva calibrada invirtió los puntajes: la página correcta cayó del puesto <b>#1 al #512</b> (último!).</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">🧪</div>
+          <h4>3. La cura (Fase 2)</h4>
+          <p>Contexto lejano (<code>16 KB</code>) solo en el banco + renombrar nombres propios con mismo largo en bytes (lo llamamos <b>Amnesia programada</b>, <code>rename_entities</code>) + <code>WRONG-BANK</code> cross-doc + <code>InfoNCE</code>.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:14px">
+        <div class="tag">🏆 Resultado medido en nuestra arquitectura desacoplada en <code>red/</code> (1 MB, Cap. 39)</div>
+        La compuerta aprendió a abrirse selectivamente: <b><code>gate_on = 0.4561</code></b> frente a <b><code>gate_wr = 0.0213</code></b> (<b>21.4×</b> de separación), con <code>overall_gain = +0.01474 BPB</code>, <code>hs_gain = +0.02698</code> (en bytes difíciles de alta sorpresa, loss &gt; 2.5 nats) y <code>wr_delta = -0.000039</code>!
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-12" data-title="Resumen y puente al Capítulo 39">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">11 · Resumen del Capítulo 38</div>
+        <h2 style="font-size:32px;margin-bottom:8px">Ya sabés leer los signos vitales</h2>
+        <p style="color:#cbd5e1;font-size:14.2px;margin-bottom:8px">En el Cap. 39 abrimos <b>nuestra red</b> en <code>red/</code> y conectamos cada diagnóstico con su código:</p>
+
+        <div class="card" style="padding:8px 12px;margin-top:6px">
+          <table class="neat" style="font-size:12.3px;line-height:1.35">
+            <tr><th style="padding:5px 7px">Síntoma</th><th style="padding:5px 7px">Causa probable</th><th style="padding:5px 7px">Primera perilla</th></tr>
+            <tr><td style="padding:5px 7px">Loss sube / <code>NaN</code></td><td style="padding:5px 7px">LR alto, <code>fp16</code>, <code>.copy_()</code></td><td style="padding:5px 7px">Bajar LR, <code>bf16</code>, <code>clip=1.0</code></td></tr>
+            <tr><td style="padding:5px 7px">Meseta estancada</td><td style="padding:5px 7px">Bola de ruido $\propto \eta$</td><td style="padding:5px 7px"><code>WSD</code> cooldown (<code>0.20</code>)</td></tr>
+            <tr><td style="padding:5px 7px"><code>PKM/MoE</code> colapsa</td><td style="padding:5px 7px">Router desbalanceado</td><td style="padding:5px 7px"><code>Aux-Loss-Free</code>, <code>Welch</code></td></tr>
+            <tr><td style="padding:5px 7px"><code>RLVR</code> $H \to 0$</td><td style="padding:5px 7px">Grupos con $\hat{A}_i=0$</td><td style="padding:5px 7px">Subir $D_{\text{KL}}$, ver <code>pass@64</code></td></tr>
+            <tr><td style="padding:5px 7px"><code>MEM-ON == OFF</code></td><td style="padding:5px 7px">Compuerta muerta/ciega</td><td style="padding:5px 7px"><code>Null-Sink</code> + <code>InfoNCE</code> + Fase 2</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:12px">
+          <a class="btn primary" href="39-nuestra-red.html">Ir al Cap. 39: Nuestra red, pieza por pieza →</a>
+          <a class="btn ghost-dark" href="37-leer-papers.html">← Repasar Cap. 37</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part6-lab.jpg" alt="Laboratorio de entrenamiento de modelos" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch38-deck.js"></script>
+</body>
+</html>

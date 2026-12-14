@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>16 · Direcciones que no giran: autovectores y autovalores — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="16">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 16 · Direcciones que no giran: autovectores y autovalores</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 08</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 16</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Direcciones que no giran">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 16 · Parte 2 — Por dentro de una matriz (1 de 6)</div>
+        <h1>Direcciones que no giran: autovectores y autovalores</h1>
+        <p class="lead">Cuando una matriz mueve el espacio, casi todas las flechas se tuercen hacia un costado. Pero casi siempre hay <b>un par de direcciones secretas que NO giran ni un grado</b>: solo se estiran o se encogen sobre su propia recta.</p>
+        <p style="color:var(--muted);font-size:15px">Esas direcciones esconden el secreto de por qué una red profunda explota o desaparece.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 16 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch10a-cover.jpg" alt="Muchas flechas torciéndose excepto dos direcciones doradas y azules que se estiran rectas sobre sus rieles" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PRIMERO EL PROBLEMA — MULTIPLICAR 10 VECES SEGUIDAS -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: aplicar la misma matriz 10 veces seguidas">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Primero el problema</div>
+        <h2>¿Qué pasa si aplicás la misma matriz 10 capas seguidas?</h2>
+        <p style="font-size:15px">Imaginá una red recurrente (como las RNNs del Cap. 31) o un loop que multiplica tu estado por la misma matriz $\mathbf{W}$ diez veces: $\mathbf{W}^{10}\mathbf{x}$.</p>
+        <p style="font-size:15px">Si la matriz $\mathbf{W}$ estira una dirección por `2` y otra por `0.5`, después de 10 pasos una señal se volvió <b>`1.024` veces más grande</b> y la otra se volvió <b>`1.024` veces más chica</b>.</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 Lo que necesitamos</div>
+          Una forma de mirar adentro de $\mathbf{W}$ y encontrar sus <b>ejes naturales</b>: qué direcciones se estiran, cuáles se encogen, y exactamente por cuánto.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">El caso fácil (matriz diagonal): los ejes ya están a la vista</div>
+        <pre style="font-size:12.5px"><code class="py">import torch
+W = torch.tensor([[2.0, 0.0],
+                  [0.0, 0.5]])
+
+# Dirección horizontal [1, 0] -> solo se estira ×2
+W @ torch.tensor([1.0, 0.0])   # -> [2.0, 0.0]
+
+# Dirección vertical [0, 1] -> solo se encoge ×0.5
+W @ torch.tensor([0.0, 1.0])   # -> [0.0, 0.5]</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: EJEMPLO 2x2 NO DIAGONAL HECHO A MANO -->
+  <section class="slide" id="slide-3" data-title="¿Y si la matriz mezcla X e Y? Probemos con [[2, 1], [1, 2]]">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · Con números chiquitos</div>
+        <h2>Mirá esta matriz mezclada: $\mathbf{W} = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$</h2>
+        <p style="font-size:15px">Si metés una flecha cualquiera como <code>[1, 0]</code>, sale <code>[2, 1]</code>: <b>se torció</b> hacia arriba.</p>
+        <p style="font-size:15px">Pero fijate qué pasa si metés estas dos flechas diagonales:</p>
+        <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+          <li><code>W @ [1, 1] = [2+1, 1+2] = <b>[3, 3] = 3 × [1, 1]</b></code> → ¡no giró nada, solo se triplicó!</li>
+          <li><code>W @ [1, -1] = [2−1, 1−2] = <b>[1, -1] = 1 × [1, -1]</b></code> → ¡no giró ni cambió de largo!</li>
+        </ul>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">📖 Cómo se llaman en los papers</div>
+          Cada dirección que <b>no gira</b> se llama <b>autovector</b> ($\mathbf{v}$, en inglés <i>eigenvector</i>), y el número por el cual se estira se llama <b>autovalor</b> ($\lambda$, <i>eigenvalue</i>):
+          $$\mathbf{W}\mathbf{v} = \lambda\,\mathbf{v}$$
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación en PyTorch:</div>
+        <pre style="font-size:12.5px"><code class="py">W = torch.tensor([[2.0, 1.0],
+                  [1.0, 2.0]])
+
+v1 = torch.tensor([1.0,  1.0])
+v2 = torch.tensor([1.0, -1.0])
+
+W @ v1   # -> [3.,  3.]  ==  3.0 * v1   (λ1 = 3)
+W @ v2   # -> [1., -1.]  ==  1.0 * v2   (λ2 = 1)</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: LABORATORIO INTERACTIVO — ENCONTRAR LOS AUTOVECTORES -->
+  <section class="slide" id="slide-4" data-title="Laboratorio: girá una flecha hasta que se alinee con su salida">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Descubrilo con tus propios ojos</div>
+        <h2>Girá la flecha azul y atrapá las 2 direcciones donde <b>no se tuerce</b></h2>
+        <p style="font-size:14.6px">Usamos $\mathbf{W} = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$. Mové el ángulo de la flecha azul $\mathbf{x}$ y mirá dónde cae la flecha coral $\mathbf{W}\mathbf{x}$:</p>
+
+        <div class="slider-row" style="margin:12px 0">
+          <label>Ángulo de $\mathbf{x}$: <b id="c10a-ang-val">10°</b></label>
+          <input type="range" id="c10a-ang" min="-180" max="180" step="1" value="10">
+        </div>
+
+        <div class="btn-row" style="gap:6px;flex-wrap:wrap">
+          <button class="btn" id="c10a-snap1">🎯 Ir a 45° (λ = 3)</button>
+          <button class="btn" id="c10a-snap2">🎯 Ir a −45° (λ = 1)</button>
+        </div>
+
+        <div class="aha-pill" style="margin-top:10px;font-size:13.8px">
+          <div class="tag">✨ Pista</div>
+          Cuando el ángulo entre $\mathbf{x}$ y $\mathbf{W}\mathbf{x}$ llega a <b>0°</b>, la flecha se ilumina en dorado: ¡atrapaste un autovector!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Azul = entrada $\mathbf{x}$ · Coral = salida $\mathbf{W}\mathbf{x}$</div>
+        <canvas id="c10a-s4-canvas"></canvas>
+        <div class="stat-row" id="c10a-s4-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: QUE PASA EN 10 CAPAS (W^10 v = lambda^10 v) -->
+  <section class="slide" id="slide-5" data-title="El truco de las potencias: W¹⁰ v = λ¹⁰ v">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Por qué esto explica explosión y desaparición</div>
+        <h2>Si $\mathbf{v}$ es un autovector, multiplicar 10 veces es elevar $\lambda$ a la 10</h2>
+        <p style="font-size:15px">Como $\mathbf{W}$ nunca gira a $\mathbf{v}$, aplicarla una vez multiplica por $\lambda$, dos veces por $\lambda^2$, y $k$ veces por $\lambda^k$:</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{W}^k \mathbf{v} = \lambda^k \mathbf{v}$$
+        </div>
+
+        <ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+          <li>Si $|\lambda| &gt; 1$: <b>explota</b> a infinito (<i>exploding gradients</i>).</li>
+          <li>Si $|\lambda| &lt; 1$: <b>muere</b> a cero (<i>vanishing gradients</i>).</li>
+          <li>Si $|\lambda| = 1$: <b>sobrevive estable</b> 100 capas (¡como las ortogonales del Cap. 13!).</li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación con $\mathbf{W} = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$ ($\lambda_1 = 3, \lambda_2 = 1$):</div>
+        <pre style="font-size:12.5px"><code class="py">W = torch.tensor([[2.0, 1.0], [1.0, 2.0]])
+W10 = torch.linalg.matrix_power(W, 10)
+
+W10 @ torch.tensor([1.0,  1.0])   # -> [59049.,  59049.] (= 3^10!)
+W10 @ torch.tensor([1.0, -1.0])   # -> [    1.,     -1.] (= 1^10!)</code></pre>
+        <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.8px">
+          <div class="tag">🔥 El autovalor más grande manda</div>
+          En cualquier red iterativa, el <b>autovalor más grande</b> ($|\lambda_{\max}|$) decide si el sistema explota o se estabiliza.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: AUTOVALORES EN PYTORCH Y MATRICES SIMETRICAS -->
+  <section class="slide" id="slide-6" data-title="Cómo sacar autovectores en PyTorch sin hacer cuentas a mano">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · En código real</div>
+        <h2>En PyTorch son 1 línea: <code>eigh</code> (simétricas) o <code>eig</code> (cualquiera)</h2>
+        <p style="font-size:15px">Nunca calcules autovectores a mano para matrices grandes. PyTorch tiene dos funciones:</p>
+        <ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+          <li><b><code>torch.linalg.eigh(S)</code></b>: para matrices <b>simétricas</b> ($\mathbf{S}^\top = \mathbf{S}$, como el Hessiano o covarianza). ¡Sus autovalores son siempre números reales y sus autovectores siempre están a <b>90°</b>!</li>
+          <li><b><code>torch.linalg.eig(W)</code></b>: para cualquier matriz cuadrada (puede dar números complejos si la matriz rota puro, como una rotación de `90°` donde ninguna flecha real queda quieta).</li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <pre style="font-size:12.5px"><code class="py">W = torch.tensor([[2.0, 1.0],
+                  [1.0, 2.0]])
+
+vals, vecs = torch.linalg.eigh(W)
+print("Autovalores:", vals)     # -> tensor([1., 3.])
+print("Col 0 (λ=1):", vecs[:, 0])  # -> [-0.707,  0.707]
+print("Col 1 (λ=3):", vecs[:, 1])  # -> [ 0.707,  0.707]
+
+# Están a 90° exactos:
+torch.dot(vecs[:, 0], vecs[:, 1]).round()  # -> 0.0 ✅</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: CONEXION CON EL HESSIANO (CAP. 04) -->
+  <section class="slide" id="slide-7" data-title="¿Te acordás del Hessiano del Cap. 04? Sus autovalores son las curvaturas">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Conectando puntos del curso</div>
+        <h2>Los autovalores del Hessiano te dicen si estás en un pozo o en un tobogán</h2>
+        <p style="font-size:15px">¿Te acordás del Cap. 04 cuando vimos que en un mínimo real <b>todas</b> las direcciones tienen que curvarse hacia arriba?</p>
+        <p style="font-size:15px">Como el Hessiano $\mathbf{H}$ es simétrico, sus autovectores son los ejes principales del valle, y sus <b>autovalores $\lambda_i$</b> son las curvaturas exactas en cada eje:</p>
+        <ul style="font-size:14.4px;line-height:1.7;margin:6px 0 10px 18px">
+          <li>Todos $\lambda_i &gt; 0$ → <b>pozo en U</b> (mínimo local).</li>
+          <li>Algunos $\lambda_i &gt; 0$ y otros $\lambda_i &lt; 0$ → <b>punto de silla</b> (pringle / tobogán).</li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Y el límite seguro del Learning Rate (Cap. 03 y 04):</div>
+        <div class="formula-stage" style="padding:14px;font-size:16px">
+          $$\eta &lt; \frac{2}{\lambda_{\max}(\mathbf{H})}$$
+        </div>
+        <p style="font-size:13.5px;color:var(--muted);margin:10px 0 0">El autovalor más grande del Hessiano ($\lambda_{\max}$) es la pared más empinada del valle: ¡es quien te pone el techo máximo de velocidad de aprendizaje!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: RESUMEN Y PUENTE A 10B -->
+  <section class="slide dark" id="slide-8" data-title="Resumen y puente al Capítulo 17">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · Resumen del Capítulo 16</div>
+        <h2>Ya ves los ejes secretos de una matriz. Siguiente: ¿cuánta info real guarda?</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>10B</b>) vemos el <b>Rango</b>: cómo detectar cuando una matriz gigante en realidad tiene columnas repetidas y se puede comprimir 100×.</p>
+
+        <div class="card" style="padding:12px 16px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Concepto</th><th>Qué significa en 1 frase</th></tr>
+            <tr><td>$\mathbf{W}\mathbf{v} = \lambda\mathbf{v}$</td><td>$\mathbf{v}$ no gira; solo se estira por el factor $\lambda$.</td></tr>
+            <tr><td>$\mathbf{W}^k\mathbf{v} = \lambda^k\mathbf{v}$</td><td>$|\lambda| &gt; 1$ explota, $|\lambda| &lt; 1$ muere, $|\lambda| = 1$ vive.</td></tr>
+            <tr><td><code>linalg.eigh(S)</code></td><td>En matrices simétricas, los autovectores son reales y a 90°.</td></tr>
+            <tr><td>$\lambda_{\max}(\mathbf{H})$</td><td>Pared más empinada del valle (pone el límite al learning rate).</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="17-rango.html">Siguiente: Cap. 17 · Rango y redundancia →</a>
+          <a class="btn ghost-dark" href="15-tensores.html">← Repasar Cap. 15</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch10a-cover.jpg" alt="Autovectores sobre sus rieles rectos" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch16-deck.js"></script>
+</body>
+</html>

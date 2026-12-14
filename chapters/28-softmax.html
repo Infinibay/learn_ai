@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>28 · Softmax: de puntajes a probabilidades — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="28">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 28 · Softmax: de puntajes a probabilidades</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 10</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 28</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: de puntajes crudos a probabilidades">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 28 · Parte 4 — Probabilidad e Información</div>
+        <h1>Softmax: de puntajes a probabilidades</h1>
+        <p class="lead">La última capa de un LLM no escupe probabilidades: escupe <b>logits</b>, números crudos cualquiera como <code>[2.5, 1.0, -0.5, 0.2]</code>. <b>Softmax</b> es el traductor que los convierte en una distribución que suma <code>1.0</code>.</p>
+        <p style="color:var(--muted);font-size:15px">Además de temperatura $\tau$ y estabilidad con <code>LogSumExp</code>, vas a dominar <b>Gumbel-Softmax</b> y la trampa de sumar 1 (<b>Attention Sink</b> y <b>Null-Sink</b>).</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 28 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch17-softmax.jpg" alt="Arte editorial de probabilidad y Softmax" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EL PROBLEMA DE LOS LOGITS CRUDOS -->
+  <section class="slide" id="slide-2" data-title="De puntajes crudos a probabilidades que sumen 1">
+    <div class="slide-inner">
+      <div class="eyebrow">01 · El problema: salida cruda de la red</div>
+      <h2>¿Cómo pasamos de puntajes cualquiera a probabilidades que sumen 1?</h2>
+      <p class="lead">Al terminar la última multiplicación matricial para <i>"El gato subió al..."</i>, la red produce un número real cualquiera por palabra: <code>[2.5, 1.0, -0.5, 0.2]</code> (en los papers, a estos puntajes crudos se los llama <b><i>logits</i></b>). Necesitamos convertirlos en <b>probabilidades</b> (todas $\ge 0$ y que sumen <code>1.0</code>).</p>
+
+      <div class="split even" style="gap:20px;margin-top:16px">
+        <div class="card" style="border-color:rgba(225,29,72,0.35)">
+          <h3 style="color:var(--c-e)">❌ ¡Oh no! ¿Por qué no dividir por la suma?</h3>
+          <pre style="margin:10px 0"><code class="py">logits = [2.5, 1.0, -0.5, 0.2]  # suma = 3.2
+# -0.5 / 3.2 = -0.156  (¿probabilidad negativa?!)
+# Peor aún: si logits = [1.0, -1.0] -> ¡división por 0!</code></pre>
+          <p style="font-size:14px;color:var(--muted)">Los logits pueden ser negativos, gigantes o sumar cero. Necesitamos algo que los vuelva <b>todos positivos</b> antes de dividir por el total.</p>
+        </div>
+
+        <div data-step="1" class="card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">✅ Existe Softmax: dos pasos con $e^z$</h3>
+          <pre style="margin:10px 0"><code class="py"># Paso 1: pasar por e^z -> TODOS positivos (> 0)
+exps = [exp(2.5), exp(1.0), exp(-0.5), exp(0.2)]
+#     = [12.18,    2.72,     0.61,      1.22]
+# Paso 2: dividir por la suma (16.73) -> ¡suman 1.0!
+probs = [0.728,    0.162,    0.036,     0.073]</code></pre>
+          <p style="font-size:14px;color:var(--muted)">Usando $e^z$ (Cap. 26) garantizamos que todo es $> 0$ y amplificamos al ganador. Luego normalizamos dividiendo por la suma.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LA FÓRMULA DE SOFTMAX -->
+  <section class="slide" id="slide-3" data-title="La fórmula de Softmax símbolo por símbolo">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · La fórmula oficial</div>
+        <h2>Softmax en una fracción y 3 líneas de Python</h2>
+        <p>Es probablemente la función más famosa de toda la inteligencia artificial (vive tanto en la salida del LLM como adentro de los bloques de atención que vas a construir en el Cap. 32):</p>
+
+        <div class="formula-stage" style="margin:14px 0">
+          $$\operatorname{softmax}(z_i) \;=\; \frac{e^{z_i}}{\sum_{j=1}^{V} e^{z_j}} \;=\; e^{\,z_i - \operatorname{LSE}(\mathbf{z})}$$
+        </div>
+
+        <pre><code class="py"><span class="code-line" id="c17-l1">def softmax(logits):</span><span class="code-line" id="c17-l2">    exps  = [math.exp(z) for z in logits]</span><span class="code-line" id="c17-l3">    total = sum(exps)</span><span class="code-line" id="c17-l4">    return [val / total for val in exps]</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c17-l1"><div class="sym">$z_i$</div><div class="desc">El logit (puntaje crudo) de la palabra $i$.</div></div>
+          <div class="sym-card" data-lines="c17-l2"><div class="sym">$e^{z_i}$</div><div class="desc">Vuelve el puntaje estrictamente positivo y premia diferencias.</div></div>
+          <div class="sym-card" data-lines="c17-l3"><div class="sym">$\sum_j e^{z_j}$</div><div class="desc">Suma de todas las exponenciales ($\ln$ de esto = $\operatorname{LSE}(\mathbf{z})$ del Cap. 26).</div></div>
+          <div class="sym-card" data-lines="c17-l4"><div class="sym">$\operatorname{softmax}(z_i)$</div><div class="desc">La probabilidad final entre $0$ y $1$.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 ¿Por qué se llama "soft-max"?</div>
+          Un <code>argmax</code> duro le da <code>100%</code> al mayor y <code>0%</code> al resto (escalón sin derivada útil). <b>Soft-max</b> es una versión <i>suave y derivable</i> que le da casi todo al mayor pero deja pasar gradiente por todas las opciones.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: EL PROBLEMA DE LA CREATIVIDAD -> TEMPERATURA TAU -->
+  <section class="slide" id="slide-4" data-title="Más seguro o más creativo sin reentrenar">
+    <div class="slide-inner">
+      <div class="eyebrow">03 · La perilla de creatividad</div>
+      <h2 style="font-size:clamp(23px,2.7vw,34px);margin-bottom:6px">¿Y si quiero el modelo más seguro o más creativo sin reentrenarlo?</h2>
+      <p style="font-size:15px;margin-bottom:8px">Supongamos que tu LLM ya entrenado da <code>logits = [2.0, 1.0]</code> $\to$ Softmax da <b><code>[73%, 27%]</code></b>. Para programar querés que sea casi determinista (<code>99%</code> vs <code>1%</code>), pero para escribir poesía querés más variedad (<code>56%</code> vs <code>44%</code>) — ¡sin tocar un solo peso! Necesitamos una perilla que <b>agrande o achique las diferencias</b> antes de $e^z$.</p>
+
+      <div data-step="1">
+        <div class="formula-stage" style="margin:6px 0;padding:10px 14px;font-size:0.96em">
+          $$\text{Existe la Temperatura }\tau\text{:}\qquad P_i \;=\; \frac{e^{z_i / \tau}}{\sum_{j} e^{z_j / \tau}} \;=\; \frac{e^{\beta z_i}}{\sum_{j} e^{\beta z_j}}, \quad \beta = \frac{1}{\tau}$$
+        </div>
+
+        <div class="pill-grid" style="margin:8px 0">
+          <div class="pill-card" style="padding:11px 14px;border-color:rgba(37,99,235,0.35)">
+            <div class="ico" style="margin-bottom:2px">🧊</div>
+            <h4>$\tau = 0.2$ (Frío / Seguro)</h4>
+            <p style="font-size:13.3px"><code>[2, 1] / 0.2 = [10, 5]</code> $\to$ <b><code>[99.3%, 0.7%]</code></b>. Agranda diferencias: equivale a <code>argmax</code>.</p>
+          </div>
+          <div class="pill-card" style="padding:11px 14px;border-color:rgba(5,150,105,0.35)">
+            <div class="ico" style="margin-bottom:2px">⚖️</div>
+            <h4>$\tau = 1.0$ (Original)</h4>
+            <p style="font-size:13.3px"><code>[2, 1] / 1.0 = [2, 1]</code> $\to$ <b><code>[73.1%, 26.9%]</code></b>. Respeta las probabilidades calibradas del modelo.</p>
+          </div>
+          <div class="pill-card" style="padding:11px 14px;border-color:rgba(225,29,72,0.35)">
+            <div class="ico" style="margin-bottom:2px">🔥</div>
+            <h4>$\tau = 4.0$ (Caliente / Creativo)</h4>
+            <p style="font-size:13.3px"><code>[2, 1] / 4.0 = [0.5, 0.25]</code> $\to$ <b><code>[56.2%, 43.8%]</code></b>. Aplana hacia $1/V$: más variedad… o alucinaciones.</p>
+          </div>
+        </div>
+      </div>
+
+      <div data-step="2" class="llm-pill" style="margin-top:8px;padding:10px 14px;font-size:13.5px">
+        <div class="tag">⚠️ Símbolo sobrecargado $\tau$ y $T$ (guía de lectura de papers)</div>
+        En papers de LLMs, $\tau$ (o $T$) nombra la <b>temperatura de Softmax</b>, pero también la escala contrastiva ($\tau = 0.08$ en Cap. 29) o un <b>umbral de decisión/abstención</b> (Cap. 36). Y en mayúscula, $T$ suele significar <b>largo de secuencia</b> <code>(B, T, D)</code> (Cap. 15) o <b>transpuesta</b> $^\top$ (Cap. 08)!
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: ESTUDIO INTERACTIVO SOFTMAX + TEMPERATURA -->
+  <section class="slide" id="slide-5" data-title="Estudio interactivo: Softmax + Temperatura τ">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">04 · Laboratorio en vivo</div>
+        <h2>Probá vos mismo: Softmax y Temperatura $\tau$</h2>
+        <p>Ahora que sabés qué hace dividir por $\tau$, arrastrá los 4 <b>logits</b> de las palabras candidatas y mové la <b>Temperatura $\tau$</b> para ver la distribución en tiempo real:</p>
+
+        <div class="knob-rack" style="margin-top:10px">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span style="color:var(--c-y)">Logit "techo" ($z_1$)</span><output id="c17-z0-out">2.5</output></div>
+              <input type="range" class="r-y" id="c17-z0" min="-3" max="5" step="0.1" value="2.5">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span style="color:var(--c-x)">Logit "árbol" ($z_2$)</span><output id="c17-z1-out">1.0</output></div>
+              <input type="range" class="r-x" id="c17-z1" min="-3" max="5" step="0.1" value="1.0">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span style="color:var(--c-w)">Logit "auto" ($z_3$)</span><output id="c17-z2-out">-0.5</output></div>
+              <input type="range" class="r-w" id="c17-z2" min="-3" max="5" step="0.1" value="-0.5">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span style="color:var(--c-b)">Logit "luna" ($z_4$)</span><output id="c17-z3-out">0.2</output></div>
+              <input type="range" class="r-b" id="c17-z3" min="-3" max="5" step="0.1" value="0.2">
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn" data-temp="0.2">🧊 τ=0.2 Seguro</button>
+          <button class="btn primary" data-temp="1.0">⚖️ τ=1.0 Normal</button>
+          <button class="btn" data-temp="2.2">🔥 τ=2.2 Creativo</button>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c17-s4-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span style="color:var(--c-e)">🌡️ Temperatura $\tau$</span><output id="c17-t-out">1.00</output></div>
+              <input type="range" class="r-e" id="c17-t" min="0.1" max="2.5" step="0.05" value="1.0">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c17-s4-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: ESTABILIDAD z - max(z) Y LOGSUMEXP -->
+  <section class="slide" id="slide-6" data-title="¿Qué pasa si un logit vale 1000.0?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · El problema en punto flotante</div>
+        <h2>¡Oh no! ¿Qué pasa si un logit vale <code>1000.0</code>?</h2>
+        <p style="font-size:14.5px">Supongamos que tu red escupe <code>z = [1000.0, 999.0]</code>. Sabemos que la diferencia es solo <code>1.0</code>, así que debería dar <b><code>[73.1%, 26.9%]</code></b>. Pero en <code>float32</code>, <code>exp(89)</code> ya da <code>inf</code>:</p>
+
+        <div class="card" style="border-color:rgba(225,29,72,0.35);margin-top:10px">
+          <h4 style="color:var(--c-e)">❌ Softmax ingenuo explota a <code>NaN</code></h4>
+          <pre style="margin:8px 0 0;font-size:12.5px"><code class="py">z = [1000.0, 999.0]
+# exp(1000) -> inf, exp(999) -> inf
+# inf / (inf + inf) = NaN  💥 ¡te mata el entrenamiento!</code></pre>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px">Necesitamos achicar los números <b>sin cambiar las probabilidades</b>.</p>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div class="eyebrow">✅ Existe el truco de restar $m = \max(\mathbf{z})$</div>
+        <h3 style="margin-bottom:6px">Paso a paso con <code>[1000, 999]</code>:</h3>
+        <div class="formula-stage" style="margin:8px 0;padding:10px 12px;font-size:0.93em">
+          $$\frac{e^{z_i - m}}{\sum_j e^{z_j - m}} \;=\; \frac{e^{-m}e^{z_i}}{e^{-m}\sum_j e^{z_j}} \;=\; \frac{e^{z_i}}{\sum_j e^{z_j}}$$
+        </div>
+
+        <pre style="font-size:12.5px"><code class="py">m = max(logits)                           # m = 1000.0
+# 1) Restamos m: [1000-1000, 999-1000] = [0.0, -1.0]
+exps = [math.exp(z - m) for z in logits]  # [1.0, 0.368] (¡cero overflow!)
+# 2) Dividimos por 1.368 -> [0.731, 0.269] ✅ ¡exactamente igual!</code></pre>
+
+        <div data-step="2" class="aha-pill" style="margin-top:10px;font-size:13.5px">
+          <div class="tag">💡 Nunca hagas <code>log(softmax(z))</code> a mano</div>
+          Para log-probabilidades, <code>F.log_softmax(z, dim=-1)</code> calcula $z_i - \operatorname{LSE}(\mathbf{z})$ (Cap. 26) directo en un solo paso exacto, evitando <code>log(0) = -inf</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: GUMBEL-MAX Y GUMBEL-SOFTMAX -->
+  <section class="slide" id="slide-7" data-title="Sortear una opción rompe backward(): cómo arreglarlo">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · El problema del muestreo discreto</div>
+        <h2 style="font-size:clamp(22px,2.5vw,32px)">¡Oh no! Sortear rompe <code>backward()</code></h2>
+        <p style="font-size:14px">Querés que tu red elija una opción discreta entre <code>logits = [2.0, 1.0, 0.0]</code> y después aprender por gradiente. Si hacés <code>argmax</code> o <code>torch.multinomial</code>, la derivada respecto a <code>logits</code> es <b><code>0</code></b>: el gradiente choca contra una pared!</p>
+
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px"><b>✅ Existe ESTO:</b> sacás el azar afuera de la red ($u=[0.6,0.3,0.8] \Rightarrow g_i = -\ln(-\ln u_i) \approx [0.67,-0.19,1.50]$), lo sumás a <code>z</code> (<code>[2.67, 0.81, 1.50]</code>) y suavizás el <code>argmax</code> con Softmax. En los papers a este truco se lo llama <b><code>Gumbel-Softmax</code></b>:</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.92em">
+            $$g_i = -\ln(-\ln u_i), \quad \mathbf{y}_{\text{soft}} = \operatorname{softmax}\!\left(\frac{\mathbf{z} + \mathbf{g}}{\tau}\right)$$
+          </div>
+
+          <pre style="font-size:12px"><code class="py"><span class="code-line" id="c17-g1">u = torch.rand_like(logits).clamp(1e-6, 1.0 - 1e-6)</span><span class="code-line" id="c17-g2">g = -torch.log(-torch.log(u))              # ruido Gumbel</span><span class="code-line" id="c17-g3">y_soft = F.softmax((logits + g) / 0.5, dim=-1)</span><span class="code-line" id="c17-g4">y_hard = F.gumbel_softmax(logits, tau=0.5, hard=True)  # + STE!</span></code></pre>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c17-g1"><div class="sym">$u_i \sim \operatorname{U}(0,1)$</div><div class="desc">Ruido uniforme acotado en $(0,1)$ (clamp evita <code>log(0)</code>).</div></div>
+          <div class="sym-card" data-lines="c17-g2"><div class="sym">$g_i = -\ln(-\ln u_i)$</div><div class="desc">Ruido Gumbel: $\arg\max(z_i+g_i)$ sortea exacto según $\operatorname{softmax}(\mathbf{z})$.</div></div>
+          <div class="sym-card" data-lines="c17-g3"><div class="sym">$\mathbf{y}_{\text{soft}}$</div><div class="desc">Relajación continua: la aleatoriedad quedó afuera y el gradiente fluye a $\mathbf{z}$.</div></div>
+          <div class="sym-card" data-lines="c17-g4"><div class="sym"><code>hard=True</code></div><div class="desc">Usa el <b>STE</b> (Cap. 02): one-hot exacto adelante, gradiente suave atrás.</div></div>
+        </div>
+
+        <div data-step="2" class="llm-pill" style="margin-top:10px;font-size:13.5px">
+          <div class="tag">🧠 Ojo práctico (anticipo del Cap. 39)</div>
+          Aunque es genial para prototipos, si bajás mucho $\tau$ la varianza del gradiente se dispara; en el Cap. 39 vas a ver un caso real donde cablear tablas discretas con <code>Gumbel-Softmax</code> resultó demasiado frágil frente a métodos continuos.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: ATTENTION SINK Y NULL-SINK + LAB INTERACTIVO -->
+  <section class="slide" id="slide-8" data-title="¿Qué pasa cuando ninguna opción sirve?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · La trampa de sumar 1.0</div>
+        <h2>¿Qué hace Softmax cuando ninguna opción sirve?</h2>
+        <p style="font-size:14.2px">Como $\sum_j \operatorname{softmax}_j = 1$ siempre, si consultás un banco de memoria equivocado con 3 puntajes malos <code>[0.18, 0.11, -0.04]</code>, Softmax igual está <b>obligado</b> a darles <code>[37%, 35%, 28%]</code> — ¡reparte el 100% del peso entre ruido! Necesitamos una opción extra para decir <i>"ninguno sirve"</i>.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.5px;color:var(--muted)">En modelos largos, la atención (Cap. 32) termina volcando esa masa sobrante en el primer token (en los papers se lo llama <b><code>Attention Sink</code></b>). Nuestra arquitectura <code>red/</code> agrega un logit explícito de abstención llamado <b><code>Null-Sink</code></b>:</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.9em">
+            $$z_{\text{null}} = \theta_{\text{sim}} \cdot \tau_{\text{inv}}, \quad \alpha_{\text{null}} = \operatorname{softmax}([z_{\text{null}}, z_1, \dots, z_K])_0, \quad \text{evidence} = 1 - \alpha_{\text{null}}$$
+          </div>
+
+          <div class="btn-row">
+            <button class="btn primary" data-null-preset="wrong">🚫 Banco equivocado (s₁=0.18)</button>
+            <button class="btn" data-null-preset="match">✅ Match real (s₁=0.82)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c17-s8-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-y">Similitud top Slot 1 ($s_1$)</span><output id="c17-s8-sim-out">0.18</output></div>
+              <input type="range" class="r-y" id="c17-s8-sim" min="-0.20" max="0.95" step="0.01" value="0.18">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-e">Umbral $\theta_{\text{sim}}$</span><output id="c17-s8-th-out">0.50</output></div>
+              <input type="range" class="r-e" id="c17-s8-th" min="0.20" max="0.80" step="0.02" value="0.50">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Escala inversa $\tau_{\text{inv}}$</span><output id="c17-s8-tau-out">12</output></div>
+              <input type="range" class="r-x" id="c17-s8-tau" min="4" max="24" step="1" value="12">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c17-s8-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: SOFTMAX EN PYTORCH -->
+  <section class="slide" id="slide-9" data-title="Softmax en PyTorch: inferencia, Gumbel y Null-Sink">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">08 · En un LLM real</div>
+        <h2>Cuatro patrones reales de Softmax en PyTorch</h2>
+        <p>En inferencia dividís por temperatura $\tau$, aplicás <code>F.softmax</code> y sorteás con <code>torch.multinomial</code>. Para log-probabilidades estables usás <code>F.log_softmax</code>, y para abstención en memoria usás <code>Null-Sink</code>.</p>
+        <div class="llm-pill" style="margin-top:12px">
+          <div class="tag">🧠 Ojo al entrenar</div>
+          Durante el entrenamiento <b>no</b> llamamos a <code>torch.log(F.softmax(...))</code> a mano: usamos <code>F.log_softmax(logits, dim=-1)</code> directo, que se combina con la función de pérdida que vamos a construir en el Cap. 29.
+        </div>
+      </div>
+
+      <div>
+        <pre style="font-size:12.5px"><code class="py">import torch
+import torch.nn.functional as F
+
+logits = torch.tensor([2.5, 1.0, -0.5, 0.2])
+probs = F.softmax(logits / 0.7, dim=-1)            # inferencia con tau=0.7
+log_p = F.log_softmax(logits, dim=-1)              # exacto (z - LSE(z))
+next_tok = torch.multinomial(probs, num_samples=1) # muestreo discreto
+
+# Gumbel-Softmax diferenciable (STE con hard=True)
+y_hard = F.gumbel_softmax(logits, tau=0.5, hard=True)
+
+# Null-Sink en memoria episódica (red/: sim_threshold=0.50, temp_inv=12.0)
+sims = torch.tensor([0.18, 0.11, -0.04])           # sims bajas -> banco malo
+z_null = torch.tensor([0.50 * 12.0])
+p_null = F.softmax(torch.cat([z_null, sims * 12.0]), dim=-1)
+evidence = 1.0 - p_null[0]                         # ~0.031 -> cierra compuerta!
+# Nota: en Atención (Cap. 32) Softmax pondera similitudes consulta-clave.</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-10" data-title="Resumen y puente al Capítulo 29">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Resumen del Capítulo 28</div>
+        <h2>Ya tenés probabilidades. Ahora: ¿cómo medimos el error?</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Tu modelo ya convierte puntajes crudos en distribuciones válidas — incluso con gradiente discreto o derecho a abstenerse. En el Cap. 29 cerramos la Parte 4 midiendo sorpresa, incertidumbre y error entre distribuciones:</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Concepto</th><th>Idea clave</th></tr>
+            <tr><td><b>Logits ($\mathbf{z}$)</b> y Softmax</td><td>Puntajes crudos $\to$ $\frac{e^{z_i}}{\sum_j e^{z_j}} = e^{z_i - \operatorname{LSE}(\mathbf{z})}$.</td></tr>
+            <tr><td><b>Temperatura $\tau$</b> ($T$)</td><td>Divide $z/\tau$ (o $\beta z$): chico = voraz, grande = plano.</td></tr>
+            <tr><td><b>$z-\max(z)$ y <code>log_softmax</code></b></td><td>Mismo resultado exacto, cero <code>inf/inf = NaN</code>.</td></tr>
+            <tr><td><b><code>Gumbel-Softmax</code></b></td><td>Ruido $-\ln(-\ln u_i)$ + Softmax (+ STE) para pasar gradiente.</td></tr>
+            <tr><td><b><code>Attention Sink</code> &amp; <code>Null-Sink</code></b></td><td>Escapar de sumar 1 cuando nada coincide: $\alpha_{\text{null}}$ y <code>evidence</code>.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="29-entropia.html">Siguiente: Cap. 29 · Entropía y Bits →</a>
+          <a class="btn ghost-dark" href="27-probabilidad.html">← Repasar Cap. 27</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part5-attn.jpg" alt="Transición hacia entropía y atención" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch28-deck.js"></script>
+</body>
+</html>

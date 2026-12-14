@@ -109,7 +109,7 @@
 
         <div data-step="1" class="aha-pill" style="margin-top:14px">
           <div class="tag">💡 ¡Ah, claro!</div>
-          Si un paper dice <i>"sea $\mathbf{v} \in \mathbb{R}^{768}$"</i>, simplemente está diciendo: <code>v</code> es una lista numérica 1D (<code>torch.tensor</code>) de 768 floats (la palabra <em>tensor</em> la formalizamos en el Cap. 09). Nada más que eso.
+          Si un paper dice <i>"sea $\mathbf{v} \in \mathbb{R}^{768}$"</i>, simplemente está diciendo: <code>v</code> es una lista numérica 1D (<code>torch.tensor</code>) de 768 floats (la palabra <em>tensor</em> la formalizamos en el Cap. 15). Nada más que eso.
         </div>
       </div>
     </div>
@@ -221,7 +221,7 @@ F.normalize(b, dim=0)  # -> tensor([0.6, 0.8])  (¡idéntico!)</code></pre>
 
         <div data-step="1" class="aha-pill" style="font-size:13.6px">
           <div class="tag">💡 ⚠️ Símbolo sobrecargado ($\hat{\mathbf{x}}$) y uso en LLMs</div>
-          En los Caps. 01–05 el sombrero ($\hat{y}_i$) marcaba una <b>predicción</b>; en álgebra lineal $\hat{\mathbf{x}}$ marca un <b>vector unitario</b> ($\|\hat{\mathbf{x}}\|_2=1$). En PyTorch, <code>F.normalize</code> suma un <code>eps=1e-12</code> para nunca dividir por cero. En LLMs vamos a usar bloques de normalización (Cap. 22) para que las señales no exploten.
+          En los Caps. 01–05 el sombrero ($\hat{y}_i$) marcaba una <b>predicción</b>; en álgebra lineal $\hat{\mathbf{x}}$ marca un <b>vector unitario</b> ($\|\hat{\mathbf{x}}\|_2=1$). En PyTorch, <code>F.normalize</code> suma un <code>eps=1e-12</code> para nunca dividir por cero. En LLMs vamos a usar bloques de normalización (Cap. 33) para que las señales no exploten.
         </div>
       </div>
     </div>
@@ -250,7 +250,7 @@ F.normalize(b, dim=0)  # -> tensor([0.6, 0.8])  (¡idéntico!)</code></pre>
           <div class="formula-stage" style="padding:8px 12px;margin:8px 0;font-size:0.9em">
             $$\|\mathbf{x}\|_p := \left(\sum_{i=1}^d |x_i|^p\right)^{\!1/p}, \qquad \|\mathbf{x}\|_\infty := \max_i |x_i|$$
           </div>
-          <p style="font-size:13px;color:var(--muted);margin:0"><i>Dato clave para más adelante (Caps. 13–14):</i> las esquinas filosas de $\ell_1$ empujan pesos a <b>cero exacto</b> (<i>sparsity</i>), mientras que $\ell_2$ los achica parejo.</p>
+          <p style="font-size:13px;color:var(--muted);margin:0"><i>Dato clave para más adelante (Caps. 24–14):</i> las esquinas filosas de $\ell_1$ empujan pesos a <b>cero exacto</b> (<i>sparsity</i>), mientras que $\ell_2$ los achica parejo.</p>
         </div>
       </div>
 
@@ -298,7 +298,7 @@ F.normalize(b, dim=0)  # -> tensor([0.6, 0.8])  (¡idéntico!)</code></pre>
 rms = torch.sqrt(torch.mean(x ** 2))  # -> 1.0 siempre!</code></pre>
         <div class="llm-pill" style="margin:0;padding:9px 13px;font-size:12.8px">
           <div class="tag">🧠 En papers y ⚠️ ojo con el símbolo $\ell$</div>
-          <b>RMS</b> es la base de la normalización que usan los LLMs modernos y nuestra red (Cap. 22). <i>Nota:</i> $\ell_p$ con subíndice es norma (y cumple $\|\mathbf{x}\|_2 \le \|\mathbf{x}\|_1 \le \sqrt{d}\|\mathbf{x}\|_2$); más adelante $\ell(\hat{y}, y)$ es el error de un ejemplo.
+          <b>RMS</b> es la base de la normalización que usan los LLMs modernos y nuestra red (Cap. 33). <i>Nota:</i> $\ell_p$ con subíndice es norma (y cumple $\|\mathbf{x}\|_2 \le \|\mathbf{x}\|_1 \le \sqrt{d}\|\mathbf{x}\|_2$); más adelante $\ell(\hat{y}, y)$ es el error de un ejemplo.
         </div>
       </div>
     </div>

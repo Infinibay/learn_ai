@@ -32,6 +32,7 @@ Si dice *"veo de dónde sale la cuenta, pero no me parece obvio"*, *"¿qué hace
 ---
 
 ## 3. Reglas de ritmo y carga cognitiva
+- **Un capítulo = un tema grande (cero apuro):** jamás meter 8–10 conceptos pesados en un solo capítulo con 1–2 diapositivas por tema. Si un tema es complejo (especialmente Álgebra Lineal / Matrices / Descomposiciones), **subdividirlo en tantos capítulos dedicados como haga falta** (8–12 diapositivas lentas por capítulo), con múltiples ejemplos concretos, metáforas visuales, ilustraciones propias, animaciones interactivas y mini-videos conceptuales. No hay apuro: el objetivo es entender de verdad, no terminar en 2 días.
 - **Una sola idea central por diapositiva:** si hay 2 trucos o 2 conceptos nuevos (ej. normas $\ell_p$ + RMS, o `.detach()` + Checkpointing), **dividir en 2 o 3 diapositivas**. Es mil veces mejor tener 14 diapositivas que se leen diciendo *"ah, obvio"* que 8 diapositivas apretadas.
 - **Nada de "muros de texto" ni fórmulas con barra de scroll:** párrafos de máximo 2–3 líneas; bullets cortos; fórmulas limpias que entren cómodas sin cortar nada.
 - **Explicar el eslabón mecánico completo:** no alcanza con decir *"hace esto"*; hay que mostrar *cómo* y *por qué* resuelve el problema (ej. no solo que los engranajes multiplican, sino *por qué* caminar hacia atrás reusa el resultado anterior y ahorra $O(N^2)$ cuentas).

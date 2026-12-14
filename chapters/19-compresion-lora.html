@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>19 · Compresión y LoRA — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="19">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 19 · Compresión y LoRA</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 08</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 19</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Compresión y LoRA">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 19 · Parte 2 — Por dentro de una matriz (4 de 6)</div>
+        <h1>Compresión y LoRA</h1>
+        <p class="lead">Ahora cosechamos todo lo que sembramos en Rango (10B) y SVD (10C): <b>cómo tirar el 95% de una matriz casi sin perder calidad</b> y cómo entrenar un LLM gigante en tu propia GPU con <b>LoRA</b>.</p>
+        <p style="color:var(--muted);font-size:15px">Una de las ideas más rentables de toda la IA moderna, explicada con cuentas de primaria.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 19 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch10d-cover.jpg" alt="Bloque congelado gigante sumado a dos cintas flaquitas coral y azul que forman un adaptador LoRA" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PRIMERO EL PROBLEMA — COMPRIMIR UNA MATRIZ -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: guardar solo las capas que importan">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Compresión con SVD</div>
+        <h2>¿Qué pasa si tirás los valores singulares chiquitos?</h2>
+        <p style="font-size:15px">En el Cap. 18 viste que toda matriz es una suma ordenada de capas: $\mathbf{W} = \sigma_1\mathbf{u}_1\mathbf{v}_1^\top + \sigma_2\mathbf{u}_2\mathbf{v}_2^\top + \dots$</p>
+        <p style="font-size:15px">Si una matriz `500 × 500` tiene los primeros `10` valores singulares grandes (`[40, 22, 15, ...]`) y los otros `490` diminutos (`[0.02, 0.01, ...]`), <b>quedarte solo con los primeros `k = 10`</b> conserva casi el 99% de la información usando <b>25× menos memoria</b>!</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">📖 Teorema de Eckart-Young</div>
+          No es solo un truco: está demostrado que recortar la SVD a los primeros $k$ valores singulares es <b>la mejor aproximación de rango $k$ matemáticamente posible</b>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Mové el rango `k` para ver cuánta energía conservás vs. memoria usada</div>
+        <div class="slider-row" style="margin:8px 0">
+          <label>Capas guardadas (<code>k</code>): <b id="c10d-k-val">2</b> / 8</label>
+          <input type="range" id="c10d-k" min="1" max="8" step="1" value="2">
+        </div>
+        <canvas id="c10d-s2-canvas"></canvas>
+        <div class="stat-row" id="c10d-s2-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: EL PROBLEMA DE FINE-TUNEAR UN LLM -->
+  <section class="slide" id="slide-3" data-title="El problema en LLMs: fine-tunear 70B pesos no entra en tu GPU">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · Problema real de ingeniería</div>
+        <h2>Querés adaptar un LLM de 70B parámetros… y tu GPU explota</h2>
+        <p style="font-size:15px">Un modelo grande tiene decenas de matrices de pesos gigantes $\mathbf{W}_0$ de tamaño `4096 × 4096` (<b>16,7 millones de floats</b> cada una).</p>
+        <p style="font-size:15px">Para entrenar un ajuste completo $\mathbf{W}_{\text{nuevo}} = \mathbf{W}_0 + \Delta\mathbf{W}$, el optimizador (AdamW, Cap. 24) necesita guardar gradientes y estados para <b>cada uno de esos 16,7 millones de números</b>. ¡Necesitás un rack entero de GPUs!</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 La idea brillante (2021)</div>
+          ¿Y si <b>congelamos $\mathbf{W}_0$</b> y obligamos a que el cambio $\Delta\mathbf{W}$ tenga <b>rango chiquito</b> (ej. $r = 8$)?
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">La cuenta que hizo explotar a la industria:</div>
+        <table class="neat" style="font-size:13.2px">
+          <tr><th>Método (capa `4096×4096`)</th><th>Parámetros entrenables</th></tr>
+          <tr><td>Full Fine-Tuning ($\Delta\mathbf{W}$ entera)</td><td><b>16.777.216</b></td></tr>
+          <tr><td>LoRA con rango $r = 8$ ($\mathbf{B}\mathbf{A}$)</td><td><b>65.536</b> (<b>256× menos!</b>)</td></tr>
+          <tr><td>LoRA con rango $r = 16$</td><td><b>131.072</b> (<b>128× menos!</b>)</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: EXISTE ESTO — LORA (W0 + B @ A) -->
+  <section class="slide" id="slide-4" data-title="Existe esto: LoRA (Low-Rank Adaptation)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">03 · Bautismo en los papers</div>
+        <h2>En vez de entrenar $\Delta\mathbf{W}$, entrenás dos cintas flaquitas $\mathbf{B}$ y $\mathbf{A}$</h2>
+        <p style="font-size:15px">Dejás la matriz gigante $\mathbf{W}_0$ <b>congelada</b> (<code>requires_grad=False</code>) y le sumás en paralelo el producto de dos matrices súper delgadas de rango $r$:</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{y} = \mathbf{W}_0\mathbf{x} + \frac{\alpha}{r}\,(\mathbf{B}\mathbf{A})\,\mathbf{x}$$
+        </div>
+
+        <p style="font-size:14.2px;color:var(--muted)">$\mathbf{A}$ tiene shape <code>(r, d_in)</code>, $\mathbf{B}$ tiene shape <code>(d_out, r)</code>, y $\frac{\alpha}{r}$ es un factor de escala fijo para controlar qué tan fuerte pesa el adaptador.</p>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Todo LoRA en 12 líneas limpias de PyTorch:</div>
+        <pre style="font-size:12.3px"><code class="py">import torch, torch.nn as nn
+
+class LoRALinear(nn.Module):
+    def __init__(self, base: nn.Linear, r=8, alpha=16):
+        super().__init__()
+        self.base = base
+        self.base.weight.requires_grad_(False)   # congelada!
+        d_out, d_in = base.weight.shape
+        self.A = nn.Parameter(torch.randn(r, d_in) * 0.02)
+        self.B = nn.Parameter(torch.zeros(d_out, r))  # arranca en 0!
+        self.scale = alpha / r
+
+    def forward(self, x):
+        return self.base(x) + self.scale * (x @ self.A.T @ self.B.T)</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: POR QUE B ARRANCA EN CERO Y A EN RUIDO -->
+  <section class="slide" id="slide-5" data-title="El truco sutil: ¿por qué B arranca en 0 y A en ruido?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Detalle de oro de implementación</div>
+        <h2>Al paso 0, el modelo tiene que comportarse <b>idéntico</b> al original</h2>
+        <p style="font-size:15px">Si inicializaras tanto $\mathbf{A}$ como $\mathbf{B}$ con números aleatorios, en el paso 0 le sumarías basura a un LLM perfecto y arruinarías sus respuestas desde el primer segundo.</p>
+        <p style="font-size:15px">Por eso inicializamos <b>$\mathbf{B} = \mathbf{0}$</b> y <b>$\mathbf{A} = \text{ruido chiquito}$</b>:</p>
+        <ul style="font-size:14.4px;line-height:1.75;margin:6px 0 10px 18px">
+          <li>En el paso 0: $\mathbf{B}\mathbf{A} = \mathbf{0}$ → el modelo arranca <b>intacto</b>!</li>
+          <li>En el paso 1: el gradiente de $\mathbf{B}$ usa a $\mathbf{A}$ (que NO es cero), así que $\mathbf{B}$ empieza a aprender enseguida!</li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">¿Qué pasaría si pusieras AMBAS en cero ($\mathbf{A}=0$ y $\mathbf{B}=0$)?</div>
+        <div class="aha-pill" style="background:#fff1f2;border-color:#fda4af">
+          <div class="tag" style="color:#be123c">💀 Trampa del gradiente muerto</div>
+          En backprop (Cap. 05), el gradiente de $\mathbf{B}$ multiplica por $\mathbf{A}$ y el de $\mathbf{A}$ multiplica por $\mathbf{B}$. Si las dos valen `0`, ambos gradientes dan `0` y el adaptador <b>no aprende jamás</b>!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: FUSION GRATIS EN INFERENCIA -->
+  <section class="slide" id="slide-6" data-title="El regalo final de LoRA: cero latencia extra al terminar">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Conectando con el Cap. 09</div>
+        <h2>Cuando terminás de entrenar, <b>fusionás</b> $\mathbf{B}\mathbf{A}$ adentro de $\mathbf{W}_0$</h2>
+        <p style="font-size:15px">Mirá la ecuación de LoRA otra vez: $\mathbf{W}_0\mathbf{x} + \frac{\alpha}{r}(\mathbf{B}\mathbf{A})\mathbf{x}$.</p>
+        <p style="font-size:15px">Al terminar el entrenamiento, sacás factor común $\mathbf{x}$ y guardás una sola matriz:</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{W}_{\text{final}} = \mathbf{W}_0 + \frac{\alpha}{r}\,\mathbf{B}\mathbf{A}$$
+        </div>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">🚀 ¡Cero costo extra en producción!</div>
+          En inferencia corrés el mismo <code>nn.Linear</code> de siempre a la misma velocidad exacta — y además podés guardar 50 adaptadores LoRA de 20 MB cada uno para un mismo modelo base de 140 GB.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <pre style="font-size:12.5px"><code class="py"># Fusionar el adaptador en 1 línea al terminar de entrenar:
+with torch.no_grad():
+    base.weight += (alpha / r) * (B @ A)
+
+# ¡Ahora tirás A y B y usás solo base(x)!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: CALCULADORA INTERACTIVA DE AHORRO LORA -->
+  <section class="slide" id="slide-7" data-title="Calculadora: ¿cuántos parámetros te ahorra LoRA?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · Probá números reales de LLMs</div>
+        <h2>Compará Full Fine-Tuning vs. LoRA en distintos tamaños de capa</h2>
+        <div class="slider-row" style="margin-top:10px">
+          <label>Dimensión de capa (<code>d</code>): <b id="c10d-d-val">4096</b></label>
+          <input type="range" id="c10d-d" min="512" max="8192" step="512" value="4096">
+        </div>
+        <div class="slider-row">
+          <label>Rango LoRA (<code>r</code>): <b id="c10d-r-val">8</b></label>
+          <input type="range" id="c10d-r" min="1" max="64" step="1" value="8">
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div id="c10d-calc-box" style="font-size:14.5px;line-height:1.8"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: RESUMEN Y PUENTE A 10E -->
+  <section class="slide dark" id="slide-8" data-title="Resumen y puente al Capítulo 20">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · Resumen del Capítulo 19</div>
+        <h2>Ya entendés compresión y LoRA. Siguiente: <b>¿por qué explotan los números?</b></h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>10E</b>) conectamos la SVD directo con el zigzag del Cap. 04 usando el <b>número de condición $\kappa$</b>.</p>
+
+        <div class="card" style="padding:12px 16px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Idea</th><th>Por qué es oro puro</th></tr>
+            <tr><td>Eckart-Young</td><td>Quedarse con los primeros $k$ valores singulares = mejor compresión.</td></tr>
+            <tr><td>LoRA ($\mathbf{W}_0 + \frac{\alpha}{r}\mathbf{B}\mathbf{A}$)</td><td>Entrenás $2dr$ pesos en vez de $d^2$ (100×–250× menos VRAM).</td></tr>
+            <tr><td>$\mathbf{B}=0, \mathbf{A}=\text{ruido}$</td><td>Arranca intacto al paso 0 pero con gradiente vivo.</td></tr>
+            <tr><td>Fusión final</td><td>Sumás $\mathbf{B}\mathbf{A}$ a $\mathbf{W}_0$ → cero latencia extra en inferencia.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="20-condicion-estabilidad.html">Siguiente: Cap. 20 · Condición κ y estabilidad →</a>
+          <a class="btn ghost-dark" href="18-svd.html">← Repasar Cap. 18</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch10d-cover.jpg" alt="Bloque congelado y adaptador LoRA" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch19-deck.js"></script>
+</body>
+</html>

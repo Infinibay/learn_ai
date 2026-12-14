@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>37 · Leer un paper de ML — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .paper-nav-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .paper-sec-btn {
+      text-align: left; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--surface);
+      cursor: pointer; font-family: var(--sans); font-size: 13.5px;
+      transition: all 0.18s ease;
+    }
+    .paper-sec-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .paper-sec-btn.active { border-color: var(--accent); background: rgba(224,90,71,0.08); box-shadow: var(--shadow-sm); }
+    .paper-sec-btn .sec-tag { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .paper-sec-btn.active .sec-tag { color: var(--accent); }
+    .paper-sec-btn b { color: var(--ink); font-size: 14px; }
+
+    .sym-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .sym-btn {
+      padding: 7px 5px; border-radius: 11px; border: 1px solid var(--line);
+      background: var(--surface); cursor: pointer; text-align: center;
+      transition: all 0.16s ease; min-height: 50px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .sym-btn:hover { border-color: var(--c-x); transform: translateY(-1px); }
+    .sym-btn.active { border-color: var(--accent); background: rgba(224,90,71,0.09); box-shadow: var(--shadow-sm); }
+    .sym-btn .katex { font-size: 0.98em; }
+    .sym-btn .mini-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+    .ovl-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .ovl-btn {
+      padding: 8px 4px; border-radius: 11px; border: 1px solid var(--line);
+      background: var(--surface); cursor: pointer; text-align: center;
+      transition: all 0.16s ease; min-height: 48px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .ovl-btn:hover { border-color: var(--c-b); transform: translateY(-1px); }
+    .ovl-btn.active { border-color: var(--accent); background: rgba(224,90,71,0.09); box-shadow: var(--shadow-sm); }
+    .ovl-btn .mini-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+    .sym-detail-box {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 16px 18px; box-shadow: var(--shadow-sm);
+    }
+    .sym-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .sym-detail-head h3 { margin: 0; font-size: 18px; }
+    .ch-badge {
+      font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+      background: rgba(37,99,235,0.1); color: var(--c-x); white-space: nowrap;
+    }
+    .check-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 7px; }
+    .check-list li {
+      padding: 9px 12px; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--line); font-size: 13.8px;
+    }
+    .conv-table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+    .conv-table td, .conv-table th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    .ladder-head {
+      font-size: 11.8px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--accent); margin-bottom: 8px;
+    }
+    .slide-inner, .split > *, .card, .studio-card, .sym-detail-box { min-width: 0; }
+    pre, .card, .formula-stage { max-width: 100%; overflow-x: auto; }
+    #slide-13 h2 { font-size: clamp(24px, 2.7vw, 33px); margin-bottom: 10px; }
+    #slide-13 p { font-size: 14.2px; line-height: 1.48; margin-bottom: 10px; }
+    #slide-13 .card { padding: 8px 14px !important; margin-top: 8px !important; }
+    #slide-13 table.neat th, #slide-13 table.neat td { padding: 6px 9px; font-size: 12.5px; line-height: 1.38; }
+    #slide-13 .btn-row { margin-top: 10px !important; }
+    #slide-13 .btn { padding: 8px 13px; font-size: 13.5px; }
+    @media (max-width: 920px) {
+      .sym-picker { grid-template-columns: repeat(2, 1fr); }
+      .ovl-grid { grid-template-columns: repeat(2, 1fr); }
+      .paper-nav-grid { grid-template-columns: 1fr; }
+      .sym-grid { grid-template-columns: 1fr !important; }
+      .sym-detail-head { flex-wrap: wrap; }
+      .conv-table { font-size: 12px; }
+    }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="37">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 37 · Leer un paper de ML</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 13</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 37</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: leer un paper sin morir en el intento">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 37 · Parte 6 — Pensar como investigador</div>
+        <h1>Leer un paper de ML</h1>
+        <p class="lead">Abrir un PDF de arXiv suele intimidar: páginas llenas de letras griegas, subíndices y teoremas. Hoy desarmamos el mito: <b>un paper es solo código comprimido en notación matemática</b>.</p>
+        <p style="color:var(--muted);font-size:15px">Vas a dominar las 3 pasadas, las convenciones tipográficas, la guía de símbolos sobrecargados, la Escalera de Pasos y las ecuaciones reales de <code>red/</code> en PyTorch.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 37 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/part6-lab.jpg" alt="Laboratorio de investigación en IA con cuadernos y gráficos" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EL MÉTODO DE LAS 3 PASADAS -->
+  <section class="slide" id="slide-2" data-title="¿Cómo leer un paper sin trabarte en la página 1?">
+    <div class="slide-inner">
+      <div class="eyebrow">01 · Estrategia de lectura</div>
+      <h2>¿Cómo leer un paper de 20 páginas sin trabarte en la página 1?</h2>
+      <p class="lead">El error #1 al abrir un PDF de arXiv es leer de corrido desde la página 1 tratando de entender cada oración. <b>😱 ¡Oh no!</b> A la página 3 te agotaste y ni sabés si el paper te sirve. En investigación se usa el <b>método de las 3 pasadas</b> (zoom creciente):</p>
+
+      <div class="pill-grid" style="margin:16px 0 0">
+        <div class="pill-card">
+          <div class="ico">🦅</div>
+          <h4>Pasada 1 · Vista de pájaro (5 min)</h4>
+          <p>Leé <b>Título, Abstract, Figura 1</b> (diagrama de arquitectura), <b>Conclusión</b> y <b>Tabla 1</b>. Preguntate: <i>¿qué problema ataca y cuánto mejora realmente?</i> Si no te sirve, cerrá el PDF acá.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">🧭</div>
+          <h4>Pasada 2 · La idea y las pruebas (20 min)</h4>
+          <p>Leé <b>Método</b> y <b>Experimentos (Ablations)</b>. Anotá los <i>shapes</i> de entrada y salida de cada bloque. <b>Salteá demostraciones matemáticas</b> y la sección de <i>Related Work</i>.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">🐍</div>
+          <h4>Pasada 3 · Verificar en código (45 min)</h4>
+          <p>Traducí las 2 o 3 ecuaciones clave a <b>5–10 líneas de PyTorch</b> con tensores aleatorios (<code>torch.randn</code>). Si los <i>shapes</i> cierran y entendés cada término, dominaste el paper.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:14px">
+        <div class="tag">💡 ¡Ah, claro!</div>
+        El 80% de los papers solo ameritan la <b>Pasada 1</b>. Solo el 15% merecen la <b>Pasada 2</b>. Y reservás la <b>Pasada 3</b> para el 5% que querés implementar o adaptar a tu propia red.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: QUÉ LEER Y QUÉ SALTEAR -->
+  <section class="slide" id="slide-3" data-title="¿Qué sección conviene leer y cuál saltear?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · Mapa del PDF</div>
+        <h2>¿Qué sección conviene leer y cuál saltear?</h2>
+        <p>Hacé clic en cada sección de un paper típico de ML para ver <b>cuándo mirarla</b> y <b>qué trampa evitar</b>:</p>
+
+        <div class="paper-nav-grid" id="c26-sec-grid" style="margin-top:12px">
+          <button class="paper-sec-btn active" data-sec="abstract"><span class="sec-tag">Pasada 1</span><b>Abstract + Figura 1</b></button>
+          <button class="paper-sec-btn" data-sec="intro"><span class="sec-tag">Opcional</span><b>Introduction &amp; Related</b></button>
+          <button class="paper-sec-btn" data-sec="method"><span class="sec-tag">Pasada 2–3</span><b>Method (Ecuaciones)</b></button>
+          <button class="paper-sec-btn" data-sec="ablations"><span class="sec-tag">Pasada 2 ⭐</span><b>Ablation Study</b></button>
+          <button class="paper-sec-btn" data-sec="proofs"><span class="sec-tag">Saltear</span><b>Teoremas y Pruebas</b></button>
+          <button class="paper-sec-btn" data-sec="appendix"><span class="sec-tag">Pasada 3</span><b>Appendix (Hiperparáms)</b></button>
+        </div>
+      </div>
+
+      <div class="sym-detail-box" id="c26-sec-detail"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: DICCIONARIO INTERACTIVO DE NOTACIÓN -->
+  <section class="slide" id="slide-4" data-title="¿Cómo traducir los símbolos de un paper a PyTorch?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Tu decodificador de bolsillo</div>
+        <h2>¿Cómo traducir los símbolos de un paper a PyTorch?</h2>
+        <p style="font-size:14.5px">Tocá cualquier símbolo para ver cómo se lee en voz alta y su <b>traducción en 1 línea de PyTorch</b>:</p>
+
+        <div class="sym-picker" id="c26-sym-picker" style="margin-top:8px">
+          <button class="sym-btn active" data-sym="R"><span>$\mathbb{R}^{B \times T \times D}$</span><span class="mini-lbl">Tensor</span></button>
+          <button class="sym-btn" data-sym="theta"><span>$\theta$</span><span class="mini-lbl">Pesos</span></button>
+          <button class="sym-btn" data-sym="grad"><span>$\nabla_\theta \mathcal{L}$</span><span class="mini-lbl">Gradiente</span></button>
+          <button class="sym-btn" data-sym="loss"><span>$\mathcal{L}$</span><span class="mini-lbl">Loss</span></button>
+          <button class="sym-btn" data-sym="sum"><span>$\sum$</span><span class="mini-lbl">Suma</span></button>
+          <button class="sym-btn" data-sym="prod"><span>$\prod$</span><span class="mini-lbl">Producto</span></button>
+          <button class="sym-btn" data-sym="argmin"><span>$\arg\min$</span><span class="mini-lbl">Mejor índice</span></button>
+          <button class="sym-btn" data-sym="exp"><span>$\mathbb{E}_{x\sim p}$</span><span class="mini-lbl">Promedio</span></button>
+          <button class="sym-btn" data-sym="hadamard"><span>$\odot$</span><span class="mini-lbl">Elementwise</span></button>
+          <button class="sym-btn" data-sym="oplus"><span>$\oplus$</span><span class="mini-lbl">Concat / Suma</span></button>
+          <button class="sym-btn" data-sym="norm"><span>$\|x\|_2$</span><span class="mini-lbl">Norma L2</span></button>
+          <button class="sym-btn" data-sym="transpose"><span>$X^\top$</span><span class="mini-lbl">Transpuesta</span></button>
+          <button class="sym-btn" data-sym="kl"><span>$D_{\text{KL}}$</span><span class="mini-lbl">Divergencia</span></button>
+          <button class="sym-btn" data-sym="tau"><span>$\tau$</span><span class="mini-lbl">Temperatura</span></button>
+          <button class="sym-btn" data-sym="kappa"><span>$\kappa$</span><span class="mini-lbl">Condición/Kernel</span></button>
+          <button class="sym-btn" data-sym="rmsnorm"><span>$\text{RMSNorm}$</span><span class="mini-lbl">Norma RMS</span></button>
+        </div>
+      </div>
+
+      <div class="sym-detail-box" id="c26-sym-detail"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: CONVENCIONES TIPOGRÁFICAS -->
+  <section class="slide" id="slide-5" data-title="¿Cómo saber si una letra es escalar, vector o matriz?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Primero el problema: ¿qué shape tiene esta letra?</div>
+        <h2>¿Cómo saber si una letra es un número, un vector o una matriz?</h2>
+        <p style="font-size:14px">Ves $a$, $\mathbf{x}$, $\mathbf{W}$ y $\mathcal{T}$ en la misma ecuación. <b>😱 ¡Oh no!</b> Si no sabés qué <code>.shape</code> tiene cada una, no podés escribir ni una línea de PyTorch.</p>
+        <p style="font-size:13.8px">En nuestro ejemplo del <b>Uber</b> (<code>precio = w * x + b</code>), todos eran escalares sueltos ($w, x, b$). Cuando pasás a un batch de viajes, las entradas son una lista ($\mathbf{x}$) y los pesos una tabla ($\mathbf{W}$). En los papers, el estilo visual de la letra te avisa el tipo al instante: son las <b>convenciones tipográficas</b>.</p>
+
+        <div data-step="1" class="aha-pill" style="margin-top:12px">
+          <div class="tag">💡 ¡Ah, claro! Tu regla de 1 segundo</div>
+          <b>Minúscula flaca</b> = 1 número (<code>float</code>) · <b>Negrita minúscula</b> = lista 1D (<code>(D,)</code>) · <b>Negrita mayúscula</b> = tabla 2D (<code>(M, N)</code>) · <b>Caligráfica</b> = tensor o conjunto.
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px 16px">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:8px">Guía rápida de tipografía → PyTorch</div>
+        <table class="conv-table">
+          <tr><th>Notación en el paper</th><th>Tipo en PyTorch</th><th>Ejemplo</th></tr>
+          <tr><td>$a, \alpha, \tau$ (minúscula)</td><td>Escalar (<code>float</code>)</td><td><code>lr = 3e-4</code></td></tr>
+          <tr><td>$\mathbf{x}, \mathbf{h}$ (negrita min.)</td><td>Vector <code>(D,)</code></td><td><code>h[t]</code></td></tr>
+          <tr><td>$\mathbf{W}, \mathbf{Q}$ (negrita may.)</td><td>Matriz <code>(M, N)</code></td><td><code>nn.Linear</code></td></tr>
+          <tr><td>$\mathcal{T}$ (caligráfica)</td><td>Tensor o conjunto</td><td><code>(B, T, D)</code></td></tr>
+          <tr><td>$[n] := \{1,\dots,n\}$</td><td>Índices enteros</td><td><code>range(1, n+1)</code></td></tr>
+          <tr><td>$f_\theta(\mathbf{x})$</td><td>Red con pesos $\theta$</td><td><code>model(x)</code></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: SÍMBOLOS SOBRECARGADOS -->
+  <section class="slide" id="slide-6" data-title="¿Por qué la misma letra significa cosas distintas?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Primero el problema: letras recicladas</div>
+        <h2>¿Por qué la misma letra griega significa 4 cosas distintas?</h2>
+        <p style="font-size:13.8px">Abrís un paper y ves $\sigma$ como Sigmoid en la ec. 2, como ruido en la ec. 5 y como valor singular en la ec. 8. <b>😱 ¡Oh no!</b> ¿El autor se confundió?</p>
+        <p style="font-size:13.8px">No: el alfabeto griego tiene solo <b>24 letras</b> y el ML tiene cientos de ideas. A estas letras recicladas las llamamos <b>símbolos sobrecargados</b>. Tocá cualquiera para ver cómo desambiguarlo en 2 segundos mirando su contexto:</p>
+
+        <div class="ovl-grid" id="c26-ovl-grid" style="margin-top:10px">
+          <button class="ovl-btn active" data-ovl="sigma"><span>$\sigma$</span><span class="mini-lbl">Sigmoid/Desv</span></button>
+          <button class="ovl-btn" data-ovl="ell"><span>$\ell$</span><span class="mini-lbl">Capa/Loss/Norm</span></button>
+          <button class="ovl-btn" data-ovl="mu"><span>$\mu$</span><span class="mini-lbl">Media/Curvat.</span></button>
+          <button class="ovl-btn" data-ovl="delta"><span>$\Delta$</span><span class="mini-lbl">Paso/Mamba</span></button>
+          <button class="ovl-btn" data-ovl="tau"><span>$\tau$</span><span class="mini-lbl">Temp/Umbral</span></button>
+          <button class="ovl-btn" data-ovl="kappa"><span>$\kappa$</span><span class="mini-lbl">Cond./Kernel</span></button>
+          <button class="ovl-btn" data-ovl="H"><span>$H/\mathbf{H}$</span><span class="mini-lbl">Entr./Heads/Hess</span></button>
+          <button class="ovl-btn" data-ovl="Q"><span>$\mathbf{Q}$</span><span class="mini-lbl">Ortogonal/Query</span></button>
+          <button class="ovl-btn" data-ovl="Hcal"><span>$\mathcal{H}$</span><span class="mini-lbl">Hipótesis/Oculto</span></button>
+          <button class="ovl-btn" data-ovl="Tcal"><span>$\mathcal{T}$</span><span class="mini-lbl">Tensor/Tarea</span></button>
+        </div>
+      </div>
+
+      <div class="sym-detail-box" id="c26-ovl-detail"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: ESCALERA DE PASOS (STEP LADDER) + LEER DE ADENTRO AFUERA -->
+  <section class="slide" id="slide-7" data-title="¿Cómo leer una ecuación larga sin marearte?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Primero el problema: el muro de símbolos</div>
+        <h2>¿Cómo leer una ecuación larga sin marearte?</h2>
+        <p style="font-size:13.8px">Te topás con este monstruo en la página 4 de un paper. <b>😱 ¡Oh no!</b> Si la leés de izquierda a derecha te ahogás en $\mathbb{E}$ y $\sum$. Igual que en Python evaluás llamadas anidadas de adentro hacia afuera (<code>f(g(h(x)))</code>), usá la <b>Escalera de Pasos (Step Ladder)</b>:</p>
+
+        <div class="formula-stage" style="margin:9px 0;padding:11px">
+          $$\mathcal{L}(\theta) = \mathbb{E}_{x \sim p}\!\left[-\sum_{t=1}^{T} \log \operatorname{softmax}\!\left(\mathbf{W} (\mathbf{h}_t \odot \mathbf{g}_t)\right)_{x_{t+1}}\right] + \lambda \|\theta\|_2^2$$
+        </div>
+
+        <pre data-step="1" style="font-size:12.6px"><code class="py"><span class="code-line" id="c26-l1">z = h * g                                  # 1. Hadamard (gating)</span><span class="code-line" id="c26-l2">logits = z @ W.T                           # 2. proyeccion lineal</span><span class="code-line" id="c26-l3">ce = F.cross_entropy(logits, targets)      # 3. -log softmax + E</span><span class="code-line" id="c26-l4">reg = sum((p**2).sum() for p in params)    # 4. ||theta||_2^2</span><span class="code-line" id="c26-l5">loss = ce + lam * reg                      # 5. loss total L(theta)</span></code></pre>
+      </div>
+
+      <div>
+        <div class="ladder-head">📖 1. ¿Qué hace? · 2. Leer la fórmula símbolo a símbolo (pasá el mouse)</div>
+        <div data-step="1" class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c26-l1"><div class="sym">$\mathbf{h}_t \odot \mathbf{g}_t$</div><div class="desc"><b>1. ¿Qué hace?</b> Filtra rasgos con una compuerta elementwise.</div></div>
+          <div class="sym-card" data-lines="c26-l2"><div class="sym">$\mathbf{W}(\cdot)$</div><div class="desc"><b>Proyecta a logits:</b> capa lineal (<code>nn.Linear</code>) al vocabulario.</div></div>
+          <div class="sym-card" data-lines="c26-l3"><div class="sym">$\mathbb{E}[-\sum \log \operatorname{softmax}]$</div><div class="desc"><b>Mide el error:</b> promedio de cross-entropy sobre batch y tiempo.</div></div>
+          <div class="sym-card" data-lines="c26-l4,c26-l5"><div class="sym">$+\,\lambda \|\theta\|_2^2$</div><div class="desc"><b>Regulariza:</b> penalización L2 para frenar pesos gigantes.</div></div>
+        </div>
+
+        <div data-step="2" class="aha-pill" style="margin-top:12px">
+          <div class="tag">💡 Regla de oro de la Escalera de Pasos</div>
+          No leas de izquierda a derecha: <b>leé de adentro hacia afuera</b> (primero <code>h * g</code>, después <code>@ W.T</code>, después <code>softmax</code>, al final el promedio $\mathbb{E}$). Exacto como evaluar llamadas anidadas en Python.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: ECUACIONES REALES DE RED/ PARTE 1 -->
+  <section class="slide" id="slide-8" data-title="Ecuaciones reales de red/: RMSNorm, RoPE y SwiGLU">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Del papel a src/decoupled/ (Parte 1)</div>
+        <h2>Tres ecuaciones reales de nuestra red (Bloque Transformer)</h2>
+        <p style="font-size:14.2px">Elegí cada pieza de <code>byte_codec.py</code> y <code>reasoning_core.py</code> para leerla con su <b>Escalera de Pasos</b> y un chequeo numérico:</p>
+
+        <div class="btn-row" id="c26-red1-btns" style="margin:8px 0">
+          <button class="btn primary" data-red1="rmsnorm">1. RMSNorm</button>
+          <button class="btn" data-red1="rope">2. RoPE float64</button>
+          <button class="btn" data-red1="swiglu">3. SwiGLU</button>
+        </div>
+
+        <div class="formula-stage" id="c26-red1-formula" style="margin:8px 0;padding:11px">
+          $$\operatorname{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\sqrt{\frac{1}{D}\sum_{i=1}^{D} x_i^2 + \varepsilon}} \odot \boldsymbol{\gamma}$$
+        </div>
+
+        <pre style="font-size:12.5px"><code class="py" id="c26-red1-code"><span class="code-line" id="c26-r1">xf = x.float()                                # evita overflow en bf16</span><span class="code-line" id="c26-r2">ms = xf.pow(2).mean(-1, keepdim=True) + eps   # media cuadratica + eps</span><span class="code-line" id="c26-r3">inv_rms = torch.rsqrt(ms)                     # 1 / sqrt(ms)</span><span class="code-line" id="c26-r4">out = (xf * inv_rms * gamma).to(x.dtype)      # reescala con gamma</span></code></pre>
+      </div>
+
+      <div>
+        <div class="ladder-head">📖 1. ¿Qué hace? · 2. Leer la fórmula (pasá el mouse)</div>
+        <div id="c26-red1-what" class="card" style="padding:10px 13px;font-size:13.4px;margin-bottom:10px">
+          <b>Problema → Solución:</b> Sin normalizar las activaciones explotan, pero <code>LayerNorm</code> gasta extra restando la media. <b><code>RMSNorm</code></b> solo divide por la raíz cuadrática (Cap. 33).
+        </div>
+        <div class="sym-grid" id="c26-red1-cards" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c26-r1"><div class="sym">$\mathbf{x} \in \mathbb{R}^D$</div><div class="desc">Vector del token en <code>float32</code> al elevar al cuadrado.</div></div>
+          <div class="sym-card" data-lines="c26-r2"><div class="sym">$\frac{1}{D}\sum x_i^2 + \varepsilon$</div><div class="desc">Media cuadrática más <code>eps=1e-6</code> para no dividir por 0.</div></div>
+          <div class="sym-card" data-lines="c26-r3"><div class="sym">$1/\sqrt{\cdot}$</div><div class="desc"><code>torch.rsqrt</code> divide todo el vector por su RMS.</div></div>
+          <div class="sym-card" data-lines="c26-r4"><div class="sym">$\odot\,\boldsymbol{\gamma}$</div><div class="desc">Ganancia aprendible por canal (<code>self.weight</code>).</div></div>
+        </div>
+        <div class="aha-pill" id="c26-red1-num" style="margin-top:10px;padding:10px 13px;font-size:13.3px">
+          <div class="tag">🔢 Ejemplo chiquito ($\mathbf{x}=[3, 4], \boldsymbol{\gamma}=[1, 1]$)</div>
+          $\text{RMS} = \sqrt{(9+16)/2} = \sqrt{12.5} \approx 3.536 \implies \mathbf{x}/\text{RMS} \approx [0.849, 1.131]$ (su media cuadrática ahora vale $1.0$).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: ECUACIONES REALES DE RED/ PARTE 2 -->
+  <section class="slide" id="slide-9" data-title="Ecuaciones reales de red/: PKM, PonderNet, InfoNCE y Muon">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Del papel a src/decoupled/ (Parte 2)</div>
+        <h2>Memoria, loops y optimizador en ecuaciones</h2>
+        <p style="font-size:14px">Ahora decodificamos 4 piezas de frontera que viven en <code>red/</code>:</p>
+
+        <div class="btn-row" id="c26-red2-btns" style="margin:8px 0">
+          <button class="btn primary" data-red2="pkm">PKM Dirichlet</button>
+          <button class="btn" data-red2="ponder">PonderNet</button>
+          <button class="btn" data-red2="infonce">InfoNCE ($\tau=0.08$)</button>
+          <button class="btn" data-red2="muon">Muon FastPolar-4</button>
+        </div>
+
+        <div class="formula-stage" id="c26-red2-formula" style="margin:8px 0;padding:11px">
+          $$s(i, j) = s_1[i] + s_2[j], \qquad (i+1)(j+1) \le K$$
+        </div>
+
+        <pre style="font-size:12.4px"><code class="py" id="c26-red2-code"><span class="code-line" id="c26-m1">s1, idx1 = scores1.topk(top_k, dim=-1)    # top-8 filas</span><span class="code-line" id="c26-m2">s2, idx2 = scores2.topk(top_k, dim=-1)    # top-8 columnas</span><span class="code-line" id="c26-m3"># Hipérbola (i+1)*(j+1) &lt;= 8: solo 20 pares candidatos</span><span class="code-line" id="c26-m4">best_s, pick = (s1_h + s2_h).topk(top_k)  # Top-8 final en O(sqrt(N))</span></code></pre>
+      </div>
+
+      <div>
+        <div class="ladder-head">📖 1. ¿Qué hace? · 2. Leer la fórmula (pasá el mouse)</div>
+        <div id="c26-red2-what" class="card" style="padding:10px 13px;font-size:13.4px;margin-bottom:10px">
+          <b>Problema → Solución:</b> Buscar el Top-8 entre $262{,}144$ slots a fuerza bruta es lentísimo ($O(N)$). <b><code>PKM</code></b> factoriza en $512 \times 512$ y la hipérbola deja solo 20 pares exactos (Cap. 32).
+        </div>
+        <div class="sym-grid" id="c26-red2-cards" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c26-m1"><div class="sym">$s_1[i]$</div><div class="desc">Puntaje de fila $i$ ordenada de mayor a menor (0-index).</div></div>
+          <div class="sym-card" data-lines="c26-m2"><div class="sym">$s_2[j]$</div><div class="desc">Puntaje de columna $j$ ordenada de mayor a menor.</div></div>
+          <div class="sym-card" data-lines="c26-m3"><div class="sym">$(i+1)(j+1)\le K$</div><div class="desc">Poda geométrica exacta: ningún par fuera de la hipérbola entra al Top-$K$.</div></div>
+          <div class="sym-card" data-lines="c26-m4"><div class="sym">$s(i,j)$</div><div class="desc">Suma final de ambos puntajes antes de <code>embedding_bag</code>.</div></div>
+        </div>
+        <div class="aha-pill" id="c26-red2-num" style="margin-top:10px;padding:10px 13px;font-size:13.3px">
+          <div class="tag">🔢 Ejemplo chiquito ($K=8$)</div>
+          En vez de probar $8 \times 8 = 64$ cruces, $(i+1)(j+1) \le 8$ deja exactos $8 + 4 + 2 + 2 + 1 + 1 + 1 + 1 = \mathbf{20}$ pares garantizando el Top-8 exacto!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: VERIFICAR EN 5 LÍNEAS CON TORCH.RANDN -->
+  <section class="slide" id="slide-10" data-title="Verificá cualquier ecuación con torch.randn">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · El truco del tensor dummy</div>
+        <h2>Probá la ecuación en 5 líneas con <code>torch.randn</code></h2>
+        <p style="font-size:14.5px">Si una ecuación te confunde, no la mires 20 minutos: <b>inventá tensores aleatorios con los shapes del paper y corré el forward</b>. Elegí un ejemplo para ver fluir los shapes:</p>
+
+        <div class="btn-row" id="c26-eq-btns" style="margin:10px 0">
+          <button class="btn primary" data-eq="attn">Atención $QK^\top/\sqrt{d}$</button>
+          <button class="btn" data-eq="swiglu">SwiGLU $(xW_1)\odot\text{SiLU}(xW_2)$</button>
+          <button class="btn" data-eq="infonce">Cosine / InfoNCE ($\tau=0.08$)</button>
+        </div>
+
+        <pre style="font-size:12.6px;margin-top:8px"><code class="py" id="c26-eq-code"></code></pre>
+
+        <div data-step="1" class="llm-pill" style="margin-top:10px">
+          <div class="tag">🧪 Por qué funciona tan bien</div>
+          El 90% de los errores al leer un paper son de <b>dimensiones</b> (confundir <code>(B, T, D)</code> con <code>(B, H, T, d_k)</code>). Si <code>assert out.shape == ...</code> pasa, sabés exactamente qué hace cada matriz.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">FLUJO DE SHAPES EN PYTORCH (B=2, T=16, D=64)</div>
+        <canvas id="c26-s9-canvas"></canvas>
+        <div class="stat-row" id="c26-s9-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: CÓMO LEER TABLAS Y DETECTAR HUMO -->
+  <section class="slide" id="slide-11" data-title="¿Cómo saber si una tabla de resultados mejora de verdad?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">10 · Ojo crítico de investigador</div>
+        <h2>¿Cómo saber si una tabla de resultados mejora de verdad?</h2>
+        <p style="font-size:14.5px">Un número en <b>negrita</b> no alcanza. Antes de creer que un método nuevo "aplasta" al baseline, pasale estos 4 filtros rápidos:</p>
+
+        <ul class="check-list">
+          <li><b>1. ¿Mismo presupuesto?</b> ¿El modelo nuevo tiene más parámetros, más pasos de entrenamiento o mejor <i>learning rate</i> que el baseline?</li>
+          <li><b>2. ¿Hay Ablation Study?</b> Si el paper agrega 3 trucos a la vez, la tabla de <i>ablation</i> te muestra cuánto aporta <b>cada pieza por separado</b>.</li>
+          <li><b>3. ¿Misma métrica y unidad?</b> Ojo con comparar <i>perplexity</i> entre tokenizadores distintos: en texto conviene <b>BPB</b> (bits por byte, Cap. 29 y 19).</li>
+          <li><b>4. ¿Controles negativos y costo?</b> Un paper serio reporta velocidad (<code>KB/s</code>), VRAM y controles negativos (que vemos en el Cap. 38).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:8px">Ejemplo real de Ablation bien hecha (<code>Exp-A3a</code> en <code>red/</code>)</div>
+        <table class="neat" style="font-size:13.3px">
+          <tr><th>Variante (~42M params, 1k pasos)</th><th>BPB ↓</th><th>Vel. ↑</th><th>VRAM ↓</th></tr>
+          <tr><td>Baseline patches 4B (<code>v5</code>)</td><td>2.5570</td><td>80.8 KB/s</td><td>13.9 GB</td></tr>
+          <tr><td>Transformer puro byte-a-byte</td><td>2.1688</td><td>82.3 KB/s</td><td>12.7 GB</td></tr>
+          <tr><td>Puente Byte→Palabra (U-Net: codec + tronco) v1</td><td>2.2578</td><td>89.7 KB/s</td><td>12.4 GB</td></tr>
+          <tr style="background:rgba(5,150,105,0.09)"><td><b>Puente Byte→Palabra (U-Net) v2 🏆</b></td><td><b>2.1009</b></td><td><b>101.5 KB/s</b></td><td><b>11.7 GB</b></td></tr>
+        </table>
+        <div class="aha-pill" style="margin-top:12px">
+          <div class="tag">✅ Por qué esta tabla sí convence</div>
+          Mismos datos held-out, mismos ~42M parámetros, misma métrica (BPB) y reporta velocidad + VRAM. No oculta nada.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: DE UN PAPER A UN EXPERIMENTO EN 10 MINUTOS -->
+  <section class="slide" id="slide-12" data-title="Del paper al código: tu checklist práctico">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">11 · De lector a constructor</div>
+        <h2>Cómo robarte una buena idea de un paper</h2>
+        <p>No hace falta reimplementar un paper entero de 30 páginas. Casi siempre hay <b>una sola pieza valiosa</b> (una normalización, una compuerta, una loss auxiliar).</p>
+        <ol style="padding-left:20px;line-height:1.7;font-size:14.8px">
+          <li><b>Aislá el módulo</b> en un archivo de prueba de 40 líneas.</li>
+          <li><b>Corré el smoke test</b> con <code>torch.randn</code> + <code>loss.backward()</code> para verificar shapes y gradientes no-NaN.</li>
+          <li><b>Enchufalo con un flag</b> (ej. <code>use_new_gate=True/False</code>) sobre tu baseline congelado.</li>
+          <li><b>Corré un test A/B corto</b> y mirá los números reales, no el entusiasmo.</li>
+        </ol>
+      </div>
+
+      <div>
+        <pre style="font-size:12.8px"><code class="py">import torch
+
+# Smoke test mínimo para cualquier módulo de paper:
+B, T, D = 2, 16, 64
+x = torch.randn(B, T, D, requires_grad=True)
+
+y = MiBloqueDelPaper(D)(x)
+assert y.shape == (B, T, D), f"Shape inesperado: {y.shape}"
+assert torch.isfinite(y).all(), "Aparecieron NaN/Inf!"
+
+y.pow(2).mean().backward()
+assert x.grad is not None and torch.isfinite(x.grad).all()
+print("OK: forward, shapes y backward verificados!")</code></pre>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px">
+          <div class="tag">🧠 Así nació nuestra red</div>
+          <code>RMSNorm</code>, <code>RoPE</code>, <code>SwiGLU</code>, <code>PKM</code>, <code>PonderNet</code>, <code>InfoNCE</code> y <code>Muon</code> vienen de papers distintos. Todos entraron a <code>red/</code> pasando exactamente por este smoke test.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-13" data-title="Resumen y puente al Capítulo 38">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">12 · Resumen del Capítulo 37</div>
+        <h2>Los papers ya no son un idioma extranjero</h2>
+        <p style="color:#cbd5e1;font-size:15px">Ahora sabés leer un paper sin quedarte trabado. En el próximo capítulo nos ponemos el estetoscopio para <b>diagnosticar entrenamientos en vivo</b>:</p>
+
+        <div class="card" style="padding:12px 16px;margin-top:10px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Herramienta</th><th>Para qué sirve</th></tr>
+            <tr><td><b>3 Pasadas</b></td><td>5 min filtro → 20 min método/ablations → 45 min código.</td></tr>
+            <tr><td><b>Tipografía + Sobrecargados</b></td><td>Distinguir $a, \mathbf{x}, \mathbf{W}, \mathcal{T}$ y 10 letras repetidas ($\sigma, \tau, \kappa, H$).</td></tr>
+            <tr><td><b>Escalera de Pasos</b></td><td>1. ¿Qué hace? → 2. Leer de adentro afuera hasta PyTorch.</td></tr>
+            <tr><td><b><code>torch.randn</code> smoke test</b></td><td>Verificar shapes y <code>backward()</code> en 5 líneas.</td></tr>
+            <tr><td><b>Filtro de Ablations</b></td><td>Separar mejoras reales de trucos de presupuesto.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:14px">
+          <a class="btn primary" href="38-diagnosticar.html">Siguiente: Cap. 38 · Diagnosticar →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part6-lab.jpg" alt="Laboratorio de investigación en IA" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch37-deck.js"></script>
+</body>
+</html>

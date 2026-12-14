@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>29 · Entropía, cross-entropy y bits — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="29">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 29 · Entropía, cross-entropy y bits</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 12</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 29</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: medir la sorpresa en bits">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 29 · Parte 4 — Probabilidad e Información</div>
+        <h1>Entropía, cross-entropy y bits</h1>
+        <p class="lead">¿Cómo castigás a un LLM cuando predice mal la próxima palabra? No con MSE: con <b>sorpresa medida en bits</b>. Bienvenido a la teoría de la información de Claude Shannon.</p>
+        <p style="color:var(--muted);font-size:15px">Al terminar este capítulo vas a entender la loss de todos los LLMs, <b>Perplexity</b>, <b>BPB</b>, la asimetría de <b>KL Divergence</b> y la pérdida contrastiva <b>InfoNCE</b>.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 29 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch18-entropia.jpg" alt="Arte editorial de entropía e información" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: SORPRESA / INFORMACIÓN = -log2(p) -->
+  <section class="slide" id="slide-2" data-title="¿Cómo castigar una mala probabilidad?">
+    <div class="slide-inner">
+      <div class="eyebrow">01 · El problema: ¿cómo castigar una mala probabilidad?</div>
+      <h2>¡Oh no! Con MSE, estar ciego casi no duele</h2>
+      <p style="font-size:15px;margin-bottom:8px">Si el token real recibe probabilidad $p$, con error cuadrático $(1-p)^2$ darle <code>p = 0.01</code> o <code>p = 0.0001</code> da casi el mismo castigo (<code>0.980</code> vs. <code>0.9998</code>). Necesitamos un castigo que: (1) valga <code>0</code> si $p=1$, (2) explote si $p \to 0$, y (3) <b>sume</b> cuando dos eventos independientes ocurren juntos ($p_1 \cdot p_2$).</p>
+
+      <div data-step="1">
+        <div class="pill-grid" style="margin-top:10px">
+          <div class="pill-card" style="padding:11px 14px;border-color:rgba(5,150,105,0.35)">
+            <div class="ico" style="margin-bottom:2px">☀️</div>
+            <h4>$p = 1.00 \;\Rightarrow\; 0 \text{ bits}$</h4>
+            <p style="font-size:13.5px">"Mañana sale el sol." Ya lo sabías al 100%: $-\log_2(1) = 0$ bits, cero sorpresa.</p>
+          </div>
+          <div class="pill-card" style="padding:11px 14px;border-color:rgba(37,99,235,0.35)">
+            <div class="ico" style="margin-bottom:2px">🪙</div>
+            <h4>$p = 0.50 \;\Rightarrow\; 1 \text{ bit}$</h4>
+            <p style="font-size:13.5px">Moneda justa: $-\log_2(0.5) = 1$ bit. Dos monedas ($p=0.25$): $-\log_2(0.25) = 1 + 1 = 2$ bits!</p>
+          </div>
+          <div class="pill-card" style="padding:11px 14px;border-color:rgba(225,29,72,0.35)">
+            <div class="ico" style="margin-bottom:2px">😱</div>
+            <h4>$p = 0.0001 \;\Rightarrow\; 13.3 \text{ bits}$</h4>
+            <p style="font-size:13.5px">Si tu LLM le dio 0.01% al token real, ¡se come un castigo gigante de 13.3 bits (el logaritmo sí castiga la ceguera)!</p>
+          </div>
+        </div>
+
+        <p style="font-size:14px;margin:10px 0 6px">En los papers, a esta cuenta se la llama <b>Sorpresa (o Información de Shannon, 1948)</b> y se escribe $I(p)$ (en Python: <code>-math.log2(p)</code>):</p>
+        <div class="formula-stage" style="margin:6px 0;padding:8px 14px">
+          $$I(p) \;=\; -\log_2(p) \quad \text{(en bits)}$$
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: ENTROPÍA H(P) + SOBRECARGA DE H -->
+  <section class="slide" id="slide-3" data-title="¿Cuántos bits cuesta una moneda en promedio?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · El promedio de la sorpresa</div>
+        <h2>¿Cuántos bits de sorpresa trae cada tiro en promedio?</h2>
+        <p style="font-size:14.2px">Una moneda cargada cae <b>90% cara</b> ($-\log_2 0.90 = \mathbf{0.15}$ bits) y <b>10% ceca</b> ($-\log_2 0.10 = \mathbf{3.32}$ bits). En promedio, ¿cuánta sorpresa trae cada tiro?</p>
+
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px">Promediamos cada sorpresa por su probabilidad (Cap. 27): <code>0.90 × 0.15 + 0.10 × 3.32 = 0.47 bits</code>. En los papers, a este promedio se lo llama <b>Entropía de Shannon</b> y se escribe $H(P)$ (con $0\log 0 = 0$):</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.98em">
+            $$H(P) \;=\; -\sum_{i} p_i \log_2(p_i)$$
+          </div>
+
+          <p style="font-size:13.5px;color:var(--muted)">Probá mover <span class="c-x">p(cara)</span> a la derecha 👉 y mirá dónde es máxima la incertidumbre (<code>1.0 bit</code> en 50/50) y dónde cae a <code>0</code>.</p>
+        </div>
+
+        <div data-step="2" class="llm-pill" style="margin-top:8px;font-size:13.2px">
+          <div class="tag">⚠️ Símbolo sobrecargado $H$ (guía de lectura de papers)</div>
+          En el Cap. 04, $H$ era la matriz <b>Hessiana</b>; en el Cap. 15, $H$ era la cantidad de <b>cabezas</b> paralelas; y acá $H(P)$ es la <b>entropía de Shannon</b> (y $H(P, Q)$ la entropía cruzada). ¡Mirá siempre los paréntesis!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c18-s3-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Probabilidad de cara $p$</span><output id="c18-s3-p-out">0.50</output></div>
+              <input type="range" class="r-x" id="c18-s3-p" min="0.01" max="0.99" step="0.01" value="0.50">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c18-s3-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: CROSS-ENTROPY LOSS -->
+  <section class="slide" id="slide-4" data-title="¿Cómo castigamos las probabilidades de un modelo?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">03 · La pérdida más importante de la IA</div>
+        <h2>¿Cómo castigamos las probabilidades de un modelo?</h2>
+        <p style="font-size:14.2px">Tu modelo escupe <code>Q = [0.72, 0.16, 0.04, 0.08]</code> para <code>["techo","árbol","auto","luna"]</code>, pero la palabra real era <code>"techo"</code> (<code>P = [1, 0, 0, 0]</code>). ¿Cómo medimos el error de $Q$ frente a $P$?</p>
+
+        <div data-step="1">
+          <p style="font-size:13.6px;color:var(--muted);margin-top:4px">Promediamos la sorpresa de $Q$ según $P$: $-(1\cdot\ln 0.72 + 0\cdot\ln 0.16 + 0 + 0) = 0.328$. ¡Los ceros borran todo salvo el token real! En los papers, a esto se lo llama <b>Cross-Entropy</b> (o <b>NLL</b>) y se escribe $\mathcal{L}_{\text{CE}}$ o $H(P, Q)$:</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 14px">
+            $$\mathcal{L}_{\text{CE}} \;=\; -\ln\!\big(Q_{\text{correcta}}\big)$$
+          </div>
+
+          <pre><code class="py"><span class="code-line" id="c18-l1">probs = [0.72, 0.16, 0.04, 0.08]  # salida de softmax</span><span class="code-line" id="c18-l2">target_idx = 0                     # la real era "techo"</span><span class="code-line" id="c18-l3">p_correcta = probs[target_idx]     # 0.72</span><span class="code-line" id="c18-l4">loss = -math.log(p_correcta)       # 0.328 (nats)</span></code></pre>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr">
+          <div class="sym-card" data-lines="c18-l3"><div class="sym">$Q_{\text{correcta}}$</div><div class="desc">La probabilidad que tu modelo le asignó al token que <b>realmente</b> venía en el texto.</div></div>
+          <div class="sym-card" data-lines="c18-l4"><div class="sym">$-\ln(Q_{\text{correcta}})$</div><div class="desc">Si le dio <code>1.0</code> → loss <code>0.0</code>. Si le dio <code>0.001</code> → loss gigante <code>6.91</code> (el gradiente empuja fuerte!).</div></div>
+          <div class="sym-card" data-lines="c18-l1,c18-l2"><div class="sym">NLL (<i>Negative Log-Likelihood</i>)</div><div class="desc">Otro nombre para lo mismo: minimizar $-\ln(Q)$ es maximizar la probabilidad del texto real.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: PERPLEXITY -->
+  <section class="slide" id="slide-5" data-title="¿Qué significa una pérdida de 2.30 en lenguaje humano?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Traductor humano #1</div>
+        <h2>¿Qué significa en la práctica una pérdida de <code>2.30</code>?</h2>
+        <p style="font-size:14.5px">Un paper te dice <code>loss = 2.30 nats</code> y otro dice <code>loss = 0.69 nats</code>. A ojo, un logaritmo natural no te dice nada intuitivo: ¿el modelo está dudando entre 3 palabras o entre 100?</p>
+
+        <div data-step="1">
+          <p style="font-size:14.2px;margin-top:8px"><b>✅ Existe un truco directo:</b> deshacemos el logaritmo aplicando $e^{\mathcal{L}}$. Si tirás un dado equilibrado de <b>10 caras</b> ($p = 1/10$), su pérdida es $-\ln(1/10) = 2.30$, así que $e^{2.30} = \mathbf{10}$ opciones!</p>
+          <p style="font-size:14px">En los papers, a este número se lo llama <b>Perplexity</b> y se escribe $\text{PPL}$:</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 14px">
+            $$\text{PPL} \;=\; e^{\mathcal{L}}$$
+          </div>
+
+          <pre style="font-size:12.5px"><code class="py">ppl = math.exp(2.3026)   # 10.0 -> duda como un dado de 10 caras
+ppl_perfecto = math.exp(0.0)  # 1.0  -> adivina exacto!</code></pre>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div class="card" style="border-color:rgba(37,99,235,0.35)">
+          <h3 style="color:var(--c-x)">🎲 Lectura rápida de Perplexity</h3>
+          <p style="font-size:14.2px;color:var(--ink-2)">Significa literalmente: <i>"en promedio, el modelo está tan indeciso como si sorteara entre <b>PPL</b> palabras igual de probables"</i>.</p>
+          <table class="neat" style="font-size:13.2px;margin-top:10px">
+            <tr><th>Loss ($\mathcal{L}$ nats)</th><th>Perplexity ($e^{\mathcal{L}}$)</th><th>Qué siente el modelo</th></tr>
+            <tr><td><code>0.00</code></td><td><b><code>1.0</code></b></td><td>Certeza absoluta (100% acierto).</td></tr>
+            <tr><td><code>0.69</code></td><td><b><code>2.0</code></b></td><td>Duda como una moneda (50/50).</td></tr>
+            <tr><td><code>2.30</code></td><td><b><code>10.0</code></b></td><td>Duda como un dado de 10 caras.</td></tr>
+            <tr><td><code>10.82</code></td><td><b><code>50.000</code></b></td><td>Azar puro sobre un vocabulario de 50k.</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: BITS PER BYTE (BPB) -->
+  <section class="slide" id="slide-6" data-title="¿Cómo comparar modelos con distinto vocabulario?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Traductor humano #2</div>
+        <h2>¿Cómo comparás dos modelos si trocean el texto distinto?</h2>
+        <p style="font-size:14.5px"><b>😱 ¡Oh no!</b> Perplexity tiene una trampa: un modelo que lee <b>palabras</b> (50k opciones) tiene pérdida más alta por paso que uno que lee <b>bytes</b> (256 opciones), aunque ambos compriman el mismo texto igual de bien. ¡No podés comparar pérdidas por token entre vocabularios distintos!</p>
+
+        <div data-step="1">
+          <p style="font-size:14px;margin-top:6px"><b>✅ La regla justa:</b> medimos cuántos <b>bits</b> cuesta cada <b>byte real</b> del texto original (dividiendo por $\ln 2$ para pasar de nats a bits y multiplicando por $\phi =$ tokens por byte). En los papers se llama <b>Bits Per Byte (<code>BPB</code>)</b>:</p>
+
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.98em">
+            $$\text{BPB} \;=\; \frac{\mathcal{L}}{\ln(2)} \cdot \phi \qquad \Big(\text{en bytes: } \phi = 1 \implies \frac{\mathcal{L}}{\ln 2}\Big)$$
+          </div>
+
+          <pre style="font-size:12.5px"><code class="py">loss_nats = 0.6931                 # modelo byte-level (phi = 1)
+bpb = (loss_nats / math.log(2)) * 1.0   # 1.00 bit por byte!</code></pre>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div class="card" style="border-color:rgba(5,150,105,0.35)">
+          <h3 style="color:var(--c-y)">📏 Escala universal sin trampas</h3>
+          <p style="font-size:14px;color:var(--ink-2)">Un byte crudo tiene $256 = 2^8$ valores posibles, así que adivinar al azar cuesta exacto <b><code>8.0 BPB</code></b>.</p>
+          <p style="font-size:14px;color:var(--ink-2);margin-top:6px">Si tu modelo baja a <b><code>1.0 BPB</code></b>, significa que solo necesita 1 bit de sorpresa por cada byte nuevo ($p_{\text{real}} \approx 0.50$) — ¡comprimió el archivo <b>8 veces</b>!</p>
+        </div>
+
+        <div data-step="2" class="llm-pill" style="margin-top:12px;font-size:13.6px">
+          <div class="tag">🧠 Conexión directa con nuestra red en <code>red/</code></div>
+          Como nuestra arquitectura en <code>red/</code> trabaja a nivel de bytes ($\phi = 1$), <b><code>BPB</code></b> es nuestra métrica principal de validación: nos permite compararnos de igual a igual contra LLMs con vocabularios de palabras o subwords (que vemos en el Cap. 30).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: LABORATORIO DE CROSS-ENTROPY Y BPB -->
+  <section class="slide" id="slide-7" data-title="Laboratorio: Loss, BPB y Perplexity en vivo">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · Sentí la curva de castigo</div>
+        <h2>Ajustá $p_{\text{correcta}}$ y mirá cómo explota la loss</h2>
+        <p>Supongamos que el siguiente token real era <code>"techo"</code>. Mové la probabilidad <span class="c-e">$p$</span> que le dio tu modelo y mirá simultáneamente la <b>Loss (nats)</b>, el <b>BPB (bits)</b> y la <b>Perplexity</b>:</p>
+
+        <div class="btn-row">
+          <button class="btn" data-p="0.90">😎 Seguro (90%)</button>
+          <button class="btn primary" data-p="0.25">🤔 Duda (25%)</button>
+          <button class="btn" data-p="0.01">💀 Ciego (1%)</button>
+        </div>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 Por qué Cross-Entropy entrena tan rápido</div>
+          Cuando el modelo está seguro pero <b>equivocado</b> ($p \to 0$), la curva se vuelve casi vertical: el gradiente es enorme y corrige los pesos de golpe. Cuando ya acierta ($p \to 1$), se calma suave hacia 0.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c18-s5-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-e">Prob. dada al token real ($p$)</span><output id="c18-s5-p-out">0.250</output></div>
+              <input type="range" class="r-e" id="c18-s5-p" min="0.005" max="0.995" step="0.005" value="0.25">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c18-s5-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: DIVERGENCIA KL (IDEA Y FÓRMULA) -->
+  <section class="slide" id="slide-8" data-title="¿Cómo medís el error contra una distribución suave?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · El problema: cuando el objetivo NO es 100% una sola opción</div>
+        <h2>¿Cómo medís el error contra una distribución suave?</h2>
+        <p style="font-size:14.2px">Si un modelo maestro da una distribución suave <code>P = [0.8, 0.2]</code> y tu alumno predice <code>Q = [0.5, 0.5]</code>, ¡la Cross-Entropy nunca baja a <code>0</code>! Incluso si el alumno acierta exacto (<code>Q = P</code>), queda el piso de entropía $H(P) = 0.50$ nats. <b>😱 ¡Oh no!</b> Necesitamos una medida que valga <b>exactamente 0</b> cuando <code>Q = P</code>.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px"><b>✅ La idea es directa:</b> le restás el piso $H(P)$ a la Cross-Entropy! Con <code>P=[0.8, 0.2]</code> y <code>Q=[0.5, 0.5]</code>: $0.8\ln\frac{0.8}{0.5} + 0.2\ln\frac{0.2}{0.5} = \mathbf{0.193}$ (y si <code>Q = P</code>, $\ln(1) = \mathbf{0}$!).</p>
+          <p style="font-size:13.6px">En los papers, a esta diferencia se la llama <b>Divergencia KL</b> (Kullback-Leibler) y se escribe $D_{\text{KL}}(P \,\|\, Q)$:</p>
+          <div class="formula-stage" style="margin:6px 0;padding:8px 12px;font-size:0.93em">
+            $$D_{\text{KL}}(P \,\|\, Q) \;=\; \sum_{i} P(i)\,\ln\frac{P(i)}{Q(i)} \;=\; H(P, Q) - H(P)$$
+          </div>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <pre style="font-size:12.5px"><code class="py">P = torch.tensor([0.8, 0.2])  # distribución objetivo (maestro)
+Q = torch.tensor([0.5, 0.5])  # predicción del alumno
+
+# Exactamente Cross-Entropy menos el piso H(P):
+kl = (P * (P.log() - Q.log())).sum()   # 0.193 nats
+# Si Q == P -> P.log() - P.log() == 0 -> kl == 0.0 exacto!</code></pre>
+
+        <div class="aha-pill" style="margin-top:12px;font-size:13.6px">
+          <div class="tag">💡 ¡Ah, claro! Bits extra que pagás por equivocarte</div>
+          La Divergencia KL mide cuánta sorpresa <b>extra</b> pagás por usar tu mapa $Q$ en vez del mapa verdadero $P$. Siempre es $\ge 0$, y vale $0$ <b>solo</b> si $Q = P$ en todas las opciones.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: ASIMETRÍA DE KL Y USOS EN LLMS -->
+  <section class="slide" id="slide-9" data-title="¿Por qué importa el orden en la Divergencia KL?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Una trampa famosa de la Divergencia KL</div>
+        <h2>Cuidado: la Divergencia KL no es simétrica</h2>
+        <p style="font-size:14.2px">Aunque se usa como "distancia" entre dos distribuciones, <b>dar vuelta $P$ y $Q$ cambia el resultado</b>! Probemos con los mismos números <code>P = [0.8, 0.2]</code> y <code>Q = [0.5, 0.5]</code>:</p>
+
+        <div class="aha-pill" style="margin-top:10px;font-size:13.6px">
+          <div class="tag">🔢 Verificación numérica</div>
+          • $D_{\text{KL}}(P\|Q) = 0.8\ln\frac{0.8}{0.5} + 0.2\ln\frac{0.2}{0.5} = \mathbf{0.193}$<br>
+          • $D_{\text{KL}}(Q\|P) = 0.5\ln\frac{0.5}{0.8} + 0.5\ln\frac{0.5}{0.2} = \mathbf{0.223}$ — ¡distintos!
+        </div>
+
+        <div data-step="1" class="card" style="margin-top:10px;padding:11px 14px;border-color:rgba(37,99,235,0.3)">
+          <h4 style="color:var(--c-x)">Forward KL vs. Reverse KL</h4>
+          <p style="font-size:13.4px;color:var(--ink-2)"><b>Forward KL</b> $D_{\text{KL}}(P \| Q)$ cubre todos los modos (<i>mode-covering</i>): si $P(i)>0$ y ponés $Q(i)\to 0$, castiga con $+\infty$.<br><b>Reverse KL</b> $D_{\text{KL}}(Q \| P)$ busca un modo (<i>mode-seeking</i>): $Q$ puede concentrarse en una sola moda de $P$ y apagar otras.</p>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div class="eyebrow">Dos usos clave en LLMs modernos</div>
+        <div class="pill-grid" style="grid-template-columns:1fr;gap:10px;margin-top:8px">
+          <div class="pill-card" style="padding:12px 15px">
+            <h4>1. Emparejamiento maestro-alumno (Destilación)</h4>
+            <p style="font-size:13.5px">Entrenás un modelo chico $Q_{\text{alumno}}$ para que imite la distribución suave completa de un modelo grande $P_{\text{maestro}}$ minimizando $D_{\text{KL}}(P_{\text{maestro}} \| Q_{\text{alumno}})$.</p>
+          </div>
+          <div class="pill-card" style="padding:12px 15px">
+            <h4>2. Anclaje de política (<i>policy anchoring</i>) y <code>PonderNet</code></h4>
+            <p style="font-size:13.5px">Al refinar un modelo ya entrenado $P_{\text{ref}}$, penalizar $D_{\text{KL}}(P_\theta \| P_{\text{ref}})$ evita que olvide lo aprendido y colapse (base del post-entrenamiento en el Cap. 34). ¡También regulariza la parada geométrica de <code>PonderNet</code> (Cap. 27) contra su prior!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: INFONCE CONTRASTIVO + LAB INTERACTIVO -->
+  <section class="slide" id="slide-10" data-title="¿Cómo elegir el recuerdo correcto entre distractores?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · El problema: buscar 1 recuerdo entre distractores</div>
+        <h2 style="font-size:clamp(22px,2.5vw,31px);margin-bottom:6px">¿Cómo encontrás 1 recuerdo correcto entre distractores?</h2>
+        <p style="font-size:13.6px;margin-bottom:6px">En memoria no hay vocabulario fijo: tenés una consulta $\mathbf{q}$, 1 recuerdo correcto ($\cos = 0.72$) y 3 distractores ($\cos = 0.25, 0.21, 0.18$). <b>😱 ¡Oh no!</b> Si metés eso directo a Softmax, el positivo apenas saca <b><code>36%</code></b> porque los cosenos viven en $[-1, 1]$! Necesitamos <b>amplificar el margen</b> dividiendo por una temperatura $\tau = 0.08$ (<code>[9.0, 3.1, 2.6, 2.2]</code> $\to$ <b><code>99.6%</code></b>) y aplicar Cross-Entropy.</p>
+
+        <div data-step="1">
+          <p style="font-size:13px;margin:4px 0">En los papers, a esta pérdida contrastiva se la llama <b><code>InfoNCE</code></b> ($\mathcal{L}_{\text{InfoNCE}}$):</p>
+          <div class="formula-stage" style="margin:5px 0;padding:7px 12px;font-size:0.86em">
+            $$\mathcal{L}_{\text{InfoNCE}} = -\ln\frac{\exp(\cos(\mathbf{q}, \mathbf{k}_+)/\tau)}{\exp(\cos(\mathbf{q}, \mathbf{k}_+)/\tau) + \sum_{j=1}^{M}\exp(\cos(\mathbf{q}, \mathbf{k}_j^-)/\tau)}$$
+          </div>
+
+          <pre style="font-size:11.6px;padding:8px 12px"><code class="py"><span class="code-line" id="c18-nce1">q, k_pos = F.normalize(q, dim=-1), F.normalize(k_pos, dim=-1)</span><span class="code-line" id="c18-nce2">k_all = torch.cat([k_pos, k_neg], dim=0)     # negativos SOLO al denominador!</span><span class="code-line" id="c18-nce3">logits = (q @ k_all.T) / 0.08                # tau = 0.08 (red/ EpisodicL2)</span><span class="code-line" id="c18-nce4">loss_nce = F.cross_entropy(logits, torch.arange(q.size(0)))</span></code></pre>
+
+          <div class="sym-grid" style="grid-template-columns:1fr 1fr;margin-top:6px;gap:7px">
+            <div class="sym-card" style="padding:7px 10px" data-lines="c18-nce1"><div class="sym">$\cos(\mathbf{q}, \mathbf{k}_+)$</div><div class="desc">Similitud con el par positivo (queremos acercarla a $1$).</div></div>
+            <div class="sym-card" style="padding:7px 10px" data-lines="c18-nce2"><div class="sym">$\mathbf{k}_j^-$ (solo denom.)</div><div class="desc">Distractores solo en el denominador; si entran a la selección positiva invierten el gradiente!</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-card" style="padding:13px 15px">
+        <canvas id="c18-s8-canvas"></canvas>
+        <div class="knob-rack" style="margin-top:8px;gap:8px">
+          <div class="knob-unit" style="padding:6px 10px">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-y">Similitud positivo cos(q, k+)</span><output id="c18-s8-pos-out">0.72</output></div>
+              <input type="range" class="r-y" id="c18-s8-pos" min="-0.20" max="1.00" step="0.02" value="0.72">
+            </div>
+          </div>
+          <div class="knob-unit" style="padding:6px 10px">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-e">Similitud distractores cos(q, k−)</span><output id="c18-s8-neg-out">0.25</output></div>
+              <input type="range" class="r-e" id="c18-s8-neg" min="-0.20" max="0.90" step="0.02" value="0.25">
+            </div>
+          </div>
+          <div class="knob-unit" style="padding:6px 10px">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Temperatura $\tau$</span><output id="c18-s8-tau-out">0.08</output></div>
+              <input type="range" class="r-x" id="c18-s8-tau" min="0.04" max="0.50" step="0.01" value="0.08">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c18-s8-out" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: TODO JUNTO EN PYTORCH -->
+  <section class="slide" id="slide-11" data-title="Todo junto en 15 líneas de PyTorch">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">10 · El paso final de entrenamiento</div>
+        <h2>Cross-Entropy, BPB, KL e InfoNCE en PyTorch</h2>
+        <p><code>F.cross_entropy</code> recibe <b>logits crudos</b> (antes de Softmax!) y el índice objetivo. Por adentro aplica <code>log_softmax</code> estable (Cap. 28) y devuelve $-\ln(Q_{\text{correcta}})$ en nats.</p>
+        <div class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Acabás de cerrar el círculo completo</div>
+          Partes 1–4 completas: <b>Derivadas + Gradiente + Álgebra Lineal + Redes + Probabilidad + Softmax + Información</b>. Ya tenés el 100% de la matemática necesaria para abrir un Transformer por dentro.
+        </div>
+      </div>
+
+      <div>
+        <pre style="font-size:12.5px"><code class="py">import math, torch, torch.nn.functional as F
+
+# 1) Cross-Entropy, BPB y Perplexity sobre logits crudos
+logits = torch.tensor([[2.5, 1.0, -0.5, 0.2]])
+target = torch.tensor([0])
+loss = F.cross_entropy(logits, target)      # ~0.317 nats
+bpb  = loss.item() / math.log(2.0)          # ~0.457 bits
+ppl  = math.exp(loss.item())                # ~1.37
+
+# 2) Asimetría KL: D_KL(P||Q) != D_KL(Q||P)
+P = torch.tensor([0.7, 0.2, 0.1]); Q = torch.tensor([0.6, 0.3, 0.1])
+kl_fwd = (P * (P.log() - Q.log())).sum()    # mode-covering
+kl_rev = (Q * (Q.log() - P.log())).sum()    # mode-seeking
+
+# 3) InfoNCE (negativos estrictamente en el denominador)
+q = F.normalize(torch.randn(4, 32), dim=-1)
+k_pos = F.normalize(torch.randn(4, 32), dim=-1)
+k_neg = F.normalize(torch.randn(16, 32), dim=-1)
+loss_nce = F.cross_entropy((q @ torch.cat([k_pos, k_neg]).T) / 0.08, torch.arange(4))</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-12" data-title="Fin de Parte 4 y puente a Transformers">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">11 · Resumen del Capítulo 29 · Fin de Parte 4</div>
+        <h2>¡Dominaste Probabilidad e Información! Ahora: Transformers</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En la Parte 5 abrimos la caja negra de un LLM moderno pieza por pieza, empezando por <b>Tokens y Embeddings</b>:</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Concepto</th><th>Significado real</th></tr>
+            <tr><td><b>Sorpresa</b> y <b>Entropía</b> $H(P)$</td><td>$-\log_2(p)$ bits y su promedio esperado $-\sum p_i \log_2 p_i$.</td></tr>
+            <tr><td><b>Cross-Entropy</b> $-\ln(Q_{\text{real}})$</td><td>La función de pérdida que entrena a todos los LLMs.</td></tr>
+            <tr><td><b>Perplexity / BPB</b></td><td>$e^{\mathcal{L}}$ y $\frac{\mathcal{L}}{\ln 2}\cdot\phi$ ($\sim 1.0$ BPB en <code>red/</code> = $8\times$ compresión).</td></tr>
+            <tr><td><b>KL</b> $D_{\text{KL}}(P \| Q)$</td><td>Asimétrica: Forward (cubre modos) vs. Reverse (busca modos) y anclaje.</td></tr>
+            <tr><td><b><code>InfoNCE</code></b> ($\tau = 0.08$)</td><td>Cross-Entropy contrastiva con distractores solo en el denominador.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="30-tokens-embeddings.html">Siguiente: Cap. 30 · Tokens y Embeddings →</a>
+          <a class="btn ghost-dark" href="../pdfs/parte-04-probabilidad.pdf" target="_blank" download>📄 Descargar PDF Resumen (Parte 4)</a>
+          <a class="btn ghost-dark" href="28-softmax.html">← Repasar Cap. 28</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part5-attn.jpg" alt="Transición a la Parte 5: Transformers y Atención" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch29-deck.js"></script>
+</body>
+</html>

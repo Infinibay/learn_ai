@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>20 · Número de condición κ y estabilidad — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="20">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 20 · Número de condición κ y estabilidad</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 07</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 20</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Número de condición κ y estabilidad">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 20 · Parte 2 — Por dentro de una matriz (5 de 6)</div>
+        <h1>Número de condición κ y estabilidad</h1>
+        <p class="lead">¿Te acordás del <b>valle angosto</b> del Cap. 04 donde el descenso de gradiente hacía zigzag loco? Hoy le ponemos nombre y un solo número exacto a ese problema: <b>el número de condición $\kappa$</b>.</p>
+        <p style="color:var(--muted);font-size:15px">Es el termómetro que te avisa si un entrenamiento va a bajar derecho o va a explotar en <code>NaN</code>.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 20 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch10e-cover.jpg" alt="Círculos concéntricos con descenso recto a la izquierda versus un cañón elíptico estrecho con zigzag a la derecha" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PRIMERO EL PROBLEMA — CIRCULO vs ELIPSE APLASTADA -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: ¿qué tan aplastada está una matriz?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Primero el problema</div>
+        <h2>Una matriz puede estirar 100× en un eje y 0,01× en el otro</h2>
+        <p style="font-size:15px">En el Cap. 18 vimos que una matriz transforma un círculo en una elipse cuyos radios son sus valores singulares $\sigma_{\max}$ (el más largo) y $\sigma_{\min}$ (el más corto).</p>
+        <p style="font-size:15px">Si ambos radios son parecidos (`1` y `1`), el paisaje es un <b>bol redondo</b> y bajar es facilísimo. Si uno es `100` y el otro `1`, el paisaje es un <b>cañón finísimo</b> donde cualquier paso rebota entre las paredes!</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">📖 Cómo se llama en los papers</div>
+          La división entre el estiramiento más grande y el más chico se llama <b>número de condición</b> y se escribe con la letra griega <b>kappa ($\kappa$)</b>:
+          $$\kappa(\mathbf{W}) = \frac{\sigma_{\max}(\mathbf{W})}{\sigma_{\min}(\mathbf{W})} \;\ge\; 1$$
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Escala intuitiva de $\kappa$:</div>
+        <table class="neat" style="font-size:13.2px">
+          <tr><th>Valor de $\kappa$</th><th>Cómo se ve la elipse</th><th>Entrenamiento</th></tr>
+          <tr><td><b>$\kappa = 1$</b></td><td>Círculo perfecto (matriz ortogonal $\mathbf{Q}$)</td><td>✅ Directo al mínimo</td></tr>
+          <tr><td><b>$\kappa = 10$</b></td><td>Elipse alargada 10×</td><td>⚠️ Algo de zigzag</td></tr>
+          <tr><td><b>$\kappa = 10^4$</b></td><td>Aguja finísima</td><td>🔥 Zigzag lento / inestable</td></tr>
+          <tr><td><b>$\kappa = \infty$</b></td><td>Aplastada ($\sigma_{\min} = 0$)</td><td>💥 Sin inversa / colapso</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LABORATORIO INTERACTIVO DE KAPPA Y ZIGZAG -->
+  <section class="slide" id="slide-3" data-title="Laboratorio: subí κ y mirá cómo aparece el zigzag">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · Laboratorio visual interactivo</div>
+        <h2>Subí el número de condición $\kappa$ y mirá sufrir al gradiente</h2>
+        <p style="font-size:14.6px">Mové el slider para aplastar el valle (subir $\kappa = \sigma_{\max}/\sigma_{\min}$) y mirá la trayectoria de 12 pasos de descenso de gradiente desde el mismo punto inicial:</p>
+
+        <div class="slider-row" style="margin:12px 0">
+          <label>Número de condición $\kappa$: <b id="c10e-k-val">1.0</b></label>
+          <input type="range" id="c10e-k" min="1" max="15" step="0.5" value="1">
+        </div>
+
+        <div class="aha-pill" style="font-size:13.8px">
+          <div class="tag">👀 Fijate qué pasa al pasar de $\kappa=1$ a $\kappa=12$</div>
+          En $\kappa = 1$ (círculo), la flecha apunta <b>directo al centro</b>. En $\kappa = 12$, las paredes son tan empinadas que rebota de pared en pared casi sin avanzar hacia el fondo!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Curvas de nivel del valle y 12 pasos de descenso de gradiente:</div>
+        <canvas id="c10e-s3-canvas"></canvas>
+        <div class="stat-row" id="c10e-s3-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: POR QUE ESTO ROMPE FLOAT16 / BFLOAT16 -->
+  <section class="slide" id="slide-4" data-title="¿Por qué un κ gigante arruina el entrenamiento en BF16/FP16?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">03 · Sensibilidad a errores de redondeo</div>
+        <h2>Si $\kappa = 10.000$, un redondeo chiquito se amplifica 10.000×</h2>
+        <p style="font-size:15px">Las GPUs modernas entrenan en <b><code>bfloat16</code></b> (solo ~3 dígitos decimales de precisión) para ir 2×–4× más rápido.</p>
+        <p style="font-size:15px">Una regla de oro de análisis numérico dice: si tu matriz tiene número de condición $\kappa$, un pequeño error de redondeo $\epsilon$ en la entrada puede multiplicarse hasta <b>$\kappa \cdot \epsilon$</b> en la salida!</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">🌡️ Regla práctica de precisión</div>
+          En <code>bf16</code> ($\epsilon \approx 10^{-2}$), si $\kappa &gt; 100$ ya empezás a perder dígitos útiles. Por eso las operaciones sensibles (como normalizaciones, RoPE y pérdidas) se suelen calcular en <b><code>float32</code></b> o <b><code>float64</code></b>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Medir $\kappa$ en 1 línea de PyTorch:</div>
+        <pre style="font-size:12.5px"><code class="py">import torch
+Q = torch.eye(4)                      # ortogonal perfecta
+W_mal = torch.diag(torch.tensor([1000., 1., 1., 0.01]))
+
+torch.linalg.cond(Q)       # -> 1.0          ✅ perfecta
+torch.linalg.cond(W_mal)   # -> 100000.0     🔥 peligrosísima</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: COMO ARREGLAMOS UN KAPPA MALO EN IA -->
+  <section class="slide" id="slide-5" data-title="¿Cómo bajan el κ los ingenieros de LLMs?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Las 4 vacunas contra $\kappa$ grande</div>
+        <h2>Todo el Deep Learning moderno pelea por acercar $\kappa$ a `1`</h2>
+        <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+          <li><b>Normalizar datos / LayerNorm / RMSNorm:</b> reescala los ejes para que ninguno sea 1000× más grande que otro.</li>
+          <li><b>Optimizadores adaptativos (AdamW, Cap. 24):</b> divide cada dirección por su propia escala (precondiciona el valle).</li>
+          <li><b>Optimizador Muon (`FastPolar-4`, Cap. 21):</b> fuerza que la matriz de actualización sea ortogonal ($\kappa = 1$ exacto!).</li>
+          <li><b>Regularización ($\mathbf{W}^\top\mathbf{W} + \lambda\mathbf{I}$):</b> sumar $\lambda\mathbf{I}$ levanta $\sigma_{\min}$ lejos del cero para evitar explosiones.</li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">El truco de sumar $\lambda\mathbf{I}$ (Ridge / Tikhonov):</div>
+        <pre style="font-size:12.4px"><code class="py">S = torch.tensor([[10.0, 0.0],
+                  [ 0.0, 0.001]])
+torch.linalg.cond(S)                   # -> 10000.0  🔥
+
+# Sumamos 0.1 * I (levanta el piso mínimo):
+S_sana = S + 0.1 * torch.eye(2)
+torch.linalg.cond(S_sana)              # -> 100.0    ✅ 100× mejor!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: RESUMEN EN 1 MIRADA -->
+  <section class="slide" id="slide-6" data-title="Resumen rápido: cómo leer κ al diagnosticar una red">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Checklist de diagnóstico</div>
+        <h2>Si un entrenamiento hace zigzag o tira <code>NaN</code>, pensá en $\kappa$</h2>
+        <p style="font-size:15px">Cuando leas un paper que dice <i>"better conditioning"</i> o <i>"well-conditioned Hessian"</i>, ahora sabés exactamente qué imagen mental poner:</p>
+        <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+          <li><b>Well-conditioned ($\kappa \approx 1$):</b> valle redondo, pasos rectos, cero problemas de precisión.</li>
+          <li><b>Ill-conditioned ($\kappa \gg 1$):</b> cañón angosto, zigzag eterno, sensible a `bf16`.</li>
+        </ul>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div class="formula-stage" style="padding:14px;font-size:17px">
+          $$\kappa(\mathbf{W}) = \frac{\sigma_{\max}}{\sigma_{\min}} = \|\mathbf{W}\|_2\,\|\mathbf{W}^{-1}\|_2$$
+        </div>
+        <p style="font-size:13.4px;color:var(--muted);margin:10px 0 0">Y como las matrices ortogonales tienen todos sus $\sigma_i = 1$, son las únicas matrices del universo con el óptimo perfecto: <b>$\kappa(\mathbf{Q}) = 1$</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: CIERRE Y PUENTE A 10F -->
+  <section class="slide dark" id="slide-7" data-title="Resumen y puente al Capítulo 21">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · Resumen del Capítulo 20</div>
+        <h2>Último paso de la Parte 2: ver todo esto funcionando en <b>tu propia red</b></h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>10F</b>) cerramos Álgebra Lineal conectando ortogonalidad, rango y estabilidad directo con el código real de <code>red/</code>: <b><code>FastPolar-4</code></b> y los <b>átomos Rank-2</b>.</p>
+
+        <div class="btn-row" style="margin-top:18px">
+          <a class="btn primary" href="21-algebra-nuestra-red.html">Siguiente: Cap. 21 · Álgebra en nuestra red →</a>
+          <a class="btn ghost-dark" href="19-compresion-lora.html">← Repasar Cap. 19</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch10e-cover.jpg" alt="Círculos concéntricos vs cañón elíptico" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch20-deck.js"></script>
+</body>
+</html>

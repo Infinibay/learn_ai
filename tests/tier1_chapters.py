@@ -14,11 +14,11 @@ from bs4 import BeautifulSoup
 
 MILESTONE_CHAPTERS: dict[str, list[str]] = {
     "M1": ["01", "02", "03", "04", "05"],
-    "M2": ["06", "07", "08", "09", "10"],
-    "M3": ["11", "12", "13", "14"],
-    "M4": ["15", "16", "17", "18"],
-    "M5": ["19", "20", "21", "22"],
-    "M6": ["23", "24", "25", "26", "27", "28"],
+    "M2": [f"{i:02d}" for i in range(6, 22)],
+    "M3": ["22", "23", "24", "25"],
+    "M4": ["26", "27", "28", "29"],
+    "M5": ["30", "31", "32", "33"],
+    "M6": ["34", "35", "36", "37", "38", "39"],
 }
 
 REQUIRED_CHROME_IDS = [
@@ -87,7 +87,7 @@ EXERCISE_PROMPT_RE = re.compile(
 EXERCISE_HEADING_RE = re.compile(r"^\s*ejercicios?(?:\s+\d+)?\s*(?::|$)", re.IGNORECASE)
 EXERCISE_STRONG_RE = re.compile(r"^\s*ejercicio(?:\s+\d+)?\s*:", re.IGNORECASE)
 
-PYTORCH_REQUIRED_CHAPTERS = {"05", "06"} | {f"{i:02d}" for i in range(8, 29)}
+PYTORCH_REQUIRED_CHAPTERS = {"05", "06"} | {f"{i:02d}" for i in range(8, 40)}
 PYTORCH_TOKEN_RE = re.compile(r"\b(torch|nn\.|F\.|optim\.)")
 CUSTOM_MACROS = ("\\cw", "\\cb", "\\cx", "\\cy", "\\cyh", "\\cerr")
 
@@ -459,10 +459,10 @@ def check_index_and_curriculum(root_dir: Path, enforce_28_count: bool = True) ->
         issues.append(f"curriculum.js parse error: {exc}")
         return issues, by_id
 
-    if len(curr) != 28:
-        issues.append(f"curriculum.js expected 28 chapters, found {len(curr)}")
+    if len(curr) != 39:
+        issues.append(f"curriculum.js expected 39 chapters, found {len(curr)}")
 
-    expected_ids = [f"{i:02d}" for i in range(1, 29)]
+    expected_ids = [f"{i:02d}" for i in range(1, 40)]
     seen_ids: list[str] = []
     for entry in curr:
         cid = str(entry.get("id", ""))
@@ -481,10 +481,10 @@ def check_index_and_curriculum(root_dir: Path, enforce_28_count: bool = True) ->
     if enforce_28_count:
         ch_files = sorted((root_dir / "chapters").glob("[0-9][0-9]-*.html"))
         js_files = sorted((root_dir / "js").glob("ch[0-9][0-9]-deck.js"))
-        if len(ch_files) != 28:
-            issues.append(f"chapters/ expected 28 HTML files, found {len(ch_files)}")
-        if len(js_files) != 28:
-            issues.append(f"js/ expected 28 chNN-deck.js files, found {len(js_files)}")
+        if len(ch_files) != 39:
+            issues.append(f"chapters/ expected 39 HTML files, found {len(ch_files)}")
+        if len(js_files) != 39:
+            issues.append(f"js/ expected 39 chNN-deck.js files, found {len(js_files)}")
 
     index_path = root_dir / "index.html"
     if not index_path.is_file():
@@ -518,16 +518,17 @@ def check_single_chapter(
     issues: list[str] = []
     metrics: dict[str, Any] = {}
 
-    matches = sorted((root_dir / "chapters").glob(f"{ch_id}-*.html"))
+    ch_slug = ch_id.lower()
+    matches = sorted((root_dir / "chapters").glob(f"{ch_slug}-*.html"))
     if len(matches) != 1:
         issues.append(f"Expected exactly 1 HTML file for chapter {ch_id}, found {len(matches)}")
         return {"passed": False, "file": None, "issues": issues, "metrics": metrics}
 
     html_path = matches[0]
     rel_html = str(html_path.relative_to(root_dir))
-    js_path = root_dir / "js" / f"ch{ch_id}-deck.js"
+    js_path = root_dir / "js" / f"ch{ch_slug}-deck.js"
     if not js_path.is_file():
-        issues.append(f"Missing JS deck file: js/ch{ch_id}-deck.js")
+        issues.append(f"Missing JS deck file: js/ch{ch_slug}-deck.js")
 
     raw_html = html_path.read_text(encoding="utf-8")
     soup = BeautifulSoup(raw_html, "lxml")
@@ -602,15 +603,15 @@ def check_single_chapter(
         "../vendor/katex/contrib/auto-render.min.js",
         "../js/deck.js",
         "../js/plot-lib.js",
-        f"../js/ch{ch_id}-deck.js",
+        f"../js/ch{ch_slug}-deck.js",
     ]
     expected_no_plot = [
         "../vendor/katex/katex.min.js",
         "../vendor/katex/contrib/auto-render.min.js",
         "../js/deck.js",
-        f"../js/ch{ch_id}-deck.js",
+        f"../js/ch{ch_slug}-deck.js",
     ]
-    if int(ch_id) <= 3:
+    if int(ch_id[:2]) <= 3:
         if script_srcs not in (expected_no_plot, expected_with_plot):
             issues.append(f"Script order mismatch for Cap {ch_id}: {script_srcs}")
     else:
@@ -705,7 +706,7 @@ def check_single_chapter(
             issues.append(f"Exercise prompt label detected in HTML: {ptxt[:60]!r}")
 
     # 11. Paper-reading apparatus check for Caps 01 and 26
-    if ch_id in ("01", "26"):
+    if ch_id in ("01", "37"):
         lower_prose = raw_prose.lower()
         has_step_ladder = (
             ("escalera" in lower_prose)
@@ -827,7 +828,7 @@ def resolve_chapters(chapters: list[str] | None = None, milestone: str | None = 
         if key not in MILESTONE_CHAPTERS:
             raise ValueError(f"Unknown milestone {milestone!r}; expected one of {list(MILESTONE_CHAPTERS)}")
         return list(MILESTONE_CHAPTERS[key])
-    return [f"{i:02d}" for i in range(1, 29)]
+    return [f"{i:02d}" for i in range(1, 40)]
 
 
 def run_tier1(

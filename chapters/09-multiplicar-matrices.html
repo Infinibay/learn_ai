@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>09 · Multiplicar dos matrices — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .fit-box {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 16px; border-radius: 14px; background: #fff; border: 1.5px solid var(--line);
+      font-family: var(--mono); font-size: 19px; font-weight: 800; flex-wrap: wrap;
+    }
+    .pill-dim { padding: 5px 11px; border-radius: 9px; }
+    .pill-out { background: #ecfdf5; color: #047857; border: 1.5px solid #6ee7b7; }
+    .pill-mid { background: #fef3c7; color: #b45309; border: 1.5px solid #fcd34d; }
+    .pill-err { background: #ffe4e6; color: #be123c; border: 1.5px solid #fda4af; }
+    .mini-mat { border-collapse: separate; border-spacing: 5px; margin: 6px auto; font-family: var(--mono); font-size: 14px; }
+    .mini-mat td { padding: 6px 12px; border-radius: 7px; border: 1.5px solid var(--line); background: #fff; text-align: center; font-weight: 700; }
+    .mini-mat td.hi-diff { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .mini-mat td.hi-ok { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="09">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 09 · Multiplicar dos matrices</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 10</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 09</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Multiplicar dos matrices">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 09 · Parte 2 — Matrices paso a paso (2 de 7)</div>
+        <h1>Multiplicar dos matrices</h1>
+        <p class="lead">En el Cap. 08 multiplicamos una tabla de 3 choferes por <b>1 solo viaje</b>. Hoy subimos un escalón chiquito: <b>¿qué pasa cuando llegan varios viajes a la vez, o cuando encadenás dos capas seguidas?</b></p>
+        <p style="color:var(--muted);font-size:15px">Vamos celda por celda, con números chiquitos y sin apuro.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 09 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch08b-cover.jpg" alt="Dos grillas geométricas entrelazando filas y columnas en una matriz resultante" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PRIMERO EL PROBLEMA — 2 VIAJES A LA VEZ -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: 3 choferes y 2 viajes a la vez">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Primero el problema</div>
+        <h2>Ahora no llega 1 viaje: llegan 2 viajes al mismo tiempo</h2>
+        <p style="font-size:15px">Seguimos con nuestros mismos <b>3 choferes</b> del Cap. 08 en la tabla $\mathbf{W}$ (shape <code>(3, 2)</code>). Pero ahora llegan <b>2 viajes</b>:</p>
+        <ul style="font-size:14.5px;line-height:1.7;margin:8px 0 12px 18px">
+          <li><b>Viaje A</b> (ciudad): <code>[4 km, 10 min]</code></li>
+          <li><b>Viaje B</b> (autopista): <code>[6 km, 5 min]</code></li>
+        </ul>
+
+        <div data-step="1" class="aha-pill" style="background:#fff1f2;border-color:#fda4af">
+          <div class="tag" style="color:#be123c">😱 ¡Oh no! Un <code>for</code> desperdicia la GPU</div>
+          Podrías hacer <code>W @ viaje_A</code> y después <code>W @ viaje_B</code>. Pero en entrenamiento real llegan <b>64 viajes juntos</b>. Si ponés los 2 viajes uno al lado del otro como columnas de una segunda tabla $\mathbf{X}$, los resolvés todos en <b>una sola multiplicación</b>: <code>W @ X</code>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Dos tablas frente a frente:</div>
+        <div class="formula-stage" style="padding:12px;font-size:15px">
+          $$\mathbf{W} = \begin{bmatrix} 10 & 2 \\ 8 & 3 \\ 12 & 1 \end{bmatrix}_{(3\times 2)} \qquad \mathbf{X} = \begin{bmatrix} 4 & 6 \\ 10 & 5 \end{bmatrix}_{(2\times 2)}$$
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin:8px 0">En $\mathbf{X}$, la <b>columna 0</b> es el Viaje A (<code>[4, 10]</code>) y la <b>columna 1</b> es el Viaje B (<code>[6, 5]</code>).</p>
+        <pre style="font-size:12.5px"><code class="py">import torch
+W = torch.tensor([[10., 2.], [8., 3.], [12., 1.]])
+X = torch.tensor([[ 4., 6.], [10., 5.]])
+Y = W @ X   # shape (3, 2): 3 choferes × 2 viajes!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LA REGLA MECANICA — FILA x COLUMNA -->
+  <section class="slide" id="slide-3" data-title="La receta exacta: fila de la izquierda × columna de la derecha">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · La única receta que necesitás</div>
+        <h2>Cada celda de salida es 1 producto punto: fila × columna</h2>
+        <p style="font-size:15px">¿Querés saber qué número va en la <b>fila <code>i</code>, columna <code>j</code></b> del resultado $\mathbf{Y} = \mathbf{W}\mathbf{X}$?</p>
+        <ol style="font-size:14.8px;line-height:1.75;margin:8px 0 12px 20px">
+          <li>Agarrá la <b>fila <code>i</code></b> de la matriz izquierda ($\mathbf{W}$).</li>
+          <li>Agarrá la <b>columna <code>j</code></b> de la matriz derecha ($\mathbf{X}$).</li>
+          <li>Hacé su <b>producto punto</b> (multiplicá pares y sumá). ¡Listo!</li>
+        </ol>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 Ejemplo concreto: celda <code>Y[0, 1]</code></div>
+          <b>Fila 0</b> de $\mathbf{W}$ (Chofer 0: <code>[10, 2]</code>) con <b>Columna 1</b> de $\mathbf{X}$ (Viaje B: <code>[6, 5]</code>):<br>
+          <code>10 × 6 + 2 × 5 = 60 + 10 = 70</code> pesos.
+        </div>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Notación en los papers (es solo un <code>for</code> sobre <code>k</code>):</div>
+        <div class="formula-stage" style="padding:14px;font-size:16px">
+          $$Y_{i, j} \;=\; \sum_{k=0}^{K-1} W_{i, k}\, X_{k, j}$$
+        </div>
+        <p style="font-size:13.2px;color:var(--muted);margin:8px 0 10px">Leelo así: <i>"caminá con el índice <code>k</code> a lo largo de la fila <code>i</code> de <code>W</code> y bajá por la columna <code>j</code> de <code>X</code>, multiplicando y sumando"</i>.</p>
+        <pre style="font-size:12.5px;text-align:left"><code class="py"># Exactamente la misma fórmula en Python puro:
+total = 0.0
+for k in range(2):
+    total += W[i, k] * X[k, j]
+Y[i, j] = total</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: ESTUDIO INTERACTIVO PASO A PASO DE A @ B -->
+  <section class="slide" id="slide-4" data-title="Laboratorio: mirá las 6 celdas calcularse una por una">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Cámara lenta interactiva</div>
+        <h2>Tocá cualquier celda del resultado para ver de dónde salió</h2>
+        <p style="font-size:14.8px">Acá tenés las <b>6 celdas</b> de $\mathbf{Y} = \mathbf{W}\mathbf{X}$ (3 choferes × 2 viajes). Tocá el botón <b>Animar</b> o clickeá cualquier celda de $\mathbf{Y}$ a la derecha:</p>
+
+        <div class="btn-row" style="margin:12px 0;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" id="c8b-s4-play">▶ Animar las 6 celdas</button>
+          <button class="btn" id="c8b-s4-next">Siguiente celda →</button>
+        </div>
+
+        <div class="aha-pill" style="margin-top:10px;font-size:14px">
+          <div class="tag">👀 Fijate en el patrón</div>
+          La <b>columna 0</b> de salida (<code>[60, 62, 58]</code>) es exactamente el resultado del Cap. 08 para el Viaje A. La <b>columna 1</b> (<code>[70, 63, 77]</code>) es el mismo cálculo para el Viaje B.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Clickeá cualquier celda de la matriz verde <b>Y</b> para inspeccionar su cuenta</div>
+        <canvas id="c8b-s4-canvas"></canvas>
+        <div class="stat-row" id="c8b-s4-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: REGLA DE SHAPES (m, k) @ (k, n) -> (m, n) -->
+  <section class="slide" id="slide-5" data-title="¿Qué tamaños se pueden multiplicar? (m, k) @ (k, n)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Regla de oro de tamaños</div>
+        <h2>Los del medio deben coincidir; los de afuera forman la salida</h2>
+        <p style="font-size:15px">Es la misma regla del Cap. 08, solo que ahora la derecha también tiene columnas ($n$):</p>
+        <ul style="font-size:14.5px;line-height:1.7;margin:8px 0 12px 18px">
+          <li>Las <b>columnas de la izquierda</b> ($k$) tienen que ser iguales a las <b>filas de la derecha</b> ($k$).</li>
+          <li>Ese $k$ del medio <b>desaparece</b> (es lo que se suma en el producto punto).</li>
+          <li>La salida hereda las <b>filas de la izquierda</b> ($m$) y las <b>columnas de la derecha</b> ($n$).</li>
+        </ul>
+
+        <div class="btn-row" id="c8b-s5-btns" style="margin:12px 0;gap:6px;flex-wrap:wrap">
+          <button class="btn primary" data-case="0">(3, 2) @ (2, 2)</button>
+          <button class="btn" data-case="1">(4, 3) @ (3, 5)</button>
+          <button class="btn" data-case="2">(2, 4) @ (4, 1)</button>
+          <button class="btn" data-case="3">💥 (3, 2) @ (3, 2)</button>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Probá el encastre de matrices:</div>
+        <div class="fit-box" id="c8b-s5-fit"></div>
+        <div id="c8b-s5-msg" style="margin-top:12px;font-size:14px;line-height:1.5;padding:10px 12px;border-radius:10px"></div>
+        <pre style="font-size:12.3px;margin-top:10px"><code class="py" id="c8b-s5-code"></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: ENCADENAR DOS MAQUINAS SEGUIDAS -->
+  <section class="slide" id="slide-6" data-title="El súper poder oculto: fusionar dos capas en una sola">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Para qué sirve además de batches</div>
+        <h2>Multiplicar matrices también significa <b>encadenar dos pasos</b></h2>
+        <p style="font-size:15px">Imaginá que primero transformás un dato $\mathbf{x}$ con la matriz $\mathbf{A}$ (ej. pasar de pesos a reales) y al resultado le aplicás la matriz $\mathbf{B}$ (pasar de reales a dólares):</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{y} = \mathbf{B}(\mathbf{A}\mathbf{x}) \;=\; (\mathbf{B}\mathbf{A})\,\mathbf{x}$$
+        </div>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">⚡ ¡Podés pre-fusionar las dos matrices!</div>
+          Si primero calculás $\mathbf{M} = \mathbf{B}\mathbf{A}$, tenés <b>una sola matriz</b> que hace los dos pasos juntos. En inferencia de LLMs esto se usa todo el tiempo para fusionar capas (y en LoRA, Cap. 19, para sumar $\Delta \mathbf{W} = \mathbf{B}\mathbf{A}$ sin costo extra).
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación en PyTorch (dos pasos vs. matriz fusionada):</div>
+        <pre style="font-size:12.4px"><code class="py">import torch
+A = torch.tensor([[1., 2.], [0., 1.]])
+B = torch.tensor([[2., 0.], [0., 3.]])
+x = torch.tensor([5., 4.])
+
+# Camino 1: aplicar A y después B
+z = A @ x          # [13., 4.]
+y1 = B @ z         # [26., 12.]
+
+# Camino 2: fusionar M = B @ A y aplicar una sola vez
+M = B @ A          # [[2., 4.], [0., 3.]]
+y2 = M @ x         # [26., 12.]
+
+torch.allclose(y1, y2)  # -> True!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: EL ORDEN IMPORTA — MEDIAS Y ZAPATILLAS -->
+  <section class="slide" id="slide-7" data-title="¡Ojo! En matrices, el orden SÍ importa">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">06 · La gran diferencia con números comunes</div>
+        <h2>Primero las medias, después las zapatillas</h2>
+        <p style="font-size:15px">Con números comunes da igual el orden: $3 \times 5 = 5 \times 3 = 15$. Pero con acciones (y con matrices), <b>el orden cambia completamente el resultado</b>.</p>
+        <p style="font-size:15px">Ponerse las medias y después las zapatillas termina bien. Ponerse las zapatillas y después las medias encima es un desastre.</p>
+
+        <div data-step="1" class="aha-pill" style="margin-top:12px">
+          <div class="tag">📖 Cómo se dice en los papers</div>
+          En general, $\mathbf{A}\mathbf{B} \neq \mathbf{B}\mathbf{A}$. Los matemáticos dicen que la multiplicación de matrices <b>no es conmutativa</b>. Recordá también que $\mathbf{B}\mathbf{A}\mathbf{x}$ se lee <b>de derecha a izquierda</b>: primero actúa $\mathbf{A}$ sobre $\mathbf{x}$, y después $\mathbf{B}$.
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch08b-socks-shoes.jpg" alt="Arriba: medias primero y zapatilla después (bien). Abajo: zapatilla primero y media encima (mal)" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: COMPROBACION NUMERICA 2x2 DE A @ B != B @ A -->
+  <section class="slide" id="slide-8" data-title="Comprobación con números chiquitos: A @ B ≠ B @ A">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Verificación con números chiquitos</div>
+        <h2>Mismas dos matrices, orden al revés → distinto resultado</h2>
+        <p style="font-size:15px">Probemos con las mismas dos matrices `2×2` chiquitas de recién:</p>
+        <div class="formula-stage" style="padding:10px;margin:8px 0">
+          $$\mathbf{A} = \begin{bmatrix} 1 & 2 \\ 0 & 1 \end{bmatrix}, \qquad \mathbf{B} = \begin{bmatrix} 2 & 0 \\ 0 & 3 \end{bmatrix}$$
+        </div>
+        <p style="font-size:14.5px">Mirá la celda de arriba a la derecha (fila 0, col 1):</p>
+        <ul style="font-size:14.2px;line-height:1.7;margin:6px 0 10px 18px">
+          <li>En <code>A @ B</code>: <code>1×0 + 2×3 = <b>6</b></code></li>
+          <li>En <code>B @ A</code>: <code>2×2 + 0×1 = <b>4</b></code></li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center">
+          <div style="padding:10px;border-radius:10px;background:#faf7f2;border:1px solid var(--line)">
+            <div style="font-weight:800;font-size:13px;margin-bottom:4px"><code>A @ B</code></div>
+            <table class="mini-mat">
+              <tr><td>2</td><td class="hi-diff">6</td></tr>
+              <tr><td>0</td><td>3</td></tr>
+            </table>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:#faf7f2;border:1px solid var(--line)">
+            <div style="font-weight:800;font-size:13px;margin-bottom:4px"><code>B @ A</code></div>
+            <table class="mini-mat">
+              <tr><td>2</td><td class="hi-diff">4</td></tr>
+              <tr><td>0</td><td>3</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <pre style="font-size:12.4px;margin-top:12px"><code class="py">A = torch.tensor([[1., 2.], [0., 1.]])
+B = torch.tensor([[2., 0.], [0., 3.]])
+
+print(A @ B)   # [[2., 6.], [0., 3.]]
+print(B @ A)   # [[2., 4.], [0., 3.]]  <- ¡Distinto!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: ERROR CLASICO — @ vs * EN PYTORCH -->
+  <section class="slide" id="slide-9" data-title="Trampa clásica de PyTorch: @ vs. *">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Bug silencioso que le pasa a todo el mundo</div>
+        <h2>Nunca confundas <code>A @ B</code> con <code>A * B</code></h2>
+        <p style="font-size:15px">En PyTorch, escribir un asterisco <code>*</code> en vez de un arroba <code>@</code> **no tira error** si las dos matrices son cuadradas… ¡pero hace una cuenta completamente distinta!</p>
+        <ul style="font-size:14.5px;line-height:1.7;margin:8px 0 12px 18px">
+          <li><b><code>A * B</code></b> multiplica <b>celda por celda</b> (misma posición contra misma posición). En los papers se escribe $\mathbf{A} \odot \mathbf{B}$ (producto de Hadamard).</li>
+          <li><b><code>A @ B</code></b> hace <b>fila × columna</b> (productos punto cruzados). En los papers se escribe $\mathbf{A}\mathbf{B}$.</li>
+        </ul>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">🛡️ Regla de oro en PyTorch</div>
+          <b><code>@</code></b> para capas lineales, atención y proyecciones. <b><code>*</code></b> solo cuando querés aplicar una máscara o compuerta celda por celda (como SwiGLU en el Cap. 22).
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Mismas matrices <code>A</code> y <code>B</code>, dos operadores distintos:</div>
+        <pre style="font-size:12.5px"><code class="py">A = torch.tensor([[1., 2.],
+                  [0., 1.]])
+B = torch.tensor([[2., 0.],
+                  [0., 3.]])
+
+A * B   # Celda por celda (Hadamard):
+        # [[1*2, 2*0], [0*0, 1*3]] = [[2., 0.], [0., 3.]]
+
+A @ B   # Multiplicación de matrices (fila × col):
+        # [[2., 6.], [0., 3.]]  <- ¡Mirá el 6 vs 0!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: RESUMEN Y PUENTE A 08C -->
+  <section class="slide dark" id="slide-10" data-title="Resumen y puente al Capítulo 10">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Resumen del Capítulo 09</div>
+        <h2>Ya sabés multiplicar matrices. Ahora: ¿qué se <i>ve</i> cuando multiplicás?</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Hasta acá hicimos cuentas limpias con tablas. En el próximo capítulo (<b>08C</b>) prendemos las luces geométricas: vas a ver <b>en video y en vivo</b> cómo una matriz estira, rota e inclina todo el plano de un golpe.</p>
+
+        <div class="card" style="padding:12px 16px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Operación</th><th>Lo que hace de verdad</th></tr>
+            <tr><td><code>(m, k) @ (k, n)</code></td><td>Devuelve <code>(m, n)</code>; cada celda es fila <code>i</code> · col <code>j</code>.</td></tr>
+            <tr><td><code>(B @ A) @ x</code></td><td>Fusionar dos pasos seguidos en una sola matriz.</td></tr>
+            <tr><td><code>A @ B != B @ A</code></td><td>El orden importa (medias antes que zapatillas).</td></tr>
+            <tr><td><code>@</code> vs. <code>*</code></td><td><code>@</code> = fila × columna; <code>*</code> = celda por celda ($\odot$).</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="10-matrices-espacio.html">Siguiente: Cap. 10 · Movimiento del espacio →</a>
+          <a class="btn ghost-dark" href="08-que-es-una-matriz.html">← Repasar Cap. 08</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch08b-cover.jpg" alt="Dos matrices entrelazando filas y columnas" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch09-deck.js"></script>
+</body>
+</html>

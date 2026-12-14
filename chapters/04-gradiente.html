@@ -188,7 +188,7 @@
 
         <div data-step="1" class="llm-pill" style="margin-top:14px">
           <div class="tag">🧠 Cómo se arregla un cañón desparejo</div>
-          Cuando unas perillas son 100× más empinadas que otras, el gradiente rebota de pared a pared. Tres ideas que vas a construir en el curso: (1) escalar las entradas a rangos parecidos (para redondear los anillos), (2) usar inercia (<i>momentum</i>), y (3) darle un <code>lr</code> distinto a cada dirección (Cap. 13).
+          Cuando unas perillas son 100× más empinadas que otras, el gradiente rebota de pared a pared. Tres ideas que vas a construir en el curso: (1) escalar las entradas a rangos parecidos (para redondear los anillos), (2) usar inercia (<i>momentum</i>), y (3) darle un <code>lr</code> distinto a cada dirección (Cap. 24).
         </div>
       </div>
 
@@ -328,7 +328,7 @@
         </ul>
         <div data-step="1" class="step-collapse aha-pill" style="padding:11px 14px;font-size:13.5px">
           <div class="tag">💡 ¡Ah, claro! El culpable del zigzag (y la idea de Adam)</div>
-          Con un solo <code>lr</code>, la perilla más curva (<span class="c-w">w</span>) te obliga a ir a <code>0.02</code> para no explotar — frenando <b>50×</b> a <span class="c-b">b</span>. Por eso optimizadores como <b>Adam</b> (Cap. 13) estiman <b>solo la diagonal</b> (apenas $p$ números) para darle un <code>lr</code> distinto a cada perilla.
+          Con un solo <code>lr</code>, la perilla más curva (<span class="c-w">w</span>) te obliga a ir a <code>0.02</code> para no explotar — frenando <b>50×</b> a <span class="c-b">b</span>. Por eso optimizadores como <b>Adam</b> (Cap. 24) estiman <b>solo la diagonal</b> (apenas $p$ números) para darle un <code>lr</code> distinto a cada perilla.
         </div>
       </div>
 
@@ -346,7 +346,7 @@
 
         <div data-step="1" class="llm-pill" style="margin-top:10px;padding:10px 14px;font-size:13.2px">
           <div class="tag">🧠 📖 ⚠️ Símbolo muy sobrecargado: $H$</div>
-          Acá $H$ es la tabla <b>Hessiana</b> (segundas derivadas). Más adelante los papers usan la misma letra $H$ para medir información (Cap. 18) o cabezas paralelas en modelos de lenguaje (Cap. 22). ¡Siempre mirá el contexto!
+          Acá $H$ es la tabla <b>Hessiana</b> (segundas derivadas). Más adelante los papers usan la misma letra $H$ para medir información (Cap. 29) o cabezas paralelas en modelos de lenguaje (Cap. 33). ¡Siempre mirá el contexto!
         </div>
       </div>
     </div>
@@ -457,7 +457,7 @@ print(f"w={w:.3f}, b={b:.3f}, L={L(w,b):.3f}")</code></pre>
         <div class="card" style="padding:14px 16px;border-color:rgba(224,90,71,0.35)">
           <h3 style="color:var(--accent);margin-bottom:6px">🔥 PyTorch 2D (<code>w</code> y <code>b</code>)</h3>
           <pre style="font-size:12.2px;margin:0"><code class="py">import torch
-w = torch.tensor(0.2, requires_grad=True)  # Cap. 9 explica tensor
+w = torch.tensor(0.2, requires_grad=True)  # Cap. 15 explica tensor
 b = torch.tensor(0.0, requires_grad=True)
 lr = 0.01
 

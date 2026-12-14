@@ -45,7 +45,7 @@
         </div>
       </div>
       <div class="art-frame">
-        <img src="../img/part2-linalg.jpg" alt="Vectores geométricos midiendo su alineación angular" class="anim-kenburns parallax">
+        <img src="../img/ch07-dot.jpg" alt="Vectores geométricos midiendo su alineación angular" class="anim-kenburns parallax">
       </div>
     </div>
   </section>
@@ -220,7 +220,7 @@ sim = F.cosine_similarity(a, b, dim=0)  # b -> 1.00, c -> 0.71!</code></pre>
 
           <div class="aha-pill" style="padding:10px 14px;font-size:13.6px">
             <div class="tag">💡 Existe ESTO: la Cota de Welch (con números)</div>
-            Con <b>$d = 32$</b> y <b>$N = 256$</b> (como una tabla de sub-claves en nuestra red, Cap. 28):
+            Con <b>$d = 32$</b> y <b>$N = 256$</b> (como una tabla de sub-claves en nuestra red, Cap. 39):
             $$\sqrt{\frac{256 - 32}{32 \times 255}} = \mathbf{0.1657}$$
             Ningún entrenamiento puede bajar ese piso de interferencia: la única forma de achicarlo es subir $d$ (probá los sliders 👉).
           </div>
@@ -269,8 +269,8 @@ sim = F.cosine_similarity(a, b, dim=0)  # b -> 1.00, c -> 0.71!</code></pre>
         </div>
 
         <div data-step="2" class="step-collapse llm-pill" style="margin-top:10px;padding:10px 14px;font-size:13.4px">
-          <div class="tag">⚠️ Trampa real (y cómo la arreglamos en el Cap. 28)</div>
-          ¿Qué pasa si preguntás algo irrelevante (ej. <code>"álgebra"</code>) y los puntajes dan <code>[0.12, 0.08, 0.05]</code>? ¡<code>argmax</code> <b>igual devuelve el 0</b> (<code>"pasta"</code>)! Por eso en nuestra red sumamos un <b>umbral mínimo de rechazo</b> (Caps. 17 y 28).
+          <div class="tag">⚠️ Trampa real (y cómo la arreglamos en el Cap. 39)</div>
+          ¿Qué pasa si preguntás algo irrelevante (ej. <code>"álgebra"</code>) y los puntajes dan <code>[0.12, 0.08, 0.05]</code>? ¡<code>argmax</code> <b>igual devuelve el 0</b> (<code>"pasta"</code>)! Por eso en nuestra red sumamos un <b>umbral mínimo de rechazo</b> (Caps. 28 y 28).
         </div>
       </div>
 
@@ -330,7 +330,7 @@ ganador = recuerdos[s.argmax()]  # -> "pasta" (s = 0.992)</code></pre>
   <section class="slide" id="slide-9" data-title="¿Cómo conecta un LLM palabras lejanas en una frase?">
     <div class="slide-inner split">
       <div>
-        <div class="eyebrow">08 · Spoiler de los Caps. 21–22</div>
+        <div class="eyebrow">08 · Spoiler de los Caps. 32–22</div>
         <h2>¿Cómo sabe un LLM a quién se refiere "estaba"?</h2>
         <p style="font-size:14px">En <i>"El gato negro durmió en la alfombra porque <b>estaba</b> cansado"</i>, cada palabra arma una consulta $\mathbf{q}_i$ y una etiqueta $\mathbf{k}_j$, y las compara con $\mathbf{q}_i \cdot \mathbf{k}_j$.</p>
         <p style="font-size:13.8px;color:var(--muted)"><b>😱 ¡Un problema al escalar!</b> Si sumás $d$ productos al azar de $\pm 1$, con <code>d = 4</code> la suma ronda <code>±2</code>, pero con <code>d = 512</code> se dispara a <code>±22.6</code> (crece como $\sqrt{d}$), saturando las capas siguientes.</p>
@@ -341,7 +341,7 @@ ganador = recuerdos[s.argmax()]  # -> "pasta" (s = 0.992)</code></pre>
           </div>
           <div class="llm-pill" style="margin-top:8px;padding:10px 14px;font-size:13.5px">
             <div class="tag">💡 En papers esto se llama <b>Atención (Attention)</b></div>
-            Dividir por $\sqrt{d}$ mantiene el puntaje en orden $\pm 1$. Hacé clic en <b>"estaba"</b> o <b>"negro"</b> a la derecha: el gráfico muestra esos puntajes ya convertidos en porcentajes que suman 100% (Caps. 17 y 21–22).
+            Dividir por $\sqrt{d}$ mantiene el puntaje en orden $\pm 1$. Hacé clic en <b>"estaba"</b> o <b>"negro"</b> a la derecha: el gráfico muestra esos puntajes ya convertidos en porcentajes que suman 100% (Caps. 28 y 21–22).
           </div>
         </div>
       </div>
@@ -388,7 +388,7 @@ mejor = nombres[scores.argmax()]   # -> "receta_pizza"</code></pre>
   </section>
 
   <!-- SLIDE 10: CIERRE CINEMÁTICO -->
-  <section class="slide dark" id="slide-11" data-title="Resumen y puente al Capítulo 8">
+  <section class="slide dark" id="slide-11" data-title="Resumen y puente al Capítulo 08">
     <div class="slide-inner split">
       <div>
         <div class="eyebrow">10 · Resumen del Capítulo 07</div>
@@ -407,7 +407,7 @@ mejor = nombres[scores.argmax()]   # -> "receta_pizza"</code></pre>
         </div>
 
         <div class="btn-row" style="margin-top:16px">
-          <a class="btn primary" href="08-matrices.html">Siguiente: Cap. 08 · Matrices →</a>
+          <a class="btn primary" href="08-que-es-una-matriz.html">Siguiente: Cap. 08 · ¿Qué es una matriz? →</a>
           <a class="btn ghost-dark" href="06-vectores.html">← Repasar Cap. 06</a>
         </div>
       </div>

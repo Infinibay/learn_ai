@@ -320,7 +320,7 @@
             <tr><td><b>3. Suma / escala</b></td><td>$(a f + b g)' = a f' + b g'$</td><td style="color:var(--muted)">Derivás cada término aparte y conservás el número que multiplica.</td></tr>
           </table>
         </div>
-        <p style="font-size:13.5px;color:var(--muted);margin-top:10px"><b>Comprobación rápida:</b> para $x^2$ en $x = 3$, da $2 \cdot 3 = \mathbf{6}$, igual que $(3.001^2 - 3^2) / 0.001 = 6.001$. Y probá el botón <code>max(0, x)</code> (bisagra / rampa): en el Cap. 11 la vas a ver como pieza central de las redes neuronales.</p>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:10px"><b>Comprobación rápida:</b> para $x^2$ en $x = 3$, da $2 \cdot 3 = \mathbf{6}$, igual que $(3.001^2 - 3^2) / 0.001 = 6.001$. Y probá el botón <code>max(0, x)</code> (bisagra / rampa): en el Cap. 22 la vas a ver como pieza central de las redes neuronales.</p>
       </div>
     </div>
   </section>
@@ -354,7 +354,7 @@
 
       <div data-step="2" class="step-collapse llm-pill" style="margin-top:7px !important;padding:9px 14px !important;font-size:13px;line-height:1.4">
         <div class="tag">🧠 ¿Y si necesitás redondear? Truco STE (Straight-Through Estimator)</div>
-        <code>q = round(x)</code> es puro escalón (derivada <code>0</code> casi siempre). El truco <b>STE</b> escribe <code>y = x + (q - x).detach()</code>: hacia adelante vale <code>q</code>, pero hacia atrás ignora <code>(q - x)</code> y deja pasar pendiente <code>1</code>. Así <code>red/</code> (Cap. 28) comprime memoria a <code>int8</code> sin trabarse.
+        <code>q = round(x)</code> es puro escalón (derivada <code>0</code> casi siempre). El truco <b>STE</b> escribe <code>y = x + (q - x).detach()</code>: hacia adelante vale <code>q</code>, pero hacia atrás ignora <code>(q - x)</code> y deja pasar pendiente <code>1</code>. Así <code>red/</code> (Cap. 39) comprime memoria a <code>int8</code> sin trabarse.
       </div>
     </div>
   </section>
@@ -381,7 +381,7 @@ w = torch.tensor(0.4, requires_grad=True)  # número rastreado
 loss = (w * 5.0 + 2.5 - 9.3) ** 2          # un viaje (5 km, 9.3 USD)
 loss.backward()                            # aplica las reglas solo
 print(w.grad)                              # acá guarda dL/dw</code></pre>
-          <p style="font-size:14px;color:var(--muted)"><code>torch.tensor(...)</code> es un número común envuelto para que PyTorch rastree su derivada (recién en el Cap. 9 vemos por qué se llama <i>tensor</i>). Así saca <b>todas las pendientes juntas de una vez</b>.</p>
+          <p style="font-size:14px;color:var(--muted)"><code>torch.tensor(...)</code> es un número común envuelto para que PyTorch rastree su derivada (recién en el Cap. 15 vemos por qué se llama <i>tensor</i>). Así saca <b>todas las pendientes juntas de una vez</b>.</p>
         </div>
       </div>
 

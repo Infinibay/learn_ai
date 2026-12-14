@@ -1,400 +1,125 @@
-// Interactive widgets for Chapter 12: Una red completa: forward y backprop
+// Interactive visuals for Chapter 08E — La Inversa (Ctrl+Z)
 (function () {
-  const { Plot, C, linkSymbols } = window.AIMPlot;
-  const resizers = [];
-  window.addEventListener("resize", () => resizers.forEach((f) => f()));
-
-  const XOR_PTS = [
-    { x: 0, y: 0, lbl: 0 },
-    { x: 1, y: 1, lbl: 0 },
-    { x: 0, y: 1, lbl: 1 },
-    { x: 1, y: 0, lbl: 1 },
-  ];
-
-  // ============ SLIDE 3: Try to separate XOR with 1 straight line ============
-  function initSlide3() {
-    const cv = document.getElementById("c12-s3-canvas");
-    if (!cv) return;
-    const p = new Plot(cv, { xmin: -0.35, xmax: 1.35, ymin: -0.35, ymax: 1.35, xlabel: "x₁", ylabel: "x₂", aspect: 0.68 });
-    const sang = document.getElementById("c12-s3-ang"), oang = document.getElementById("c12-s3-ang-out");
-    const sb = document.getElementById("c12-s3-b"), ob = document.getElementById("c12-s3-b-out");
-    const status = document.getElementById("c12-s3-status");
-
-    function draw() {
-      const deg = +sang.value;
-      const b = +sb.value;
-      oang.textContent = deg + "°";
-      ob.textContent = b.toFixed(2);
-
-      const rad = (deg * Math.PI) / 180;
-      const w1 = Math.cos(rad), w2 = Math.sin(rad);
-
-      p.clear();
-
-      // Shade positive half-plane softly
-      p.clip((c) => {
-        const res = 40;
-        const dx = (p.xmax - p.xmin) / res;
-        const dy = (p.ymax - p.ymin) / res;
-        for (let i = 0; i < res; i++) {
-          for (let j = 0; j < res; j++) {
-            const x = p.xmin + (i + 0.5) * dx;
-            const y = p.ymin + (j + 0.5) * dy;
-            const s = w1 * x + w2 * y + b;
-            c.fillStyle = s >= 0 ? "rgba(5,150,105,0.12)" : "rgba(225,29,72,0.10)";
-            const px = p.X(p.xmin + i * dx);
-            const py = p.Y(p.ymin + (j + 1) * dy);
-            const pw = p.X(p.xmin + (i + 1) * dx) - px + 0.6;
-            const ph = p.Y(p.ymin + j * dy) - py + 0.6;
-            c.fillRect(px, py, pw, ph);
-          }
-        }
-      });
-
-      p.axes(0.5, 0.5);
-
-      // Decision line w1*x + w2*y + b = 0
-      p.clip((c) => {
-        c.strokeStyle = C.w;
-        c.lineWidth = 3;
-        c.beginPath();
-        if (Math.abs(w2) > 0.05) {
-          const yA = (-w1 * p.xmin - b) / w2;
-          const yB = (-w1 * p.xmax - b) / w2;
-          c.moveTo(p.X(p.xmin), p.Y(yA));
-          c.lineTo(p.X(p.xmax), p.Y(yB));
-        } else {
-          const x0 = -b / w1;
-          c.moveTo(p.X(x0), p.Y(p.ymin));
-          c.lineTo(p.X(x0), p.Y(p.ymax));
-        }
-        c.stroke();
-      });
-
-      let correct = 0;
-      XOR_PTS.forEach((pt) => {
-        const pred = w1 * pt.x + w2 * pt.y + b >= 0 ? 1 : 0;
-        if (pred === pt.lbl) correct++;
-        p.dot(pt.x, pt.y, pt.lbl === 1 ? C.y : C.e, 10);
-        p.label(pt.lbl === 1 ? "1" : "0", p.X(pt.x), p.Y(pt.y) + 4, "#ffffff", "center", 12);
-      });
-
-      status.className = "stat-chip warn";
-      status.innerHTML = `Aciertos con 1 recta: <b>${correct} / 4</b> (${correct * 25}%). Por más que la muevas, ¡nunca llega a 4/4!`;
-    }
-
-    sang.addEventListener("input", draw);
-    sb.addEventListener("input", draw);
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 4: Live 2-layer MLP solving XOR ============
   function initSlide4() {
-    const cv = document.getElementById("c12-s4-canvas");
-    if (!cv) return;
-    const p = new Plot(cv, { xmin: -0.35, xmax: 1.35, ymin: -0.35, ymax: 1.35, xlabel: "x₁", ylabel: "x₂", aspect: 0.68 });
-    const btnRun = document.getElementById("c12-s4-run");
-    const btnStep = document.getElementById("c12-s4-step");
-    const btnRst = document.getElementById("c12-s4-rst");
-    const stats = document.getElementById("c12-s4-stats");
+    const canvas = document.getElementById("c8e-s4-canvas");
+    const stats = document.getElementById("c8e-s4-stats");
+    const btnFwd = document.getElementById("c8e-s4-fwd");
+    const btnUndo = document.getElementById("c8e-s4-undo");
+    const btnReset = document.getElementById("c8e-s4-reset");
+    if (!canvas) return;
 
-    const H = 6;
-    const sig = (z) => 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, z))));
-    let W1, b1, W2, b2, epoch, timer = null;
+    // W = [[1.5, 0.8], [0.2, 1.2]] (det = 1.8 - 0.16 = 1.64 != 0)
+    const W = { a: 1.5, b: 0.8, c: 0.2, d: 1.2 };
+    const pt = [1.2, 1.0];
+    let curT = 0; // 0 = original (I), 1 = transformed (W)
+    let animId = null;
 
-    function randn() {
-      let u = 0, v = 0;
-      while (u === 0) u = Math.random();
-      while (v === 0) v = Math.random();
-      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-    }
-
-    function initWeights() {
-      stop();
-      W1 = Array.from({ length: 2 }, () => Array.from({ length: H }, () => randn() * 1.1));
-      b1 = Array.from({ length: H }, () => randn() * 0.3);
-      W2 = Array.from({ length: H }, () => randn() * 1.1);
-      b2 = 0;
-      epoch = 0;
-      draw();
-    }
-
-    function forwardOne(x1, x2) {
-      const h = new Array(H);
-      for (let j = 0; j < H; j++) {
-        const z = x1 * W1[0][j] + x2 * W1[1][j] + b1[j];
-        h[j] = Math.tanh(z);
-      }
-      let z2 = b2;
-      for (let j = 0; j < H; j++) z2 += h[j] * W2[j];
-      return { h, prob: sig(z2) };
-    }
-
-    function trainSteps(nSteps) {
-      const lr = 0.35;
-      for (let s = 0; s < nSteps; s++) {
-        const dW1 = [new Array(H).fill(0), new Array(H).fill(0)];
-        const db1 = new Array(H).fill(0);
-        const dW2 = new Array(H).fill(0);
-        let db2 = 0;
-
-        for (let i = 0; i < 4; i++) {
-          const { x, y, lbl } = XOR_PTS[i];
-          const { h, prob } = forwardOne(x, y);
-          // BCE gradient wrt z2 is simply (prob - lbl) / 4
-          const dz2 = (prob - lbl) / 4;
-          db2 += dz2;
-          for (let j = 0; j < H; j++) {
-            dW2[j] += dz2 * h[j];
-            const dh = dz2 * W2[j];
-            const dz1 = dh * (1 - h[j] * h[j]);
-            db1[j] += dz1;
-            dW1[0][j] += dz1 * x;
-            dW1[1][j] += dz1 * y;
-          }
-        }
-
-        b2 -= lr * db2;
-        for (let j = 0; j < H; j++) {
-          W2[j] -= lr * dW2[j];
-          b1[j] -= lr * db1[j];
-          W1[0][j] -= lr * dW1[0][j];
-          W1[1][j] -= lr * dW1[1][j];
-        }
-        epoch++;
-      }
-    }
-
-    function evaluate() {
-      let loss = 0, acc = 0;
-      for (let i = 0; i < 4; i++) {
-        const { x, y, lbl } = XOR_PTS[i];
-        const { prob } = forwardOne(x, y);
-        const pc = Math.max(1e-6, Math.min(1 - 1e-6, prob));
-        loss += -(lbl * Math.log(pc) + (1 - lbl) * Math.log(1 - pc));
-        if ((prob >= 0.5 ? 1 : 0) === lbl) acc++;
-      }
-      return { loss: loss / 4, acc };
-    }
-
-    function draw() {
-      p.clear();
-
-      // Paint 2D probability heatmap
-      p.clip((c) => {
-        const res = 38;
-        const dx = (p.xmax - p.xmin) / res;
-        const dy = (p.ymax - p.ymin) / res;
-        for (let i = 0; i < res; i++) {
-          for (let j = 0; j < res; j++) {
-            const x = p.xmin + (i + 0.5) * dx;
-            const y = p.ymin + (j + 0.5) * dy;
-            const { prob } = forwardOne(x, y);
-            // Smooth blend from rose (0) -> neutral cream (0.5) -> emerald (1)
-            let r, g, b, a;
-            if (prob >= 0.5) {
-              const t = (prob - 0.5) * 2;
-              r = 5; g = 150; b = 105; a = 0.08 + 0.42 * t;
-            } else {
-              const t = (0.5 - prob) * 2;
-              r = 225; g = 29; b = 72; a = 0.08 + 0.42 * t;
-            }
-            c.fillStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
-            const px = p.X(p.xmin + i * dx);
-            const py = p.Y(p.ymin + (j + 1) * dy);
-            const pw = p.X(p.xmin + (i + 1) * dx) - px + 0.8;
-            const ph = p.Y(p.ymin + j * dy) - py + 0.8;
-            c.fillRect(px, py, pw, ph);
-          }
-        }
-      });
-
-      p.axes(0.5, 0.5);
-
-      XOR_PTS.forEach((pt) => {
-        const { prob } = forwardOne(pt.x, pt.y);
-        p.dot(pt.x, pt.y, pt.lbl === 1 ? C.y : C.e, 11);
-        p.label(pt.lbl === 1 ? "1" : "0", p.X(pt.x), p.Y(pt.y) + 4, "#ffffff", "center", 12);
-        p.label(`p=${prob.toFixed(2)}`, p.X(pt.x), p.Y(pt.y) - 16, C.ink, "center", 11);
-      });
-
-      const { loss, acc } = evaluate();
-      const cls = acc === 4 && loss < 0.15 ? " good" : "";
-      stats.innerHTML = `
-        <span class="stat-chip">Época: <b>${epoch}</b></span>
-        <span class="stat-chip">Loss: <b>${loss.toFixed(3)}</b></span>
-        <span class="stat-chip${cls}">Aciertos: <b>${acc} / 4</b></span>`;
-    }
-
-    function stop() {
-      if (timer) clearInterval(timer);
-      timer = null;
-      if (btnRun) btnRun.textContent = "▶ Entrenar MLP en XOR";
-    }
-
-    btnRun.onclick = () => {
-      if (timer) return stop();
-      btnRun.textContent = "⏸ Pausar";
-      timer = setInterval(() => {
-        trainSteps(15);
-        draw();
-        const { loss } = evaluate();
-        if (loss < 0.02 || epoch >= 1200) stop();
-      }, 45);
-    };
-    btnStep.onclick = () => { stop(); trainSteps(20); draw(); };
-    btnRst.onclick = initWeights;
-    resizers.push(() => { p.resize(); draw(); });
-    initWeights();
-  }
-
-  // ============ SLIDE 6: Backprop visual pipeline ============
-  function initSlide6() {
-    const cv = document.getElementById("c12-s6-canvas");
-    if (!cv) return;
-    const ctx = cv.getContext("2d");
-    const desc = document.getElementById("c12-s6-desc");
-    const formEl = document.getElementById("c12-s6-formula");
-
-    const STAGES = [
-      {
-        title: "1. El error le echa la culpa a la salida ŷ",
-        text: "Arrancamos al final de todo: comparamos la predicción <code>ŷ</code> con el valor real <code>y</code>. Si nos pasamos por arriba, el gradiente es positivo y empuja <code>ŷ</code> hacia abajo.",
-        formula: "dL/dŷ = 2·(ŷ − y) / N",
-      },
-      {
-        title: "2. Repartir la culpa en la Capa 2 (W₂ y b₂)",
-        text: "Multiplicamos <code>hᵀ (8,4) @ dL/dŷ (4,1) → (8,1)</code> para que coincida con el shape de <code>W₂</code>, y pasamos la culpa hacia atrás a <code>h</code> con <code>dL/dŷ (4,1) @ W₂ᵀ (1,8) → (4,8)</code>.",
-        formula: "dW₂ = hᵀ · dL/dŷ   |   dL/dh = dL/dŷ · W₂ᵀ",
-      },
-      {
-        title: "3. La compuerta ReLU filtra el gradiente",
-        text: "Acá se usa el <code>z₁</code> guardado: si la neurona estaba encendida (<code>z₁ &gt; 0</code>), el gradiente pasa intacto (×1). Si estaba apagada (<code>z₁ ≤ 0</code>), se bloquea (×0).",
-        formula: "dL/dz₁ = dL/dh ⊙ (z₁ > 0)",
-      },
-      {
-        title: "4. Actualizar la Capa 1 (W₁ y b₁)",
-        text: "Mismo truco de shapes: <code>xᵀ (2,4) @ dL/dz₁ (4,8) → (2,8)</code>, exacto como <code>W₁</code>. ¡Listo! Ya tenés todos los gradientes para que el optimizador actualice los pesos.",
-        formula: "dW₁ = xᵀ · dL/dz₁   |   db₁ = sum(dL/dz₁)",
-      },
-    ];
-
-    let active = 0;
-
-    function draw() {
-      const dpr = window.devicePixelRatio || 1;
-      const W = cv.clientWidth || 500;
-      const H = Math.round(W * 0.56);
-      cv.style.height = H + "px";
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
+    function draw(t) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.parentElement.clientWidth - 24 || 460;
+      const cssH = 260;
+      canvas.style.width = cssW + "px";
+      canvas.style.height = cssH + "px";
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#faf7f2";
+      ctx.fillRect(0, 0, cssW, cssH);
 
-      const nodes = [
-        { label: "x", sub: "entrada", x: W * 0.10 },
-        { label: "z₁", sub: "W₁x+b₁", x: W * 0.30 },
-        { label: "h", sub: "ReLU", x: W * 0.50 },
-        { label: "ŷ", sub: "W₂h+b₂", x: W * 0.70 },
-        { label: "L", sub: "Loss", x: W * 0.90 },
-      ];
-      const cy = H * 0.44;
-      const r = Math.min(28, W * 0.056);
+      const ma = 1 + (W.a - 1) * t;
+      const mb = W.b * t;
+      const mc = W.c * t;
+      const md = 1 + (W.d - 1) * t;
 
-      // Forward arrows (top, muted)
-      ctx.strokeStyle = "rgba(24,24,27,0.22)";
-      ctx.lineWidth = 2;
-      for (let i = 0; i < nodes.length - 1; i++) {
-        ctx.beginPath();
-        ctx.moveTo(nodes[i].x + r + 3, cy - 8);
-        ctx.lineTo(nodes[i + 1].x - r - 6, cy - 8);
-        ctx.stroke();
-      }
-      ctx.fillStyle = C.text;
-      ctx.font = "600 11px 'Plus Jakarta Sans', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Forward (guarda caché) →", W * 0.5, cy - r - 18);
+      const cx = cssW / 2, cy = cssH / 2, sc = 40;
+      const toPx = (x, y) => [cx + x * sc, cy - y * sc];
+      const tx = (x, y) => [ma * x + mb * y, mc * x + md * y];
 
-      // Backward arrow highlighting current stage (from right to left)
-      // Stage 0: L -> y_hat (idx 4 -> 3)
-      // Stage 1: y_hat -> h (idx 3 -> 2)
-      // Stage 2: h -> z1 (idx 2 -> 1)
-      // Stage 3: z1 -> x (idx 1 -> 0)
-      const fromIdx = 4 - active;
-      const toIdx = 3 - active;
-
-      for (let k = 0; k < 4; k++) {
-        const a = 4 - k, b = 3 - k;
-        const done = k <= active;
-        const curr = k === active;
-        ctx.strokeStyle = curr ? C.e : (done ? "rgba(225,29,72,0.45)" : "rgba(24,24,27,0.12)");
-        ctx.lineWidth = curr ? 4 : 2.2;
-        ctx.beginPath();
-        ctx.moveTo(nodes[a].x - r - 4, cy + 12);
-        ctx.lineTo(nodes[b].x + r + 6, cy + 12);
-        ctx.stroke();
-
-        // Arrowhead pointing left
-        const hx = nodes[b].x + r + 6, hy = cy + 12;
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.beginPath();
-        ctx.moveTo(hx - 6, hy);
-        ctx.lineTo(hx + 5, hy - 5);
-        ctx.lineTo(hx + 5, hy + 5);
-        ctx.closePath();
-        ctx.fill();
+      // Faint reference grid
+      ctx.strokeStyle = "rgba(148,163,184,0.28)";
+      ctx.lineWidth = 1;
+      for (let k = -4; k <= 4; k++) {
+        let [x0, y0] = toPx(k, -3), [x1, y1] = toPx(k, 3);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        [x0, y0] = toPx(-4, k); [x1, y1] = toPx(4, k);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
       }
 
-      ctx.fillStyle = C.e;
-      ctx.font = "700 12px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText("← Backprop (propaga el gradiente)", W * 0.5, cy + r + 34);
+      // Active grid
+      ctx.strokeStyle = t > 0.5 ? "rgba(37,99,235,0.32)" : "rgba(5,150,105,0.32)";
+      ctx.lineWidth = 1.3;
+      for (let k = -3; k <= 3; k++) {
+        let p0 = tx(k, -3), p1 = tx(k, 3);
+        let [x0, y0] = toPx(p0[0], p0[1]), [x1, y1] = toPx(p1[0], p1[1]);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        p0 = tx(-3, k); p1 = tx(3, k);
+        [x0, y0] = toPx(p0[0], p0[1]); [x1, y1] = toPx(p1[0], p1[1]);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
 
-      // Draw nodes
-      nodes.forEach((n, idx) => {
-        const isHi = idx === fromIdx || idx === toIdx;
-        ctx.fillStyle = isHi ? "#fff1f2" : "#ffffff";
-        ctx.strokeStyle = isHi ? C.e : "rgba(24,24,27,0.28)";
-        ctx.lineWidth = isHi ? 3 : 1.8;
-        ctx.beginPath();
-        ctx.arc(n.x, cy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      // Point x -> y
+      const origPx = toPx(pt[0], pt[1]);
+      const curPos = tx(pt[0], pt[1]);
+      const curPx = toPx(curPos[0], curPos[1]);
 
-        ctx.fillStyle = isHi ? C.e : C.ink;
-        ctx.font = "700 15px 'JetBrains Mono', monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(n.label, n.x, cy + 5);
+      // Ghost dot at original x
+      ctx.strokeStyle = "#94a3b8";
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(origPx[0], origPx[1]);
+      ctx.lineTo(curPx[0], curPx[1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-        ctx.fillStyle = C.text;
-        ctx.font = "600 11px 'Plus Jakarta Sans', sans-serif";
-        ctx.fillText(n.sub, n.x, cy + r + 16);
-      });
+      ctx.fillStyle = "rgba(148,163,184,0.5)";
+      ctx.beginPath(); ctx.arc(origPx[0], origPx[1], 5, 0, Math.PI * 2); ctx.fill();
 
-      const st = STAGES[active];
-      desc.innerHTML = `<div style="font-size:15px;font-weight:800;margin-bottom:4px">${st.title}</div>
-        <p style="font-size:14px;color:var(--muted);margin:0">${st.text}</p>`;
-      formEl.textContent = st.formula;
+      // Current green point
+      ctx.fillStyle = "#059669";
+      ctx.beginPath(); ctx.arc(curPx[0], curPx[1], 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#065f46";
+      ctx.font = "700 12.5px ui-monospace, monospace";
+      const lbl = t > 0.5 ? `y = [${curPos[0].toFixed(2)}, ${curPos[1].toFixed(2)}]` : `x = [${curPos[0].toFixed(2)}, ${curPos[1].toFixed(2)}]`;
+      ctx.fillText(lbl, curPx[0] + 10, curPx[1] - 6);
+
+      stats.innerHTML =
+        `<span class="stat-chip">Posición: <b>[${curPos[0].toFixed(2)}, ${curPos[1].toFixed(2)}]</b></span>` +
+        `<span class="stat-chip">Estado: <b>${t > 0.5 ? "Transformado (W @ x)" : "Original (x)"}</b></span>`;
     }
 
-    document.querySelectorAll("#c12-s6-btns [data-bp]").forEach((btn) => {
-      btn.onclick = () => {
-        active = +btn.dataset.bp;
-        document.querySelectorAll("#c12-s6-btns button").forEach((b) => b.classList.remove("primary"));
-        btn.classList.add("primary");
-        draw();
-      };
-    });
-    resizers.push(draw);
-    draw();
+    function animateTo(target) {
+      if (animId) cancelAnimationFrame(animId);
+      const from = curT;
+      const start = performance.now();
+      function step(ts) {
+        const u = Math.min(1, (ts - start) / 650);
+        const e = u * u * (3 - 2 * u);
+        curT = from + (target - from) * e;
+        draw(curT);
+        if (u < 1) animId = requestAnimationFrame(step);
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    btnFwd.onclick = () => {
+      btnFwd.classList.add("primary"); btnUndo.classList.remove("primary");
+      animateTo(1);
+    };
+    btnUndo.onclick = () => {
+      btnUndo.classList.add("primary"); btnFwd.classList.remove("primary");
+      animateTo(0);
+    };
+    btnReset.onclick = () => {
+      btnFwd.classList.remove("primary"); btnUndo.classList.remove("primary");
+      curT = 0; draw(0);
+    };
+
+    window.addEventListener("resize", () => draw(curT));
+    document.addEventListener("aim:slide", () => draw(curT));
+    draw(0);
   }
 
-  document.addEventListener("aim:ready", () => {
-    linkSymbols("#slide-3");
-    linkSymbols("#slide-8");
-    linkSymbols("#slide-9");
-    initSlide3();
-    initSlide4();
-    initSlide6();
-  });
+  document.addEventListener("aim:ready", initSlide4);
 })();

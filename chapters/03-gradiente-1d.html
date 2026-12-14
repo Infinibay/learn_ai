@@ -311,7 +311,7 @@ w_nuevo = 0.40 - 0.005 * (-76.0)  # = 0.78</code></pre>
     <div class="slide-inner">
       <div class="eyebrow">08 · Puente a los entrenamientos reales</div>
       <h2>Tres ideas que vas a reconocer en nuestra red</h2>
-      <p class="lead">El descenso de gradiente básico usa siempre la misma zancada. Para entrenar redes grandes sin rebotar ni frenarse, en los Capítulos 13 y 27 le sumamos 3 mejoras intuitivas:</p>
+      <p class="lead">El descenso de gradiente básico usa siempre la misma zancada. Para entrenar redes grandes sin rebotar ni frenarse, en los Capítulos 24 y 27 le sumamos 3 mejoras intuitivas:</p>
 
       <div class="pill-grid" style="margin:22px 0 0">
         <div class="pill-card">
@@ -322,12 +322,12 @@ w_nuevo = 0.40 - 0.005 * (-76.0)  # = 0.78</code></pre>
         <div class="pill-card">
           <div class="ico">📉</div>
           <h4>Arranque suave y frenado al final</h4>
-          <p>Arrancás con $\eta$ chico mientras tanteás la curvatura, acelerás en el medio, y al final achicás el paso para acomodarte fino en el fondo (Cap. 13 y Cap. 27).</p>
+          <p>Arrancás con $\eta$ chico mientras tanteás la curvatura, acelerás en el medio, y al final achicás el paso para acomodarte fino en el fondo (Cap. 24 y Cap. 38).</p>
         </div>
         <div class="pill-card">
           <div class="ico">🎛️</div>
           <h4>Paso adaptativo por perilla</h4>
-          <p>Si una perilla vive en un cañón muy curvo y otra en una llanura chata, en vez de un único $\eta$ le das un paso adaptado a <b>cada perilla</b> (Cap. 13).</p>
+          <p>Si una perilla vive en un cañón muy curvo y otra en una llanura chata, en vez de un único $\eta$ le das un paso adaptado a <b>cada perilla</b> (Cap. 24).</p>
         </div>
       </div>
     </div>
@@ -362,7 +362,7 @@ print(f"w={w:.3f}, error={L(w):.3f}")  # w=1.222, error=0.337</code></pre>
         <div class="card" style="padding:11px 14px;border-color:rgba(224,90,71,0.35)">
           <h3 style="color:var(--accent);margin-bottom:5px;font-size:16.5px">🔥 El mismo loop en PyTorch</h3>
           <pre style="font-size:12px;line-height:1.5;padding:11px 14px;margin:0"><code class="py">import torch
-w = torch.tensor(0.2, requires_grad=True)  # 0.2 rastreado (Cap. 9)
+w = torch.tensor(0.2, requires_grad=True)  # 0.2 rastreado (Cap. 15)
 lr = 0.006
 
 for paso in range(20):

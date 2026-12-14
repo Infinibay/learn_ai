@@ -1,532 +1,308 @@
-// Interactive widgets for Chapter 24: Más allá del Transformer básico
+// Interactive widgets for Chapter 13: Entrenar bien
 (function () {
   const { Plot, C, linkSymbols } = window.AIMPlot;
   const resizers = [];
   window.addEventListener("resize", () => resizers.forEach((f) => f()));
 
-  function renderDynamicMath(el) {
-    if (!el || !window.renderMathInElement) return;
-    window.renderMathInElement(el, {
-      delimiters: [
-        { left: "$$", right: "$$", display: true },
-        { left: "\\(", right: "\\)", display: false },
-        { left: "$", right: "$", display: false },
-      ],
-      trust: true,
-      strict: false,
-      throwOnError: false,
-      macros: {
-        "\\cw": "{\\color{#d97706}w}",
-        "\\cb": "{\\color{#7c3aed}b}",
-        "\\cx": "{\\color{#2563eb}x}",
-        "\\cy": "{\\color{#059669}y}",
-        "\\cyh": "{\\color{#0d9488}\\hat{y}}",
-        "\\cerr": "{\\color{#e11d48}e}",
-      },
-    });
-  }
-
-  // ============ SLIDE 2, 5, 6, 8, 9, 10, 11, 15: Symbol linkers ============
-  function initLinkers() {
-    linkSymbols("#slide-2");
-    linkSymbols("#slide-5");
-    linkSymbols("#slide-6");
-    linkSymbols("#slide-8");
-    linkSymbols("#slide-9");
-    linkSymbols("#slide-10");
-    linkSymbols("#slide-11");
-    linkSymbols("#slide-15");
-  }
-
-  // ============ SLIDE 3: Interactive O(T^2) vs O(T) Context Cost ============
+  // ============ SLIDE 3: Xavier/He Signal RMS Scale across 10 layers ============
   function initSlide3() {
-    const cv = document.getElementById("c24-s3-canvas");
+    const cv = document.getElementById("c13-s3-canvas");
     if (!cv) return;
-    const slider = document.getElementById("c24-s3-t");
-    const tOut = document.getElementById("c24-s3-t-out");
-    const out = document.getElementById("c24-s3-out");
-    const ratioEl = document.getElementById("c24-s3-ratio");
-
-    const p = new Plot(cv, {
-      xmin: 9, xmax: 17.2, ymin: 0, ymax: 5.2,
-      xlabel: "Contexto T (escala log₂)", ylabel: "log₁₀(Costo relativo)",
-      aspect: 0.56, pad: { l: 48, r: 18, t: 18, b: 36 },
-    });
-
-    function fmtT(t) {
-      if (t >= 1024) return Math.round(t / 1024) + "K";
-      return Math.round(t).toString();
-    }
-    function fmtMult(v) {
-      if (v >= 1000) return Math.round(v).toLocaleString("es-AR") + "×";
-      return v.toFixed(1) + "×";
-    }
+    const p = new Plot(cv, { xmin: 0, xmax: 10, ymin: 0, ymax: 3, aspect: 0.54, pad: { l: 38, r: 14, t: 18, b: 30 } });
+    const ssc = document.getElementById("c13-s3-sc"), osc = document.getElementById("c13-s3-sc-out");
+    const status = document.getElementById("c13-s3-status");
 
     function draw() {
-      const log2T = +slider.value;
-      const T = Math.pow(2, log2T);
-      tOut.textContent = Math.round(T).toLocaleString("es-AR");
+      const scale = +ssc.value;
+      osc.textContent = scale.toFixed(2) + "×";
 
-      const relLin = T / 512;
-      const relQuad = relLin * relLin;
+      const labels = [];
+      const vals = [];
+      const colors = [];
+      // Expected RMS propagation across 10 ReLU layers when weight scale = scale * sqrt(2/n)
+      let rms = 1.0;
+      for (let layer = 1; layer <= 10; layer++) {
+        rms = rms * scale;
+        labels.push("L" + layer);
+        vals.push(Math.min(rms, 20));
+        if (rms < 0.25) colors.push(C.e);
+        else if (rms > 3.5) colors.push(C.e);
+        else if (Math.abs(rms - 1.0) < 0.35) colors.push(C.y);
+        else colors.push(C.w);
+      }
 
-      p.clear();
-      const c = p.ctx;
-      c.save();
-      c.font = "11px 'JetBrains Mono', monospace";
-      [9, 11, 13, 15, 17].forEach((lx) => {
-        const px = p.X(lx);
-        c.strokeStyle = C.grid; c.lineWidth = 1;
-        c.beginPath(); c.moveTo(px, p.Y(p.ymin)); c.lineTo(px, p.Y(p.ymax)); c.stroke();
-        c.fillStyle = C.text; c.textAlign = "center";
-        c.fillText(fmtT(Math.pow(2, lx)), px, p.H - p.pad.b + 15);
-      });
-      [0, 1, 2, 3, 4, 5].forEach((ly) => {
-        const py = p.Y(ly);
-        c.strokeStyle = C.grid; c.lineWidth = 1;
-        c.beginPath(); c.moveTo(p.X(p.xmin), py); c.lineTo(p.X(p.xmax), py); c.stroke();
-        c.fillStyle = C.text; c.textAlign = "right";
-        c.fillText("10^" + ly, p.pad.l - 6, py + 4);
-      });
-      c.strokeStyle = C.axis; c.lineWidth = 1.4;
-      c.beginPath(); c.moveTo(p.X(p.xmin), p.Y(0)); c.lineTo(p.X(p.xmax), p.Y(0)); c.stroke();
-      c.beginPath(); c.moveTo(p.X(p.xmin), p.Y(p.ymin)); c.lineTo(p.X(p.xmin), p.Y(p.ymax)); c.stroke();
-      c.fillStyle = "#52525b"; c.font = "600 11.5px 'Plus Jakarta Sans', sans-serif";
-      c.textAlign = "right"; c.fillText("Contexto T (tokens)", p.W - p.pad.r, p.H - 4);
-      c.restore();
+      const trueEnd = Math.pow(scale, 10);
+      p.bars(labels, vals, colors, Math.max(2.2, Math.min(20, Math.max(...vals) * 1.15)));
 
-      const fQuad = (lx) => 2 * (lx - 9) * Math.LOG10E * Math.LN2;
-      const fLin = (lx) => (lx - 9) * Math.LOG10E * Math.LN2;
-
-      p.curve(fQuad, C.e, 3);
-      p.curve(fLin, C.y, 3);
-
-      const yQ = fQuad(log2T);
-      const yL = fLin(log2T);
-
-      p.segment(log2T, yL, log2T, yQ, "rgba(225,29,72,0.35)", 2.2, [4, 3]);
-      p.dot(log2T, yQ, C.e, 7);
-      p.dot(log2T, yL, C.y, 7);
-
-      p.label("Atención O(T²)", p.X(12.2), p.Y(fQuad(12.2)) - 12, C.e, "left", 11.5);
-      p.label("Lineal / SSM O(T)", p.X(12.6), p.Y(fLin(12.6)) + 16, C.y, "left", 11.5);
-
-      out.innerHTML = `<span class="stat-chip warn">Atención O(T²): <b>${fmtMult(relQuad)}</b></span>
-        <span class="stat-chip good">SSM / Lineal O(T): <b>${fmtMult(relLin)}</b></span>`;
-
-      ratioEl.innerHTML = `A <b>${fmtT(T)}</b> tokens, la atención hace <b>${fmtMult(relLin)} más trabajo relativo</b> que una capa lineal!`;
-    }
-
-    slider.addEventListener("input", draw);
-    document.querySelectorAll("#slide-3 [data-t]").forEach((btn) => {
-      btn.onclick = () => {
-        slider.value = btn.dataset.t;
-        draw();
-      };
-    });
-
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 4: Interactive Attention Mechanisms Comparison ============
-  function initSlide4() {
-    const cv = document.getElementById("c24-s4-canvas");
-    if (!cv) return;
-    const btns = document.querySelectorAll("#c24-s4-mech button");
-    const descEl = document.getElementById("c24-s4-desc");
-    const out = document.getElementById("c24-s4-out");
-
-    const MECHS = {
-      mha: {
-        title: "MHA (Multi-Head Attention)",
-        text: "Cada cabeza $h=1\\dots H$ tiene su propia proyección $\\mathbf{Q}_h, \\mathbf{K}_h, \\mathbf{V}_h$. Máxima expresividad, pero guarda $H$ cabezas de K/V en caché y materializa $T\\times T$ si no usa tiling.",
-        scores: [0.35, 0.20, 0.25, 0.98],
-        chip: "Cómputo $O(T^2)$ · KV $1\\times$",
-      },
-      mqa: {
-        title: "MQA (Multi-Query Attention)",
-        text: "Todas las $H$ queries comparten <b>1 sola cabeza</b> de $\\mathbf{K}$ y $\\mathbf{V}$ ($n_{\\text{kv}}=1$). Reduce el KV Cache $H\\times$, aunque puede perder algo de calidad.",
-        scores: [0.35, 0.95, 0.45, 0.80],
-        chip: "Cómputo $O(T^2)$ · KV $1/H\\times$",
-      },
-      gqa: {
-        title: "GQA (Grouped-Query Attention)",
-        text: "Punto dulce entre MHA y MQA: divide $H$ queries en $G$ grupos ($n_{\\text{kv}}=G$, ej. $8$ de $32$). Ahorra $4\\times$–$8\\times$ de KV Cache casi sin pérdida.",
-        scores: [0.35, 0.78, 0.45, 0.95],
-        chip: "Cómputo $O(T^2)$ · KV $G/H\\times$",
-      },
-      mla: {
-        title: "MLA (Multi-Head Latent Attention)",
-        text: "Proyecta $\\mathbf{h}_t$ a un latente comprimido $\\mathbf{c}_t^{KV}\\in\\mathbb{R}^{d_c}$ + clave RoPE $\\mathbf{k}_t^R$, absorbiendo $\\mathbf{W}_Q^\\top\\mathbf{W}^{UK}$ (Cap. 22). Logra calidad de MHA con ~14× menos KV Cache!",
-        scores: [0.40, 0.92, 0.55, 0.97],
-        chip: "Cómputo $O(T^2)$ · KV ~14× menor",
-      },
-      flash: {
-        title: "FlashAttention (Tiling + Online Softmax)",
-        text: "No cambia la matemática exacta de $\\operatorname{softmax}(\\mathbf{Q}\\mathbf{K}^\\top/\\sqrt{d_k})\\mathbf{V}$: procesa bloques $(B_r, B_c)$ en <b>SRAM rápida</b> sin escribir jamás la matriz $T\\times T$ en HBM lenta! Reduce memoria de activaciones de $O(T^2)$ a $O(T)$.",
-        scores: [0.45, 0.55, 0.96, 1.00],
-        chip: "HBM I/O mínimo · Memoria $O(T)$ · Exacta",
-      },
-      sparse: {
-        title: "Sliding Window / Sparse (+ Sink)",
-        text: "Cada token atiende solo una vecindad causal $[t-W+1, t]$, bloques espaciados (<i>strided</i>) o <b>Sink+Window</b> (primeros tokens ancla + ventana $W$). Baja cómputo a $O(T\\cdot W)$ y KV a $O(W)$.",
-        scores: [0.88, 0.88, 0.80, 0.76],
-        chip: "Cómputo $O(T\\cdot W)$ · KV fijo $W$",
-      },
-      linear: {
-        title: "Linear Attention (Kernel ϕ)",
-        text: "Sustituye $\\exp(\\mathbf{q}^\\top\\mathbf{k})$ por $\\phi(\\mathbf{q})^\\top\\phi(\\mathbf{k})$ y reasocia $\\phi(\\mathbf{Q})(\\phi(\\mathbf{K})^\\top\\mathbf{V})$. Entrena en $O(T d^2)$ y corre con matriz estado fija $\\mathbf{S}_t$ en $O(1)$ por token!",
-        scores: [0.98, 0.98, 0.90, 0.62],
-        chip: "Cómputo $O(T)$ · Estado fijo $O(1)$",
-      },
-    };
-
-    let cur = "mha";
-    const LABELS = ["Eficiencia\nTiempo", "Ahorro\nKV Cache", "Eficiencia\nHBM I/O", "Recuerdo\nExacto"];
-    const COLS = [C.x, C.y, C.b, C.w];
-
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: 0, ymax: 1,
-      aspect: 0.56, pad: { l: 28, r: 16, t: 24, b: 44 },
-    });
-
-    function draw() {
-      const m = MECHS[cur];
-      const c = p.ctx;
-      p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const plotH = p.H - pad.t - pad.b;
-      const bw = plotW / LABELS.length;
-
-      c.strokeStyle = C.axis; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(pad.l, p.H - pad.b); c.lineTo(p.W - pad.r, p.H - pad.b); c.stroke();
-
-      LABELS.forEach((lbl, i) => {
-        const v = m.scores[i];
-        const h = v * (plotH - 14);
-        const x = pad.l + i * bw + bw * 0.2;
-        const w = bw * 0.6;
-        const y = p.H - pad.b - h;
-
-        c.fillStyle = COLS[i];
-        c.beginPath();
-        c.roundRect ? c.roundRect(x, y, w, h, [6, 6, 0, 0]) : c.rect(x, y, w, h);
-        c.fill();
-
-        c.fillStyle = C.ink; c.font = "700 12px 'JetBrains Mono', monospace"; c.textAlign = "center";
-        c.fillText(Math.round(v * 100) + "%", x + w / 2, y - 6);
-
-        const parts = lbl.split("\n");
-        c.fillStyle = "#52525b"; c.font = "600 11px 'Plus Jakarta Sans', sans-serif";
-        c.fillText(parts[0], x + w / 2, p.H - pad.b + 15);
-        c.fillText(parts[1], x + w / 2, p.H - pad.b + 29);
-      });
-
-      descEl.innerHTML = `<h4 style="margin-bottom:4px;color:var(--c-x)">${m.title}</h4><p style="margin:0;color:var(--ink)">${m.text}</p>`;
-      out.innerHTML = `<span class="stat-chip good">${m.chip}</span>`;
-      renderDynamicMath(descEl);
-      renderDynamicMath(out);
-    }
-
-    btns.forEach((btn) => {
-      btn.onclick = () => {
-        cur = btn.dataset.mech;
-        btns.forEach((b) => b.classList.toggle("primary", b === btn));
-        draw();
-      };
-    });
-
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  // ============ SLIDE 7: Interactive MoE Router + Aux-Loss-Free Demo ============
-  function initSlide7() {
-    const cv = document.getElementById("c24-s7-canvas");
-    if (!cv) return;
-    const tokBtns = document.querySelectorAll("#c24-s7-tokens button");
-    const balBtns = document.querySelectorAll("#c24-s7-bal button");
-    const out = document.getElementById("c24-s7-out");
-    const saveEl = document.getElementById("c24-s7-save");
-
-    const EXPERTS = [
-      "E1\nCódigo", "E2\nMate", "E3\nSintaxis", "E4\nEspañol",
-      "E5\nDatos", "E6\nLógica", "E7\nCiencia", "E8\nFormato",
-    ];
-
-    const PROFILES = {
-      py:   { probs: [0.46, 0.04, 0.28, 0.02, 0.05, 0.09, 0.02, 0.04] },
-      math: { probs: [0.05, 0.51, 0.04, 0.02, 0.03, 0.27, 0.06, 0.02] },
-      es:   { probs: [0.02, 0.02, 0.29, 0.52, 0.03, 0.05, 0.03, 0.04] },
-      sql:  { probs: [0.34, 0.03, 0.09, 0.02, 0.41, 0.05, 0.02, 0.04] },
-      json: { probs: [0.11, 0.02, 0.06, 0.02, 0.31, 0.04, 0.02, 0.42] },
-      bio:  { probs: [0.04, 0.07, 0.03, 0.02, 0.26, 0.05, 0.49, 0.04] },
-    };
-
-    let cur = "py";
-    let balMode = "auxfree";
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: 0, ymax: 1,
-      aspect: 0.56, pad: { l: 24, r: 16, t: 24, b: 42 },
-    });
-
-    function draw() {
-      const probs = balMode === "collapse"
-        ? [0.76, 0.14, 0.02, 0.02, 0.02, 0.02, 0.01, 0.01]
-        : PROFILES[cur].probs;
-
-      const order = probs.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v);
-      const top1 = order[0].i, top2 = order[1].i;
-      const topSet = new Set([top1, top2]);
-
-      const c = p.ctx;
-      p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const plotH = p.H - pad.t - pad.b;
-      const bw = plotW / EXPERTS.length;
-      const ymax = 0.82;
-
-      c.strokeStyle = C.axis; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(pad.l, p.H - pad.b); c.lineTo(p.W - pad.r, p.H - pad.b); c.stroke();
-
-      EXPERTS.forEach((lbl, i) => {
-        const v = probs[i];
-        const isTop = topSet.has(i);
-        const h = (v / ymax) * (plotH - 12);
-        const x = pad.l + i * bw + bw * 0.16;
-        const w = bw * 0.68;
-        const y = p.H - pad.b - h;
-
-        c.fillStyle = balMode === "collapse" && isTop
-          ? C.e
-          : (i === top1 ? C.y : (i === top2 ? C.w : "rgba(113,113,122,0.22)"));
-        c.beginPath();
-        c.roundRect ? c.roundRect(x, y, w, h, [6, 6, 0, 0]) : c.rect(x, y, w, h);
-        c.fill();
-
-        if (isTop) {
-          c.strokeStyle = balMode === "collapse" ? "#9f1239" : (i === top1 ? "#047857" : "#b45309");
-          c.lineWidth = 2;
-          c.stroke();
-        }
-
-        c.fillStyle = isTop ? C.ink : "#a1a1aa";
-        c.font = isTop ? "700 11.5px 'JetBrains Mono', monospace" : "500 10px 'JetBrains Mono', monospace";
-        c.textAlign = "center";
-        c.fillText((v * 100).toFixed(0) + "%", x + w / 2, y - 6);
-
-        const parts = lbl.split("\n");
-        c.fillStyle = isTop ? C.ink : "#71717a";
-        c.font = isTop ? "700 11px 'Plus Jakarta Sans', sans-serif" : "600 10.5px 'Plus Jakarta Sans', sans-serif";
-        c.fillText(parts[0], x + w / 2, p.H - pad.b + 15);
-        c.fillText(parts[1], x + w / 2, p.H - pad.b + 29);
-      });
-
-      const renorm1 = probs[top1] / (probs[top1] + probs[top2]);
-      const renorm2 = probs[top2] / (probs[top1] + probs[top2]);
-      const n1 = EXPERTS[top1].replace("\n", " ");
-      const n2 = EXPERTS[top2].replace("\n", " ");
-
-      out.innerHTML = `<span class="stat-chip ${balMode === "collapse" ? "warn" : "good"}">Top-1: <b>${n1}</b> (${(renorm1 * 100).toFixed(0)}%)</span>
-        <span class="stat-chip">Top-2: <b>${n2}</b> (${(renorm2 * 100).toFixed(0)}%)</span>`;
-
-      if (balMode === "collapse") {
-        saveEl.className = "stat-chip warn";
-        saveEl.innerHTML = `💥 <b>Router collapse:</b> casi todos los tokens van a E1 sin importar el contexto!`;
+      if (scale < 0.82) {
+        status.className = "stat-chip warn";
+        status.innerHTML = `💀 <b>Señal muerta (Vanishing):</b> en la capa 10 la escala RMS cayó a <b>${trueEnd.toFixed(4)}</b>. Las capas profundas reciben casi puro cero.`;
+      } else if (scale > 1.22) {
+        status.className = "stat-chip warn";
+        status.innerHTML = `💥 <b>Señal explotando (Exploding):</b> en la capa 10 ya llegó a <b>${trueEnd.toFixed(1)}×</b> (en 50 capas es <code>NaN</code>).`;
       } else {
-        saveEl.className = "stat-chip good";
-        saveEl.innerHTML = `⚖️ <b>Aux-Loss-Free:</b> $b_e$ mantiene $25\\%$ de carga promedio sin deformar $G_e(\\mathbf{x})$!`;
+        status.className = "stat-chip good";
+        status.innerHTML = `✅ <b>Zona He / Kaiming saludable:</b> en la capa 10 la señal sigue viva cerca de <b>${trueEnd.toFixed(2)}</b>.`;
       }
-      renderDynamicMath(saveEl);
     }
 
-    tokBtns.forEach((btn) => {
+    ssc.addEventListener("input", draw);
+    document.querySelectorAll("[data-init]").forEach((btn) => {
       btn.onclick = () => {
-        cur = btn.dataset.tok;
-        tokBtns.forEach((b) => b.classList.toggle("primary", b === btn));
+        ssc.value = btn.dataset.init;
+        document.querySelectorAll("[data-init]").forEach((b) => b.classList.remove("primary"));
+        btn.classList.add("primary");
         draw();
       };
     });
-    balBtns.forEach((btn) => {
-      btn.onclick = () => {
-        balMode = btn.dataset.bal;
-        balBtns.forEach((b) => b.classList.toggle("primary", b === btn));
-        draw();
-      };
-    });
-
     resizers.push(() => { p.resize(); draw(); });
     draw();
   }
 
-  // ============ SLIDE 13: PonderNet ============
-  function initSlide13() {
-    const cv = document.getElementById("c24-s13-canvas");
+  // ============ SLIDE 5: 2D Ravine Race (SGD vs Momentum vs AdamW) ============
+  function initSlide5() {
+    const cv = document.getElementById("c13-s5-canvas");
     if (!cv) return;
-    const sK = document.getElementById("c24-s13-k");
-    const sP = document.getElementById("c24-s13-p");
-    const oK = document.getElementById("c24-s13-k-out");
-    const oP = document.getElementById("c24-s13-p-out");
-    const out = document.getElementById("c24-s13-out");
+    const p = new Plot(cv, { xmin: -4.2, xmax: 1.4, ymin: -2.0, ymax: 2.0, xlabel: "w₁ (suave)", ylabel: "w₂ (empinado)", aspect: 0.62 });
+    const btnGo = document.getElementById("c13-s5-go");
+    const btnStep = document.getElementById("c13-s5-step");
+    const btnRst = document.getElementById("c13-s5-rst");
+    const stats = document.getElementById("c13-s5-stats");
 
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: 0, ymax: 1,
-      aspect: 0.56, pad: { l: 42, r: 16, t: 24, b: 36 },
-    });
+    // Narrow elongated ravine: L(x, y) = 0.08 x^2 + 2.4 y^2
+    const A = 0.08, B = 2.4;
+    const loss = (x, y) => A * x * x + B * y * y;
+    const grad = (x, y) => [2 * A * x, 2 * B * y];
 
-    function draw() {
-      const K = +sK.value;
-      const lp = +sP.value;
-      oK.textContent = K;
-      oP.textContent = lp.toFixed(2);
+    let sgd, mom, adam, stepCount, timer = null;
 
-      const rawPrior = [];
-      let sumP = 0;
-      for (let k = 1; k <= K; k++) {
-        const val = Math.pow(1 - lp, k - 1) * lp;
-        rawPrior.push(val);
-        sumP += val;
-      }
-      const prior = rawPrior.map((v) => v / sumP);
-
-      const rawW = [];
-      let rem = 1.0;
-      for (let k = 1; k < K; k++) {
-        const pk = Math.min(0.95, Math.max(0.05, lp * (0.7 + 0.6 * (k / K))));
-        const wk = rem * pk;
-        rawW.push(wk);
-        rem -= wk;
-      }
-      rawW.push(rem);
-
-      const expLoops = rawW.reduce((acc, w, i) => acc + w * (i + 1), 0);
-      const kl = rawW.reduce((acc, w, i) => acc + (w > 1e-8 ? w * Math.log(w / Math.max(prior[i], 1e-8)) : 0), 0);
-      const fixedScale = 1.0 / Math.sqrt(10);
-
-      const c = p.ctx;
-      p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const plotH = p.H - pad.t - pad.b;
-      const ymax = Math.max(0.55, ...prior, ...rawW) * 1.15;
-
-      c.strokeStyle = C.axis; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(pad.l, p.H - pad.b); c.lineTo(p.W - pad.r, p.H - pad.b); c.stroke();
-
-      const gw = plotW / K;
-      for (let i = 0; i < K; i++) {
-        const cx = pad.l + i * gw + gw * 0.5;
-        const bw = gw * 0.34;
-
-        const hW = (rawW[i] / ymax) * plotH;
-        c.fillStyle = C.x;
-        c.fillRect(cx - bw - 1, p.H - pad.b - hW, bw, hW);
-
-        const hP = (prior[i] / ymax) * plotH;
-        c.fillStyle = C.y;
-        c.fillRect(cx + 1, p.H - pad.b - hP, bw, hP);
-
-        c.fillStyle = C.ink; c.font = "600 10.5px 'JetBrains Mono', monospace"; c.textAlign = "center";
-        c.fillText(`k=${i + 1}`, cx, p.H - pad.b + 16);
-      }
-
-      c.fillStyle = C.ink; c.font = "600 11px 'Plus Jakarta Sans', sans-serif"; c.textAlign = "left";
-      c.fillText("Azul = pesos w_k · Verde = prior geométrico P_prior(k)", pad.l + 4, pad.t - 6);
-
-      out.innerHTML = `<span class="stat-chip good">Escala fija $1/\\sqrt{K_{\\max}}$: <b>${fixedScale.toFixed(3)}</b></span>
-        <span class="stat-chip">$\\mathbb{E}[k]=$ <b>${expLoops.toFixed(2)}</b> · $D_{\\text{KL}}=$ <b>${kl.toFixed(3)}</b></span>`;
-      renderDynamicMath(out);
+    function reset() {
+      stop();
+      const x0 = -3.6, y0 = 1.3;
+      sgd = { x: x0, y: y0, trail: [[x0, y0]] };
+      mom = { x: x0, y: y0, vx: 0, vy: 0, trail: [[x0, y0]] };
+      adam = { x: x0, y: y0, mx: 0, my: 0, vx: 0, vy: 0, t: 0, trail: [[x0, y0]] };
+      stepCount = 0;
+      draw();
     }
 
-    sK.addEventListener("input", draw);
-    sP.addEventListener("input", draw);
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
+    function doStep() {
+      stepCount++;
 
-  // ============ SLIDE 15: Discrete & Block Diffusion Denoising ============
-  function initSlide15() {
-    const cv = document.getElementById("c24-s15-canvas");
-    if (!cv) return;
-    const slider = document.getElementById("c24-s15-t");
-    const tOut = document.getElementById("c24-s15-t-out");
-    const out = document.getElementById("c24-s15-out");
+      // 1) Vanilla SGD (lr = 0.36 -> oscillates strongly on steep y axis)
+      {
+        const [gx, gy] = grad(sgd.x, sgd.y);
+        sgd.x -= 0.36 * gx;
+        sgd.y -= 0.36 * gy;
+        sgd.trail.push([sgd.x, sgd.y]);
+      }
 
-    const TOKENS = [
-      { tok: "def", blk: 1, revealAt: 0.9 },
-      { tok: "sumar", blk: 1, revealAt: 0.7 },
-      { tok: "(a,", blk: 1, revealAt: 0.8 },
-      { tok: "b):", blk: 1, revealAt: 0.6 },
-      { tok: "return", blk: 2, revealAt: 0.5 },
-      { tok: "a", blk: 2, revealAt: 0.3 },
-      { tok: "+", blk: 2, revealAt: 0.4 },
-      { tok: "b", blk: 2, revealAt: 0.1 },
-    ];
+      // 2) Momentum (beta = 0.82, lr = 0.14)
+      {
+        const [gx, gy] = grad(mom.x, mom.y);
+        mom.vx = 0.82 * mom.vx + gx;
+        mom.vy = 0.82 * mom.vy + gy;
+        mom.x -= 0.14 * mom.vx;
+        mom.y -= 0.14 * mom.vy;
+        mom.trail.push([mom.x, mom.y]);
+      }
 
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 1, ymin: 0, ymax: 1,
-      aspect: 0.56, pad: { l: 16, r: 16, t: 28, b: 28 },
-    });
+      // 3) AdamW (b1 = 0.85, b2 = 0.99, lr = 0.28, wd = 0.01)
+      {
+        const [gx, gy] = grad(adam.x, adam.y);
+        adam.t++;
+        const b1 = 0.85, b2 = 0.99, eps = 1e-8, lr = 0.28, wd = 0.01;
+        adam.mx = b1 * adam.mx + (1 - b1) * gx;
+        adam.my = b1 * adam.my + (1 - b1) * gy;
+        adam.vx = b2 * adam.vx + (1 - b2) * gx * gx;
+        adam.vy = b2 * adam.vy + (1 - b2) * gy * gy;
+        const mhx = adam.mx / (1 - Math.pow(b1, adam.t));
+        const mhy = adam.my / (1 - Math.pow(b1, adam.t));
+        const vhx = adam.vx / (1 - Math.pow(b2, adam.t));
+        const vhy = adam.vy / (1 - Math.pow(b2, adam.t));
+        adam.x = adam.x * (1 - lr * wd) - lr * mhx / (Math.sqrt(vhx) + eps);
+        adam.y = adam.y * (1 - lr * wd) - lr * mhy / (Math.sqrt(vhy) + eps);
+        adam.trail.push([adam.x, adam.y]);
+      }
 
-    function draw() {
-      const t = +slider.value;
-      tOut.textContent = t.toFixed(2);
-      const alphaBar = 1.0 - t;
+      draw();
+      if (stepCount >= 45) stop();
+    }
 
-      const c = p.ctx;
-      p.clear();
-      const pad = p.pad;
-      const plotW = p.W - pad.l - pad.r;
-      const cw = plotW / 4;
-      const boxH = 44;
-      let revealed = 0;
-
-      TOKENS.forEach((item, idx) => {
-        const blkIdx = Math.floor(idx / 4);
-        const colIdx = idx % 4;
-        const x = pad.l + colIdx * cw + 4;
-        const y = pad.t + 14 + blkIdx * (boxH + 34);
-        const w = cw - 8;
-
-        const isClean = alphaBar >= (1 - item.revealAt) - 0.05;
-        if (isClean) revealed++;
-
-        c.fillStyle = isClean ? "rgba(5,150,105,0.14)" : "rgba(124,58,237,0.14)";
-        c.strokeStyle = isClean ? C.y : C.b;
-        c.lineWidth = 1.8;
+    function drawTrail(trail, col) {
+      p.clip((c) => {
+        c.strokeStyle = col;
+        c.lineWidth = 2.4;
+        c.lineJoin = "round";
         c.beginPath();
-        c.roundRect ? c.roundRect(x, y, w, boxH, 7) : c.rect(x, y, w, boxH);
-        c.fill(); c.stroke();
+        trail.forEach(([x, y], i) => {
+          i ? c.lineTo(p.X(x), p.Y(y)) : c.moveTo(p.X(x), p.Y(y));
+        });
+        c.stroke();
+      });
+      const [lx, ly] = trail[trail.length - 1];
+      p.dot(lx, ly, col, 7);
+    }
 
-        c.fillStyle = isClean ? C.ink : C.b;
-        c.font = "700 12.5px 'JetBrains Mono', monospace";
-        c.textAlign = "center";
-        c.fillText(isClean ? item.tok : "[MASK]", x + w / 2, y + boxH / 2 + 4);
+    function draw() {
+      p.clear();
+
+      // Contour ellipses for L(x,y) = level
+      p.clip((c) => {
+        const levels = [0.08, 0.25, 0.6, 1.2, 2.2, 3.8, 6.0];
+        levels.forEach((lvl) => {
+          const rx = Math.sqrt(lvl / A);
+          const ry = Math.sqrt(lvl / B);
+          c.strokeStyle = "rgba(24,24,27,0.11)";
+          c.lineWidth = 1.2;
+          c.beginPath();
+          for (let i = 0; i <= 90; i++) {
+            const a = (i / 90) * Math.PI * 2;
+            const px = p.X(rx * Math.cos(a));
+            const py = p.Y(ry * Math.sin(a));
+            i ? c.lineTo(px, py) : c.moveTo(px, py);
+          }
+          c.closePath();
+          c.stroke();
+        });
       });
 
-      c.fillStyle = "#52525b"; c.font = "700 11px 'Plus Jakarta Sans', sans-serif"; c.textAlign = "left";
-      c.fillText("Bloque 1 (causal → KV Cache fijo)", pad.l + 4, pad.t + 6);
-      c.fillText("Bloque 2 (bidireccional por dentro → destape paralelo)", pad.l + 4, pad.t + boxH + 40);
+      p.axes(1, 1);
 
-      out.innerHTML = `<span class="stat-chip good">Supervivencia $\\bar{\\alpha}_t$: <b>${(alphaBar * 100).toFixed(0)}%</b></span>
-        <span class="stat-chip">Visibles: <b>${revealed} / ${TOKENS.length}</b> tokens</span>`;
-      renderDynamicMath(out);
+      // Minimum target star/dot at (0, 0)
+      p.dot(0, 0, "#18181b", 5.5);
+      p.label("mínimo (0,0)", p.X(0) + 9, p.Y(0) - 8, "#18181b", "left", 11);
+
+      drawTrail(sgd.trail, C.e);
+      drawTrail(mom.trail, C.w);
+      drawTrail(adam.trail, C.y);
+
+      // Legend
+      p.label("● SGD", p.pad.l + 10, p.pad.t + 15, C.e, "left", 12);
+      p.label("● Momentum", p.pad.l + 68, p.pad.t + 15, C.w, "left", 12);
+      p.label("● AdamW", p.pad.l + 162, p.pad.t + 15, C.y, "left", 12);
+
+      stats.innerHTML = `
+        <span class="stat-chip">Paso: <b>${stepCount}</b></span>
+        <span class="stat-chip">SGD L=<b>${loss(sgd.x, sgd.y).toFixed(2)}</b></span>
+        <span class="stat-chip">Mom L=<b>${loss(mom.x, mom.y).toFixed(2)}</b></span>
+        <span class="stat-chip good">AdamW L=<b>${loss(adam.x, adam.y).toFixed(3)}</b></span>`;
     }
 
-    slider.addEventListener("input", draw);
+    function stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (btnGo) btnGo.textContent = "🏁 Largada";
+    }
+
+    btnGo.onclick = () => {
+      if (timer) return stop();
+      if (stepCount >= 45) reset();
+      btnGo.textContent = "⏸ Pausar";
+      timer = setInterval(doStep, 95);
+    };
+    btnStep.onclick = () => { stop(); if (stepCount < 45) doStep(); };
+    btnRst.onclick = reset;
+    resizers.push(() => { p.resize(); draw(); });
+    reset();
+  }
+
+  // ============ SLIDE 7: LR Schedule Explorer (Warmup + Cosine + Cooldown) ============
+  function initSlide7() {
+    const cv = document.getElementById("c13-s7-canvas");
+    if (!cv) return;
+    const p = new Plot(cv, { xmin: 0, xmax: 100, ymin: 0, ymax: 11, xlabel: "progreso (% pasos)", ylabel: "LR (×1e-4)", aspect: 0.52 });
+    const swu = document.getElementById("c13-s7-wu"), owu = document.getElementById("c13-s7-wu-out");
+    const spk = document.getElementById("c13-s7-pk"), opk = document.getElementById("c13-s7-pk-out");
+    const scd = document.getElementById("c13-s7-cd"), ocd = document.getElementById("c13-s7-cd-out");
+    const status = document.getElementById("c13-s7-status");
+
+    let mode = "cosine"; // "cosine" | "wsd" | "const"
+
+    function lrAt(t, wu, pk, cd) {
+      if (mode === "const") return pk;
+      const minLr = pk * 0.08;
+      if (wu > 0 && t < wu) return pk * (t / wu);
+      const cdStart = 100 - cd;
+      if (mode === "wsd") {
+        if (t <= cdStart) return pk;
+        const frac = (t - cdStart) / Math.max(1, cd);
+        return pk * (1 - frac); // linear cooldown to 0
+      }
+      // cosine + optional final linear cooldown
+      if (t <= cdStart) {
+        const span = Math.max(1, cdStart - wu);
+        const prog = (t - wu) / span;
+        return minLr + 0.5 * (pk - minLr) * (1 + Math.cos(Math.PI * prog));
+      }
+      const frac = (t - cdStart) / Math.max(1, cd);
+      return minLr * (1 - frac);
+    }
+
+    function draw() {
+      const wu = +swu.value;
+      const pk = +spk.value;
+      const cd = +scd.value;
+      owu.textContent = wu + "%";
+      opk.textContent = pk.toFixed(1) + "e-4";
+      ocd.textContent = cd + "%";
+
+      p.clear();
+
+      // Shaded phase regions
+      p.clip((c) => {
+        if (mode !== "const" && wu > 0) {
+          c.fillStyle = "rgba(217,119,6,0.10)";
+          c.fillRect(p.X(0), p.Y(p.ymax), p.X(wu) - p.X(0), p.Y(0) - p.Y(p.ymax));
+        }
+        if (mode !== "const" && cd > 0) {
+          c.fillStyle = "rgba(5,150,105,0.10)";
+          c.fillRect(p.X(100 - cd), p.Y(p.ymax), p.X(100) - p.X(100 - cd), p.Y(0) - p.Y(p.ymax));
+        }
+      });
+
+      p.axes(20, 2);
+      p.curve((t) => lrAt(t, wu, pk, cd), C.x, 3.2);
+
+      if (mode !== "const") {
+        if (wu > 0) p.label("Warmup", p.X(wu / 2), p.pad.t + 16, C.w, "center", 11);
+        p.label(mode === "wsd" ? "Meseta estable" : "Cosine decay", p.X((wu + 100 - cd) / 2), p.pad.t + 16, C.x, "center", 11);
+        if (cd > 0) p.label("Cooldown", p.X(100 - cd / 2), p.pad.t + 16, C.y, "center", 11);
+      } else {
+        p.label("LR constante", p.X(50), p.pad.t + 16, C.e, "center", 11);
+      }
+
+      if (mode === "cosine") {
+        status.className = "stat-chip good";
+        status.innerHTML = `🌊 <b>Warmup (${wu}%) + Cosine + Cooldown (${cd}%):</b> pico en <b>${pk.toFixed(1)}e-4</b>, baja suave hasta 0.`;
+      } else if (mode === "wsd") {
+        status.className = "stat-chip good";
+        status.innerHTML = `📐 <b>WSD (Warmup-Stable-Decay):</b> muy usado en LLMs modernos porque podés extender el entrenamiento sin reiniciar el schedule.`;
+      } else {
+        status.className = "stat-chip warn";
+        status.innerHTML = `➖ <b>Constante (${pk.toFixed(1)}e-4):</b> al final rebota alrededor del mínimo y nunca termina de asentarse.`;
+      }
+    }
+
+    [swu, spk, scd].forEach((el) => el.addEventListener("input", draw));
+    document.querySelectorAll("[data-sched]").forEach((btn) => {
+      btn.onclick = () => {
+        mode = btn.dataset.sched;
+        document.querySelectorAll("[data-sched]").forEach((b) => b.classList.remove("primary"));
+        btn.classList.add("primary");
+        draw();
+      };
+    });
     resizers.push(() => { p.resize(); draw(); });
     draw();
   }
 
   document.addEventListener("aim:ready", () => {
-    initLinkers();
+    linkSymbols("#slide-5");
+    linkSymbols("#slide-7");
+    linkSymbols("#slide-8");
     initSlide3();
-    initSlide4();
+    initSlide5();
     initSlide7();
-    initSlide13();
-    initSlide15();
   });
 })();

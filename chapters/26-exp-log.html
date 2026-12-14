@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>26 · Exponenciales y logaritmos sin miedo — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="26">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 26 · Exponenciales y logaritmos sin miedo</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 11</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 26</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: dos funciones que salvan a la IA">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 26 · Parte 4 — Probabilidad e Información</div>
+        <h1>Exponenciales y logaritmos sin miedo</h1>
+        <p class="lead">Parecen cosas de la secundaria, pero $e^x$ y $\ln(x)$ son el motor escondido detrás de convertir puntajes en probabilidades (Cap. 28), medir la sorpresa de un modelo (Cap. 29) y evitar que tus floats colapsen a <code>0.0</code>.</p>
+        <p style="color:var(--muted);font-size:15px">En pocos minutos vas a entender por qué toda la IA moderna vive en escala logarítmica, cómo cambia de base entre <b>nats</b> y <b>bits</b>, y cómo estabilizar sumas exponenciales.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 26 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch15-explog.jpg" alt="Arte editorial de probabilidad e información" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: LA EXPONENCIAL e^x -->
+  <section class="slide" id="slide-2" data-title="¿Cómo volver positivos los puntajes sin romper el orden?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">01 · Primero el problema: puntajes negativos</div>
+        <h2>¿Cómo volvemos positivos los puntajes sin romper el orden?</h2>
+        <p style="font-size:14.2px">Una red neuronal saca puntajes crudos como <code>[-2, 0, +3]</code>. Queremos volverlos <b>siempre positivos</b> sin romper su orden. <b>😱 ¡Oh no!</b> Si usamos $x^2$, $(-2)^2 = 4$ le gana a $0^2 = 0$ (¡rompe el orden!). Si usamos $2^x$, respeta el orden, pero su derivada arrastra un factor molesto $\ln(2)$.</p>
+        <p style="font-size:14px;color:var(--muted)"><b>Existe ESTO:</b> elegir la base especial $e \approx 2.71828$. Con <code>[-2, 0, +3]</code> da <code>[0.135, 1.0, 20.09]</code>. En los papers se la llama <b>función exponencial</b> y se escribe <b>$e^x$</b>. Mové <span class="c-x">x</span> y fijate que su pendiente naranja vale <b>exactamente lo mismo</b> que $e^x$:</p>
+
+        <div class="pill-grid" style="grid-template-columns:1fr;gap:8px;margin-top:10px">
+          <div class="pill-card" style="padding:9px 13px">
+            <h4 style="margin-bottom:2px">1. Siempre positiva y ordenada ($e^x &gt; 0$)</h4>
+            <p style="font-size:13.2px">Aunque $x = -100$, $e^x$ nunca es negativo ni cero, y si $a &gt; b$ entonces $e^a &gt; e^b$.</p>
+          </div>
+          <div class="pill-card" style="padding:9px 13px">
+            <h4 style="margin-bottom:2px">2. Derivada regalada ($\frac{d}{dx}e^x = e^x$)</h4>
+            <p style="font-size:13.2px">En <i>backprop</i> no hay que recalcular nada raro: el gradiente de $e^x$ es el mismo número del forward.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c15-s2-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Entrada $x$</span><output id="c15-s2-x-out">1.00</output></div>
+              <input type="range" class="r-x" id="c15-s2-x" min="-2.5" max="2.6" step="0.05" value="1.0">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c15-s2-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: EL LOGARITMO NATURAL ln(x) -->
+  <section class="slide" id="slide-3" data-title="¿Cómo recuperar el exponente desde el resultado?">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · La pregunta al revés</div>
+        <h2>¿Y si te dan el resultado y querés recuperar el exponente?</h2>
+        <p>Recién vimos que $e^3 \approx 20.09$. ¿Y si alguien te da el resultado <code>20.09</code> y necesitás deshacer $e^x$ para recuperar el exponente <code>3</code>? <b>Existe ESTO:</b> en los papers, a la operación inversa de $e^x$ se la llama <b>logaritmo natural</b> y se escribe <b>$\ln(x)$</b>:</p>
+        <div class="formula-stage" style="margin:12px 0;font-size:1.05em">
+          $$\ln(x) = y \iff e^y = x$$
+        </div>
+        <p><i>"¿A qué potencia elevo $e$ para llegar a $x$?"</i> Con números: $\ln(1) = 0$ ($e^0 = 1$), $\ln(2.718) \approx 1$ ($e^1 \approx 2.718$) y $\ln(20.09) \approx 3$.</p>
+
+        <div data-step="1" class="step-collapse aha-pill">
+          <div class="tag">💡 ¡Ah, claro! Solo acepta positivos</div>
+          Como $e^y$ nunca puede dar negativo ni cero, $\ln(x)$ solo existe para $x &gt; 0$. Si $x$ está entre $0$ y $1$ (como una frecuencia relativa o probabilidad), $\ln(x)$ es <b>negativo</b> — y explota a $-\infty$ cuando $x \to 0$.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c15-s3-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-y">Valor $x$</span><output id="c15-s3-x-out">2.72</output></div>
+              <input type="range" class="r-y" id="c15-s3-x" min="0.08" max="7.5" step="0.04" value="2.72">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c15-s3-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: EL SUPER-PODER DEL LOGARITMO -->
+  <section class="slide" id="slide-4" data-title="El súper-poder: multiplicar se vuelve sumar">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">03 · Primero el problema: productos que colapsan</div>
+        <h2>Convierte multiplicaciones en sumas</h2>
+        <p style="font-size:13.8px"><b>El problema:</b> imaginá evaluar una frase de 100 palabras donde cada una tiene factor <code>0.1</code>. El producto es $0.1^{100} = 10^{-100}$. <b>😱 ¡Oh no!</b> En <code>float32</code> (límite $\sim 10^{-38}$) eso colapsa a <b><code>0.0</code> exacto</b>: ¡perdiste toda la señal! Necesitamos convertir multiplicaciones en <b>sumas</b>.</p>
+        <p style="font-size:13.5px;color:var(--muted)"><b>Existe ESTO:</b> con $a = 0.1,\; b = 0.1$, en vez de $0.1\times 0.1 = 0.01$, sumás $\ln(0.1) + \ln(0.1) = -2.30 - 2.30 = \mathbf{-4.60}$ (¡100 palabras dan apenas <code>-230.3</code>!):</p>
+
+        <div class="formula-stage" style="margin:10px 0">
+          $$\ln(a \cdot b) \;=\; \ln(a) + \ln(b)$$
+        </div>
+
+        <pre style="font-size:12px"><code class="py"><span class="code-line" id="c15-l1">import math</span><span class="code-line" id="c15-l2">p_total = p1 * p2 * p3          # peligro: se achica rápido</span><span class="code-line" id="c15-l3">log_p   = math.log(p1) + math.log(p2) + math.log(p3)</span><span class="code-line" id="c15-l4"># Multiplicar fracciones == sumar log-valores!</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c15-l2"><div class="sym">$a \cdot b$</div><div class="desc">Producto de factores chicos (se hunde rápido hacia 0).</div></div>
+          <div class="sym-card" data-lines="c15-l3"><div class="sym">$\ln(a) + \ln(b)$</div><div class="desc">Suma de logaritmos (estable y limpia).</div></div>
+          <div class="sym-card" data-lines="c15-l3"><div class="sym">$\ln(a / b)$</div><div class="desc">Dividir se vuelve restar: $\ln(a) - \ln(b)$.</div></div>
+          <div class="sym-card" data-lines="c15-l3"><div class="sym">$\ln(a^k)$</div><div class="desc">La potencia baja multiplicando: $k \cdot \ln(a)$.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Además mantiene el orden</div>
+          $\ln(x)$ es estrictamente creciente: si $A > B$, entonces $\ln(A) > \ln(B)$. Maximizar un puntaje positivo o maximizar su logaritmo da <b>exactamente el mismo ganador</b>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: LABORATORIO DE UNDERFLOW -->
+  <section class="slide" id="slide-5" data-title="Laboratorio: multiplicar fracciones chicas da 0.0">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">04 · Por qué el float se muere</div>
+        <h2>Multiplicar 10.000 fracciones chicas da <code>0.0</code></h2>
+        <p>Supongamos que tu modelo acierta cada paso con factor <span class="c-x">p = 0.05</span> (muy bueno entre 50.000 opciones). Para una secuencia de $N$ pasos, el producto conjunto es $p^N$.</p>
+        <p>Subí el slider de <b>pasos $N$</b> y mirá cómo el producto crudo colapsa a <code>0.0</code> exacto (en los papers y en ingeniería, a ese colapso se lo llama <b>underflow</b>), mientras la suma de logaritmos sigue limpia:</p>
+
+        <div data-step="1" class="llm-pill" style="margin-top:14px">
+          <div class="tag">🧠 En GPUs (<code>float16</code> / <code>bfloat16</code> / <code>float32</code>) es todavía más crítico</div>
+          Un <code>float32</code> (y también <code>bfloat16</code>, que comparte el mismo rango de exponente) colapsa a <code>0.0</code> cerca de $10^{-38}$ (¡en apenas 30 pasos!), mientras que <code>float16</code> muere todavía antes ($\sim 6\times 10^{-8}$). Sumando $\ln(p)$, podés acumular 100.000 pasos <b>sin colapsar a <code>0.0</code></b>.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <canvas id="c15-s5-canvas"></canvas>
+        <div class="knob-rack">
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-w">Cantidad de pasos $N$</span><output id="c15-s5-n-out">60</output></div>
+              <input type="range" class="r-w" id="c15-s5-n" min="1" max="300" step="1" value="60">
+            </div>
+          </div>
+          <div class="knob-unit">
+            <div class="knob-slider-col">
+              <div class="knob-head"><span class="c-x">Factor por paso $p$</span><output id="c15-s5-p-out">0.05</output></div>
+              <input type="range" class="r-x" id="c15-s5-p" min="0.01" max="0.50" step="0.01" value="0.05">
+            </div>
+          </div>
+        </div>
+        <div class="stat-row" id="c15-s5-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: NATS VS BITS Y LECTURA DE LOG-VALORES -->
+  <section class="slide" id="slide-6" data-title="¿Por qué PyTorch imprime 0.6931 donde un paper dice 1.0?">
+    <div class="slide-inner">
+      <div class="eyebrow">05 · Unidades y tabla de bolsillo</div>
+      <h2>¿Por qué PyTorch imprime <code>0.6931</code> donde un paper dice <code>1.0</code>?</h2>
+      <p class="lead" style="margin-bottom:10px"><b>El choque típico:</b> PyTorch te imprime <code>-torch.log(0.5) = 0.6931</code> (base $e$), pero un paper o un compresor te dice <b>1.0</b> (base $2$). <b>No son cosas distintas</b>: es como kilómetros vs. millas. En los papers, a la unidad en base $e$ se la llama <b><code>nats</code></b> y a la unidad en base $2$, <b><code>bits</code></b>; pasar de nats a bits es siempre dividir por $\ln(2) \approx 0.6931$ (ej. para $p=0.25$: $1.3863 / 0.6931 = \mathbf{2.0\text{ bits}}$):</p>
+
+      <div class="formula-stage" style="margin:8px 0;padding:12px 16px;font-size:1.0em">
+        $$\log_2(x) \;=\; \frac{\ln(x)}{\ln(2)} \qquad \Longrightarrow \qquad \text{bits} \;=\; \frac{\text{nats}}{\ln(2)}, \quad \ln(2) \approx 0.6931$$
+      </div>
+
+      <div class="pill-grid" style="margin:10px 0">
+        <div class="pill-card" style="padding:14px 16px;border-color:rgba(5,150,105,0.35)">
+          <div class="ico" style="margin-bottom:4px">🎯</div>
+          <h4>$p = 1.00 \;\Rightarrow\; \ln(p) = 0.00$</h4>
+          <p style="font-size:13.8px">Certeza absoluta ($0$ nats = $0$ bits). Para cualquier $p \le 1$, su logaritmo nunca es positivo.</p>
+        </div>
+        <div class="pill-card" style="padding:14px 16px;border-color:rgba(37,99,235,0.35)">
+          <div class="ico" style="margin-bottom:4px">🪙</div>
+          <h4>$p = 0.50 \;\Rightarrow\; -\ln(p) \approx 0.6931\text{ nats} = 1\text{ bit}$</h4>
+          <p style="font-size:13.8px">Mitad y mitad: $1\text{ nat} = 1/\ln(2) \approx 1.4427\text{ bits}$. Por eso $0.6931$ aparece todo el tiempo en logs.</p>
+        </div>
+        <div class="pill-card" style="padding:14px 16px;border-color:rgba(225,29,72,0.35)">
+          <div class="ico" style="margin-bottom:4px">🚨</div>
+          <h4>$p = 0.01 \;\Rightarrow\; \ln(p) \approx -4.605$</h4>
+          <p style="font-size:13.8px">Cada vez que dividís $p$ por $10$, restás $\ln(10) \approx 2.30$ nats (unos $3.32$ bits).</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:10px;padding:11px 15px;font-size:14px">
+        <div class="tag">📖 Notación de papers: $\log$ vs $\ln$ vs $\log_2$</div>
+        En papers de deep learning, cuando escriben $\log(x)$ sin base, casi siempre significa <b>logaritmo natural $\ln(x)$</b> en nats (igual que <code>math.log</code> y <code>torch.log</code>). Cuando miden en <b>bits</b> (Cap. 29), escriben $\log_2(x)$ o dividen por $\ln(2)$.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: LOGSUMEXP + PYTORCH -->
+  <section class="slide" id="slide-7" data-title="Sumar exponenciales gigantes sin que explote a inf">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Primero el problema: exponenciales que explotan</div>
+        <h2>¿Cómo sumamos exponenciales gigantes sin que dé <code>inf</code>?</h2>
+        <p style="font-size:13.6px"><b>El problema:</b> querés calcular $\ln(e^{1000} + e^{999} + e^{998})$. En <code>float32</code>, <code>exp(89)</code> ya se desborda a <code>inf</code> (<b>overflow</b>). <b>😱 ¡Oh no!</b> Te devuelve <code>inf</code> aunque el resultado real sea apenas <code>1000.41</code>!</p>
+        <p style="font-size:13.3px;color:var(--muted)"><b>Existe ESTO:</b> sacás factor común $e^{1000}$: $\ln(e^{1000}(e^0 + e^{-1} + e^{-2})) = 1000 + \ln(1 + 0.368 + 0.135) = \mathbf{1000.408}$. En los papers y en PyTorch, a esta operación estable se la llama <b><code>LogSumExp</code></b> y se escribe <b>$\operatorname{LSE}(\mathbf{z})$</b>:</p>
+
+        <div class="formula-stage" style="margin:8px 0;font-size:0.95em">
+          $$\operatorname{LSE}(\mathbf{z}) \;=\; \ln\sum_{i=1}^{n} e^{z_i} \;=\; m + \ln\sum_{i=1}^{n} e^{z_i - m}, \quad m = \max_i z_i$$
+        </div>
+
+        <pre style="font-size:12.4px"><code class="py"><span class="code-line" id="c15-lse1">import torch</span><span class="code-line" id="c15-lse2">z = torch.tensor([1000.0, 999.0, 998.0])</span><span class="code-line" id="c15-lse3">m = z.max()                                  # 1000.0</span><span class="code-line" id="c15-lse4">lse = m + torch.log(torch.exp(z - m).sum())  # 1000.4076</span><span class="code-line" id="c15-lse5">exact = torch.logsumexp(z, dim=-1)           # idéntico!</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c15-lse2"><div class="sym">$\mathbf{z}$</div><div class="desc">Vector de puntajes crudos (pueden valer <code>1000.0</code> o <code>-500.0</code>).</div></div>
+          <div class="sym-card" data-lines="c15-lse3"><div class="sym">$m = \max_i z_i$</div><div class="desc">El mayor puntaje: ancla todos los exponentes $z_i - m \le 0$.</div></div>
+          <div class="sym-card" data-lines="c15-lse4"><div class="sym">$e^{z_i - m}$</div><div class="desc">Siempre vive en $(0, 1]$: imposible tener overflow a <code>inf</code>!</div></div>
+          <div class="sym-card" data-lines="c15-lse5"><div class="sym">$\operatorname{LSE}(\mathbf{z})$</div><div class="desc"><code>torch.logsumexp</code>: cota $\max_i z_i \le \operatorname{LSE}(\mathbf{z}) \le \max_i z_i + \ln n$.</div></div>
+        </div>
+
+        <div data-step="1" class="aha-pill" style="margin-top:12px">
+          <div class="tag">💡 Un máximo suave y derivable</div>
+          A diferencia de <code>max(z)</code>, que tiene esquinas no diferenciables, $\operatorname{LSE}(\mathbf{z})$ se aproxima al máximo real pero deja pasar gradiente por todas las componentes. En el Cap. 28 vas a ver que restar $\operatorname{LSE}(\mathbf{z})$ convierte puntajes en log-probabilidades sin tocar <code>0/0</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: FASE ROTATORIA MODULAR EN FLOAT64 -->
+  <section class="slide" id="slide-8" data-title="¿Por qué se rompen los ángulos en textos largos?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Primero el problema: ángulos rotos en contextos largos</div>
+        <h2>¿Por qué se rompen los ángulos de rotación en textos largos?</h2>
+        <p style="font-size:13.8px">En el Cap. 08 vimos rotaciones con $\cos(\theta)$ y $\sin(\theta)$. En contextos largos (Cap. 33), cada posición $p$ gira un ángulo $p \cdot \omega_j$. <b>😱 ¡Oh no!</b> En $p = 5{,}000{,}000$, un <code>float32</code> solo tiene ~7 dígitos: el salto mínimo entre dos floats ahí ya es <code>0.5</code> radianes (¡<b>29° de error</b>!), cuantizando y arruinando la rotación.</p>
+        <p style="font-size:13.6px;color:var(--muted)"><b>Existe ESTO:</b> como un reloj que da la vuelta cada $2\pi \approx 6.283$, primero reducís el ángulo con el resto <code>% 2π</code> en <b><code>float64</code></b> (15 dígitos exactos → ángulo limpio en $[0, 2\pi)$) y recién ahí pasás a <code>float32</code>. A esto se lo llama calcular la <b>fase rotatoria modular</b>:</p>
+        <div class="formula-stage" style="margin:8px 0;padding:10px 14px;font-size:0.94em">
+          $$\omega_j = e^{-\frac{2j}{d}\ln 10000}, \qquad \theta_{p,j} = \operatorname{resto}(p \cdot \omega_j,\, 2\pi)$$
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow">Verificalo en PyTorch</div>
+        <pre style="font-size:12.8px"><code class="py">import math, torch
+
+# Índices de hasta 5 millones de bytes/tokens:
+pos = torch.tensor([5_000_000], dtype=torch.float64)
+j = torch.arange(0, 8, dtype=torch.float64)
+omega = torch.exp(-(2.0 * j / 16.0) * math.log(10000.0))
+
+# Envolver % 2*pi en float64 ANTES de aplicar cos/sin:
+phase = torch.remainder(pos.unsqueeze(-1) * omega, 2.0 * math.pi)
+rot_cos, rot_sin = phase.cos().float(), phase.sin().float()</code></pre>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px;font-size:13.8px">
+          <div class="tag">🧠 Conexión directa con <code>red/</code> (Caps. 33 y 28)</div>
+          Envolver ángulos con <code>torch.remainder(..., 2*pi)</code> en <code>float64</code> evita que las rotaciones posicionales se degraden al procesar archivos de <b>1–5 MB</b> en streaming.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: ESCALA DE AMPLITUD 1/sqrt(K) EN BUCLES ITERATIVOS -->
+  <section class="slide" id="slide-9" data-title="¿Por qué repetir un bloque K veces infla la señal?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">08 · Primero el problema: sumar K pasos infla la señal</div>
+        <h2>¿Por qué repetir un bloque $K$ veces infla la señal?</h2>
+        <p style="font-size:13.8px">Imaginá un bloque que aplica $K$ correcciones seguidas $\boldsymbol{\Delta}_k$ de tamaño $\pm 1$. <b>😱 ¡Oh no!</b> Por la caminata aleatoria (Cap. 07), con $K = 10$ pasos la amplitud típica no queda en $1$: crece a $\sqrt{10} \approx \mathbf{3.16}$ (y con $K = 100$ crece $\mathbf{10\times}$!), descalibrando las capas siguientes.</p>
+        <p style="font-size:13.6px;color:var(--muted)"><b>Existe ESTO:</b> multiplicás cada paso residual por $s = 1/\sqrt{K}$ (<b>escala de amplitud $1/\sqrt{K}$</b>). Con $K = 10$, $s = 1/\sqrt{10} \approx \mathbf{0.3162}$, y la amplitud total tras las 10 vueltas queda en $\sqrt{10} \times 0.3162 = \mathbf{1.0}$ exacto:</p>
+        <div class="formula-stage" style="margin:8px 0;padding:10px 14px;font-size:0.94em">
+          $$\mathbf{h}_K = \mathbf{h}_0 + \sum_{k=1}^K \frac{1}{\sqrt{K}}\,\boldsymbol{\Delta}_k \quad\Longrightarrow\quad \text{amplitud típica } O(1)$$
+        </div>
+      </div>
+
+      <div>
+        <div class="eyebrow">Verificalo en PyTorch</div>
+        <pre style="font-size:12.8px"><code class="py">import math, torch
+
+K = 10
+h = torch.zeros(64)
+scale = 1.0 / math.sqrt(K)        # ~0.3162 (fija!)
+for _ in range(K):
+    # Pasos aleatorios ±1 (caminata del Cap. 07):
+    delta = (torch.randint(0, 2, (64,)) * 2 - 1).float()
+    h = h + scale * delta         # norma típica se mantiene ~O(1)!</code></pre>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px;font-size:13.8px">
+          <div class="tag">🧠 Conexión directa con <code>red/</code> (Caps. 35 y 28)</div>
+          En nuestra arquitectura real, escalar cada paso residual por $1/\sqrt{K_{\max}}$ ($1/\sqrt{10}\approx 0.316$) evita que un núcleo iterativo de hasta 10 vueltas dispare sus activaciones.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: TODO EN PYTHON Y PYTORCH -->
+  <section class="slide" id="slide-10" data-title="El experimento completo en Python y PyTorch">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">09 · Código real</div>
+        <h2>Probalo en tu consola en 15 líneas</h2>
+        <p>Este script simula el producto de 250 factores chicos ($p = 0.05$), convierte nats a bits con $\ln(2)$ y estabiliza una suma de exponenciales con <code>torch.logsumexp</code>:</p>
+        <div class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Truco de ingeniería</div>
+          Siempre que necesites combinar probabilidades de secuencias largas de tokens, trabajá en <b>log-space</b> (sumando <code>log(p)</code>), usá <code>torch.logsumexp</code> si tenés que sumar exponenciales de puntajes grandes, y dividí por <code>math.log(2)</code> cuando quieras leer resultados en bits.
+        </div>
+      </div>
+
+      <div>
+        <pre style="font-size:13px"><code class="py">import math, torch
+
+probs = [0.05] * 250   # 250 pasos con p = 5% cada uno
+
+# 1) Multiplicación ingenua -> UNDERFLOW a 0.0!
+prod = 1.0
+for p in probs:
+    prod *= p
+print("Producto crudo:", prod)               # -> 0.0
+
+# 2) Suma de log-valores (nats) y conversión a bits
+log_prod = sum(math.log(p) for p in probs)   # -> -748.93 nats
+bits_total = -log_prod / math.log(2.0)       # -> 1080.48 bits
+print(f"Log-suma: {log_prod:.2f} nats | {bits_total:.2f} bits")
+
+# 3) LogSumExp estable para puntajes enormes
+z = torch.tensor([1000.0, 999.0, 998.0])
+print("LSE:", round(torch.logsumexp(z, dim=-1).item(), 4))  # 1000.4076</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-11" data-title="Resumen y puente al Capítulo 27">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">10 · Resumen del Capítulo 26</div>
+        <h2>Ya dominás $e^x$, $\ln(x)$ y <code>LogSumExp</code>. Ahora: probabilidad</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Con estas herramientas numéricas en el cinturón, en el próximo capítulo pasamos a pensar en distribuciones de probabilidad, cómo medir su dispersión y cómo actualizar creencias con datos nuevos:</p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13.5px">
+            <tr><th>Concepto</th><th>Idea clave</th></tr>
+            <tr><td>$e^x$ y $\ln(x)$</td><td>Inversas entre sí: $e^x > 0$, $(e^x)'=e^x$, $\ln(ab)=\ln a+\ln b$.</td></tr>
+            <tr><td><b><code>nats</code> vs. <code>bits</code></b></td><td>Base $e$ vs. base $2$: $\log_2(x) = \ln(x)/\ln(2)$ ($\ln 2 \approx 0.6931$).</td></tr>
+            <tr><td><b>Underflow</b></td><td>Multiplicar muchos floats chicos colapsa a <code>0.0</code>; sumar $\ln(p)$ sobrevive.</td></tr>
+            <tr><td><code>LogSumExp</code></td><td>$m + \ln\sum e^{z_i - m}$: máximo suave y derivable sin overflow.</td></tr>
+            <tr><td><b>Escalas de precisión</b></td><td>Fase <code>% 2π</code> en <code>float64</code> y escala $1/\sqrt{K}$ al acumular $K$ pasos.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="27-probabilidad.html">Siguiente: Cap. 27 · Probabilidad →</a>
+          <a class="btn ghost-dark" href="../index.html">← Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part4-prob.jpg" alt="Transición al capítulo de probabilidad" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch26-deck.js"></script>
+</body>
+</html>

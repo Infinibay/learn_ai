@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>18 · SVD: la radiografía en 3 pasos — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="18">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 18 · SVD: la radiografía en 3 pasos</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 08</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 18</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: SVD en 3 pasos">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 18 · Parte 2 — Por dentro de una matriz (3 de 6)</div>
+        <h1>SVD: la radiografía en 3 pasos</h1>
+        <p class="lead">Los autovectores del Cap. 16 tienen un problema enorme: <b>solo existen para matrices cuadradas</b>. Pero en una red neuronal casi todas las matrices son rectangulares (como <code>4096 × 11008</code>).</p>
+        <p style="color:var(--muted);font-size:15px">Hoy vemos el teorema más útil de toda el álgebra lineal: <b>cualquier matriz del universo es solo Rotar → Estirar → Rotar</b>.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 18 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch10-svd.jpg" alt="Superficie y ejes principales revelados con rayos X dentro de una matriz" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PRIMERO EL PROBLEMA — MATRICES RECTANGULARES -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: las capas reales son rectangulares">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Primero el problema</div>
+        <h2>¿Cómo mirás adentro de una matriz rectangular <code>(4096, 11008)</code>?</h2>
+        <p style="font-size:15px">En el Cap. 16 buscamos direcciones donde $\mathbf{W}\mathbf{v} = \lambda\mathbf{v}$. Pero si $\mathbf{W}$ recibe un vector de largo `11.008` y devuelve uno de largo `4.096`, ¡la entrada y la salida ni siquiera viven en el mismo espacio! Es imposible que sean paralelas.</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 Existe ESTO</div>
+          Un método que funciona para <b>ABSOLUTAMENTE CUALQUIER MATRIZ</b> (cuadrada, rectangular, aplastada o con $\det = 0$) y la parte en 3 piezas que ya conocés de memoria: <b>2 rotaciones ortogonales</b> (Cap. 13) y <b>1 estiramiento diagonal</b>.
+        </div>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">La descomposición universal de cualquier matriz $\mathbf{W}$:</div>
+        <div class="formula-stage" style="padding:14px;font-size:18px">
+          $$\mathbf{W} \;=\; \mathbf{U}\;\mathbf{\Sigma}\;\mathbf{V}^\top$$
+        </div>
+        <ul style="font-size:13.8px;line-height:1.75;text-align:left;margin:10px 0 0 18px">
+          <li><b>1° ($\mathbf{V}^\top$):</b> rotación rígida en el espacio de entrada.</li>
+          <li><b>2° ($\mathbf{\Sigma}$):</b> estiramiento puro en cada eje ($\sigma_1 \ge \sigma_2 \ge \dots \ge 0$).</li>
+          <li><b>3° ($\mathbf{U}$):</b> rotación rígida en el espacio de salida.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LABORATORIO INTERACTIVO EN 3 ACTOS -->
+  <section class="slide" id="slide-3" data-title="Laboratorio: mirá la SVD en 3 actos (Rotar → Estirar → Rotar)">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · La película en 3 actos</div>
+        <h2>Tocá cada acto para ver cómo un círculo se vuelve elipse</h2>
+        <p style="font-size:14.8px">Fijate cómo multiplicar un círculo unitario por una matriz cualquiera $\mathbf{W}$ es idéntico a aplicar estos 3 pasos uno detrás del otro:</p>
+
+        <div class="btn-row" id="c10c-acts" style="margin:12px 0;gap:6px;flex-wrap:wrap">
+          <button class="btn primary" data-act="0">0. Círculo original</button>
+          <button class="btn" data-act="1">1. Rotar (Vᵀ)</button>
+          <button class="btn" data-act="2">2. Estirar (Σ)</button>
+          <button class="btn" data-act="3">3. Rotar (U)</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:10px">
+          <button class="btn" id="c10c-play">▶ Reproducir los 3 actos</button>
+        </div>
+
+        <div id="c10c-msg" class="aha-pill" style="font-size:13.8px"></div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Mirá las 2 flechas perpendiculares que entran y salen siempre a 90°:</div>
+        <canvas id="c10c-s3-canvas"></canvas>
+        <div class="stat-row" id="c10c-s3-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: QUE SON LOS VALORES SINGULARES (SIGMA) -->
+  <section class="slide" id="slide-4" data-title="¿Qué significan los números σ₁, σ₂, σ₃ de la matriz Σ?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">03 · El ranking de importancia</div>
+        <h2>Los valores singulares ($\sigma_i$) miden la fuerza de cada dirección</h2>
+        <p style="font-size:15px">La matriz del medio $\mathbf{\Sigma}$ es diagonal y trae los números $\sigma_1 \ge \sigma_2 \ge \sigma_3 \ge \dots \ge 0$ ordenados <b>del más grande al más chico</b> (siempre $\ge 0$).</p>
+        <ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+          <li><b>$\sigma_1$ (el más grande):</b> cuánto estira $\mathbf{W}$ en su dirección más fuerte (en papers se llama <b>norma espectral</b> $\|\mathbf{W}\|_2$).</li>
+          <li><b>Cuántos $\sigma_i &gt; 0$ hay:</b> es exactamente el <b>rango</b> de $\mathbf{W}$ (Cap. 17)!</li>
+          <li>Si $\sigma_k \approx 0$: esa dirección casi no aporta nada y se puede tirar para comprimir!</li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Bautismo en papers y en PyTorch (1 sola línea):</div>
+        <pre style="font-size:12.5px"><code class="py">import torch
+W = torch.tensor([[2.0, 1.0, 0.0],
+                  [0.0, 1.0, 2.0]])   # rectangular (2, 3)!
+
+U, S, Vh = torch.linalg.svd(W, full_matrices=False)
+print("U.shape :", U.shape)    # (2, 2) ortogonal
+print("S (σ)   :", S)          # [2.449, 1.414] (ordenados!)
+print("Vh.shape:", Vh.shape)   # (2, 3) filas ortonormales
+
+# Reconstruir W exacta:
+W_rec = U @ torch.diag(S) @ Vh
+torch.allclose(W, W_rec)       # -> True!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: SVD COMO SUMA DE CAPAS DE RANGO 1 -->
+  <section class="slide" id="slide-5" data-title="Otra forma mágica de leer la SVD: suma de capas ordenadas">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · El puente directo a compresión</div>
+        <h2>$\mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top$ es una suma de matrices de <b>rango 1</b> ordenadas por importancia</h2>
+        <p style="font-size:15px">Si expandís el producto $\mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top$, ves que toda matriz se desarma como capas de cebolla, de la más importante ($\sigma_1$) a la menos importante ($\sigma_r$):</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{W} = \sigma_1\,\mathbf{u}_1\mathbf{v}_1^\top + \sigma_2\,\mathbf{u}_2\mathbf{v}_2^\top + \dots + \sigma_r\,\mathbf{u}_r\mathbf{v}_r^\top$$
+        </div>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">🧅 Capas de importancia</div>
+          La primera capa ($\sigma_1 \mathbf{u}_1 \mathbf{v}_1^\top$) captura la estructura más grande de la matriz. La segunda agrega el siguiente detalle, y las últimas suelen ser puro ruido diminuto.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Si te quedás solo con las primeras `k` capas:</div>
+        <pre style="font-size:12.4px"><code class="py">k = 1   # nos quedamos solo con la capa más fuerte
+W_aprox = S[0] * torch.outer(U[:, 0], Vh[0, :])
+
+# O para cualquier k en 1 línea:
+W_k = (U[:, :k] * S[:k]) @ Vh[:k, :]</code></pre>
+        <p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">¡En el próximo capítulo (<b>10D</b>) vamos a ver que esta aproximación es matemáticamente <b>la mejor compresión posible</b>!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: DE DONDE SALE LA SVD (CONEXION CON A^T A) -->
+  <section class="slide" id="slide-6" data-title="¿Cómo calcula la computadora U, Σ y Vᵀ por adentro?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Bajo el capot (en 2 líneas)</div>
+        <h2>SVD = autovectores de las matrices simétricas $\mathbf{W}^\top\mathbf{W}$ y $\mathbf{W}\mathbf{W}^\top$</h2>
+        <p style="font-size:15px">¿Te acordás del Cap. 11 cuando vimos que $\mathbf{W}^\top\mathbf{W}$ es <b>siempre cuadrada y simétrica</b> aunque $\mathbf{W}$ sea rectangular?</p>
+        <p style="font-size:15px">¡Ahí está el truco! Si calculás los autovectores de $\mathbf{W}^\top\mathbf{W}$, te dan las columnas de $\mathbf{V}$, y la raíz cuadrada de sus autovalores ($\sqrt{\lambda_i}$) son exactamente los <b>valores singulares $\sigma_i$</b>!</p>
+      </div>
+
+      <div class="studio-card">
+        <div class="formula-stage" style="padding:12px;font-size:15px">
+          $$\mathbf{W}^\top\mathbf{W} = \mathbf{V}\,\mathbf{\Sigma}^2\,\mathbf{V}^\top \implies \sigma_i = \sqrt{\lambda_i(\mathbf{W}^\top\mathbf{W})}$$
+        </div>
+        <pre style="font-size:12.4px;margin-top:10px"><code class="py">vals, _ = torch.linalg.eigh(W.T @ W)
+# Raíz de los autovalores positivos == valores singulares S:
+torch.sqrt(vals.clamp(min=0))  # == S (en orden inverso)!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: LA PSEUDOINVERSA CON SVD -->
+  <section class="slide" id="slide-7" data-title="Bonus práctico: el Ctrl+Z para matrices rectangulares (pinv)">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Un súper poder gratis de la SVD</div>
+        <h2>¿Cómo deshacés una matriz rectangular? ¡Invertí las 3 piezas!</h2>
+        <p style="font-size:15px">Como $\mathbf{U}$ y $\mathbf{V}^\top$ son ortogonales (su inversa es gratis: `.T`), y $\mathbf{\Sigma}$ es diagonal (su inversa es dividir por $\sigma_i$ cada número no cero), obtenés la <b>pseudoinversa</b> ($\mathbf{W}^+$):</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{W}^+ = \mathbf{V}\,\mathbf{\Sigma}^+\,\mathbf{U}^\top$$
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <pre style="font-size:12.5px"><code class="py"># Funciona aunque W sea rectangular o tenga det = 0!
+W_pinv = torch.linalg.pinv(W)
+# Te da la mejor aproximación posible por mínimos cuadrados.</code></pre>
+        <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.8px">
+          <div class="tag">🛠️ Regresión lineal en 1 línea</div>
+          Ajustar la mejor recta a millones de viajes de Uber (Cap. 01) se resuelve analíticamente en 1 línea con <code>torch.linalg.pinv(X) @ y</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: RESUMEN Y PUENTE A 10D -->
+  <section class="slide dark" id="slide-8" data-title="Resumen y puente al Capítulo 19">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · Resumen del Capítulo 18</div>
+        <h2>Ya entendés la SVD sin miedo. Siguiente: Compresión y <b>LoRA</b></h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>10D</b>) usamos exactamente lo que aprendiste hoy para comprimir matrices gigantes y entender por qué <b>LoRA</b> permite entrenar LLMs en una sola GPU.</p>
+
+        <div class="card" style="padding:12px 16px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Pieza</th><th>Qué hace</th></tr>
+            <tr><td>$\mathbf{W} = \mathbf{U}\mathbf{\Sigma}\mathbf{V}^\top$</td><td>Cualquier matriz (incluso rectangular) = Rotar → Estirar → Rotar.</td></tr>
+            <tr><td>$\sigma_1 \ge \sigma_2 \ge \dots \ge 0$</td><td>Fuerza de cada eje (cantidad de $\sigma_i &gt; 0$ = rango).</td></tr>
+            <tr><td>$\sum \sigma_i \mathbf{u}_i \mathbf{v}_i^\top$</td><td>Suma de capas de rango 1 ordenadas por importancia.</td></tr>
+            <tr><td><code>torch.linalg.svd(W)</code></td><td>Calcula las 3 piezas en 1 línea de PyTorch.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="19-compresion-lora.html">Siguiente: Cap. 19 · Compresión y LoRA →</a>
+          <a class="btn ghost-dark" href="17-rango.html">← Repasar Cap. 17</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch10-svd.jpg" alt="SVD rayos X de una matriz" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch18-deck.js"></script>
+</body>
+</html>

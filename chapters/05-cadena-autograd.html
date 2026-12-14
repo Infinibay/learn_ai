@@ -45,7 +45,7 @@
         </div>
       </div>
       <div class="art-frame">
-        <img src="../img/ch01-machine.jpg" alt="Máquina analógica de engranajes y perillas conectadas" class="anim-kenburns parallax">
+        <img src="../img/ch05-cadena.jpg" alt="Máquina analógica de engranajes y perillas conectadas" class="anim-kenburns parallax">
       </div>
     </div>
   </section>
@@ -401,7 +401,7 @@
     <div class="slide-inner">
       <div class="eyebrow">07 · En tu código de todos los días</div>
       <h2 style="font-size:clamp(24px,2.8vw,35px);margin-bottom:8px">PyTorch hace exactamente esto (en GPU y con cajas enteras de números)</h2>
-      <p class="lead" style="margin-bottom:10px;font-size:17px">Compará nuestro <code>Value</code> casero con PyTorch (donde <code>torch.tensor(...)</code> es el equivalente de <code>Value(...)</code>; en el Cap. 09 vemos por qué se llama <i>tensor</i>):</p>
+      <p class="lead" style="margin-bottom:10px;font-size:17px">Compará nuestro <code>Value</code> casero con PyTorch (donde <code>torch.tensor(...)</code> es el equivalente de <code>Value(...)</code>; en el Cap. 15 vemos por qué se llama <i>tensor</i>):</p>
 
       <div class="split even" style="gap:16px;margin-top:10px">
         <div class="card" style="padding:14px 16px">
@@ -491,7 +491,7 @@ for paso in range(10):         # 10 vueltas en total
     if paso == 6:              # antes de las últimas k = 4:
         h = Value(h.data)      # ✂️ corta el grafo (= .detach())
     h = w * h + b              # solo guarda las últimas 4!</code></pre>
-        <p style="font-size:12.5px;color:var(--muted);margin:9px 0 0"><i>En nuestra red real (Cap. 28):</i> cuando piensa 10 vueltas usa <code>loop_bptt_k=4</code> para no llenar la GPU.</p>
+        <p style="font-size:12.5px;color:var(--muted);margin:9px 0 0"><i>En nuestra red real (Cap. 39):</i> cuando piensa 10 vueltas usa <code>loop_bptt_k=4</code> para no llenar la GPU.</p>
       </div>
     </div>
   </section>
@@ -521,7 +521,7 @@ for paso in range(10):         # 10 vueltas en total
         <div class="formula-stage" style="padding:8px 10px;margin:8px 0;font-size:13.8px">
           $$S = \sqrt{L} \quad\longrightarrow\quad \text{Memoria } O(\sqrt{L}) \text{ por } \sim 1 \text{ pasada extra}$$
         </div>
-        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">En 100 capas, $\sqrt{100} = 10$ checkpoints. <i>En nuestra red real (Cap. 28):</i> activa <code>grad_checkpoint_loops</code> automáticamente a partir de 6 vueltas.</p>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">En 100 capas, $\sqrt{100} = 10$ checkpoints. <i>En nuestra red real (Cap. 39):</i> activa <code>grad_checkpoint_loops</code> automáticamente a partir de 6 vueltas.</p>
       </div>
     </div>
   </section>

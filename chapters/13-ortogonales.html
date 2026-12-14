@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>13 · Matrices ortogonales: rotaciones sin deformar — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+</head>
+<body class="deck-mode" data-root="../" data-chapter="13">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 13 · Matrices ortogonales: rotaciones sin deformar</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 08</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 13</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Matrices ortogonales">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 13 · Parte 2 — Matrices paso a paso (6 de 7)</div>
+        <h1>Matrices ortogonales: rotaciones sin deformar</h1>
+        <p class="lead">Si apilás 100 capas de una red neuronal, casi cualquier matriz termina haciendo que tus números <b>exploten a infinito</b> o <b>se aplasten a cero</b>. ¿Existe una familia de matrices que nunca deforma nada?</p>
+        <p style="color:var(--muted);font-size:15px">Sí: las rotaciones rígidas. Y además traen un regalo: <b>su Ctrl+Z es gratis</b>.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 13 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch08f-cover.jpg" alt="Dos flechas perpendiculares de igual largo girando sobre una brújula circular sin deformarse" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PRIMERO EL PROBLEMA — 100 CAPAS SEGUIDAS -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: multiplicar 100 veces seguidas">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Primero el problema</div>
+        <h2>Si estirás un poquito en cada capa, en 100 capas todo explota</h2>
+        <p style="font-size:15px">Imaginá una red profunda de 100 capas. Si cada matriz estira tu vector apenas un <b>+10%</b> (`× 1.1`), después de 100 capas tu señal se multiplicó por $1.1^{100} \approx \mathbf{13.780}$ (¡explota en <code>NaN</code>!).</p>
+        <p style="font-size:15px">Y si lo achica apenas un <b>−10%</b> (`× 0.9`), después de 100 capas queda $0.9^{100} \approx \mathbf{0.000026}$ (¡la señal desapareció!).</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 Lo que necesitamos</div>
+          Matrices que puedan mover y mezclar los datos, pero manteniendo el <b>largo exacto</b> de cada vector (`× 1.0000`) en cada capa.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación brutal en 4 líneas de Python:</div>
+        <pre style="font-size:12.5px"><code class="py">1.1 ** 100   # -> 13780.61   (explosión!)
+0.9 ** 100   # -> 0.0000265  (desaparición!)
+1.0 ** 100   # -> 1.0        (estable para siempre!)</code></pre>
+        <p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Si girás un objeto rígido (como una hoja de cartón), sus medidas no crecen ni se achican aunque lo gires 10.000 veces.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: EXISTE ESTO — MATRICES ORTOGONALES -->
+  <section class="slide" id="slide-3" data-title="Existe esto: columnas de largo 1 y a 90° entre sí">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · Existe esto</div>
+        <h2>Columnas de largo 1 y perpendiculares entre sí (90°)</h2>
+        <p style="font-size:15px">¿Te acordás del Cap. 10? Las columnas de una matriz dicen dónde caen las flechas guía $\hat{\mathbf{i}}$ y $\hat{\mathbf{j}}$.</p>
+        <p style="font-size:15px">Si ambas columnas siguen midiendo exactamente <b>largo `1`</b> y siguen formando exactamente <b>`90°`</b> entre sí (producto punto = `0`), entonces la matriz <b>solo rotó o espejó el plano rígidamente</b>.</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">📖 Cómo se llama en los papers</div>
+          A una matriz cuadrada así se la llama <b>matriz ortogonal</b> y suele escribirse con la letra $\mathbf{Q}$ (o $\mathbf{U}, \mathbf{V}$). Cumple dos reglas en una sola ecuación:
+          $$\mathbf{Q}^\top \mathbf{Q} = \mathbf{I}$$
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Ejemplo concreto: matriz de rotación 2D por ángulo $\theta$:</div>
+        <div class="formula-stage" style="padding:12px;font-size:15px">
+          $$\mathbf{Q}(\theta) = \begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix}$$
+        </div>
+        <pre style="font-size:12.3px;margin-top:8px"><code class="py">import math, torch
+th = math.radians(30)
+Q = torch.tensor([[math.cos(th), -math.sin(th)],
+                  [math.sin(th),  math.cos(th)]])
+Q.T @ Q   # -> [[1., 0.], [0., 1.]] = Identidad I!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: LABORATORIO INTERACTIVO DE ROTACION -->
+  <section class="slide" id="slide-4" data-title="Laboratorio: girá el plano y comprobá que nada se deforma">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">03 · Laboratorio visual interactivo</div>
+        <h2>Girá la rueda y vigilá los 3 números que <b>nunca cambian</b></h2>
+        <p style="font-size:14.8px">Mové el ángulo $\theta$ de la matriz ortogonal $\mathbf{Q}(\theta)$ y fijate qué pasa con dos flechas cualquiera $\mathbf{x}$ (azul) y $\mathbf{y}$ (verde):</p>
+
+        <div class="slider-row" style="margin:12px 0">
+          <label>Ángulo de rotación $\theta$: <b id="c8f-ang-val">35°</b></label>
+          <input type="range" id="c8f-ang" min="-180" max="180" step="1" value="35">
+        </div>
+
+        <div class="aha-pill" style="font-size:14px">
+          <div class="tag">✅ 3 invariantes mágicos</div>
+          1) Largo de $\mathbf{Q}\mathbf{x}$ = largo de $\mathbf{x}$.<br>
+          2) Producto punto $(\mathbf{Q}\mathbf{x})\cdot(\mathbf{Q}\mathbf{y}) = \mathbf{x}\cdot\mathbf{y}$.<br>
+          3) Determinante $|\det(\mathbf{Q})| = 1$.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Mové el slider de ángulo para rotar todo el espacio rígidamente</div>
+        <canvas id="c8f-s4-canvas"></canvas>
+        <div class="stat-row" id="c8f-s4-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: POR QUE EL CTRL+Z ES GRATIS -->
+  <section class="slide" id="slide-5" data-title="Por qué el Ctrl+Z de una ortogonal es gratis: Q⁻¹ = Qᵀ">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · El regalo de ingeniería</div>
+        <h2>Para deshacer una rotación, solo hacés <code>Q.T</code></h2>
+        <p style="font-size:15px">En el Cap. 12 vimos que calcular $\mathbf{W}^{-1}$ en general cuesta $O(n^3)$ (carísimo). Pero mirá la ecuación de una matriz ortogonal:</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{Q}^\top \mathbf{Q} = \mathbf{I} \quad\Longrightarrow\quad \mathbf{Q}^{-1} = \mathbf{Q}^\top$$
+        </div>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">⚡ ¡Cero cuentas!</div>
+          Dar vuelta las filas y columnas (<code>Q.T</code>) ya te da la inversa exacta. No hay que resolver sistemas ni dividir por determinantes.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Por qué ocurre (pensalo con productos punto):</div>
+        <p style="font-size:14px">En $\mathbf{Q}^\top \mathbf{Q}$, la celda `[i, j]` es el producto punto entre la <b>columna `i`</b> y la <b>columna `j`</b> de $\mathbf{Q}$:</p>
+        <ul style="font-size:14px;line-height:1.7;margin:6px 0 10px 18px">
+          <li>Si `i == j` (diagonal): una columna consigo misma → largo² = <b>`1`</b>.</li>
+          <li>Si `i != j` (afuera): dos columnas a `90°` → producto punto = <b>`0`</b>.</li>
+        </ul>
+        <p style="font-size:14px;margin:0">Resultado: `1` en la diagonal y `0` afuera = <b>¡la Identidad $\mathbf{I}$!</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: DONDE APARECEN EN IA MODERNA -->
+  <section class="slide" id="slide-6" data-title="¿Dónde aparecen las matrices ortogonales en LLMs modernos?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · En la vida real de PyTorch y LLMs</div>
+        <h2>4 lugares donde vas a encontrarte con $\mathbf{Q}$</h2>
+        <ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+          <li><b>Inicialización ortogonal:</b> <code>nn.init.orthogonal_(capa.weight)</code> para arrancar redes profundas sin explosión.</li>
+          <li><b>RoPE (Cap. 33):</b> la posición de cada palabra en Llama/Qwen/Gemini se codifica <b>rotando</b> pares de números con $\mathbf{Q}(\theta)$!</li>
+          <li><b>SVD (Cap. 18):</b> toda matriz se descompone en 2 rotaciones ortogonales ($\mathbf{U}, \mathbf{V}^\top$) y un estiramiento.</li>
+          <li><b>Optimizador Muon / FastPolar-4 (Cap. 21 y 13):</b> ortogonaliza los gradientes en cada paso para entrenar más rápido y estable.</li>
+        </ul>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Crear una matriz ortogonal de cualquier tamaño en PyTorch:</div>
+        <pre style="font-size:12.5px"><code class="py">import torch, torch.nn as nn
+
+W = torch.empty(512, 512)
+nn.init.orthogonal_(W)
+
+# Verificamos que W.T @ W == I:
+err = (W.T @ W - torch.eye(512)).abs().max()
+print(f"Error máximo: {err:.2e}")   # -> ~1e-06 ✅</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: DETALLE UTIL — ORTOGONAL vs ORTONORMAL -->
+  <section class="slide" id="slide-7" data-title="Pequeña aclaración de vocabulario: ortogonal vs. ortonormal">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Aclaración para leer papers sin trabarse</div>
+        <h2>¿Por qué dicen "matriz ortogonal" si sus columnas son "ortonormales"?</h2>
+        <p style="font-size:15px">Es una pequeña rareza histórica de la matemática (conviene saberla para no dudar leyendo papers):</p>
+        <ul style="font-size:14.5px;line-height:1.75;margin:8px 0 12px 18px">
+          <li>Dos <b>vectores ortogonales</b> solo significa que están a <b>`90°`</b> (pueden tener cualquier largo).</li>
+          <li>Dos <b>vectores ortonormales</b> están a <b>`90°`</b> <i>y además</i> ambos tienen <b>largo `1`</b>.</li>
+          <li>Pero a una <b>matriz</b> hecha de columnas ortonormales, por tradición histórica, se la llama <b>matriz ortogonal</b> (¡no "ortonormal"!).</li>
+        </ul>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Resumen de bolsillo:</div>
+        <div class="formula-stage" style="padding:14px;font-size:15px">
+          $$\text{Columnas ortonormales} \;\Longleftrightarrow\; \mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$$
+        </div>
+        <p style="font-size:13.5px;color:var(--muted);margin:10px 0 0">Si en un paper leés <i>"let $\mathbf{Q}$ be an orthogonal matrix"</i>, siempre significa que sus columnas tienen largo `1`, están a `90°`, y $\mathbf{Q}^{-1} = \mathbf{Q}^\top$.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: RESUMEN Y PUENTE A 08G -->
+  <section class="slide dark" id="slide-8" data-title="Resumen y puente al Capítulo 14">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">07 · Resumen del Capítulo 13</div>
+        <h2>Ya dominás las rotaciones puras. Último paso del bloque: la sombra</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>08G</b>) cerramos el bloque de Matrices con una operación que parece mágica pero es obvia cuando la ves con una linterna: <b>las proyecciones ortogonales</b>.</p>
+
+        <div class="card" style="padding:12px 16px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Propiedad de $\mathbf{Q}$</th><th>Por qué importa en IA</th></tr>
+            <tr><td>$\mathbf{Q}^\top \mathbf{Q} = \mathbf{I}$</td><td>Columnas de largo `1` y a `90°` entre sí.</td></tr>
+            <tr><td>$\|\mathbf{Q}\mathbf{x}\|_2 = \|\mathbf{x}\|_2$</td><td>Conserva largos y ángulos → cero explosión en 100 capas.</td></tr>
+            <tr><td>$\mathbf{Q}^{-1} = \mathbf{Q}^\top$</td><td>El *Ctrl+Z* es gratis (solo trasponer).</td></tr>
+            <tr><td><code>nn.init.orthogonal_</code></td><td>Usado en inicialización, RoPE, SVD y Muon.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="14-proyecciones.html">Siguiente: Cap. 14 · Proyecciones (la sombra) →</a>
+          <a class="btn ghost-dark" href="12-inversa.html">← Repasar Cap. 12</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch08f-cover.jpg" alt="Brújula ortogonal" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch13-deck.js"></script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11 · Transpuesta e Identidad — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .tr-table { border-collapse: separate; border-spacing: 6px; margin: 10px auto; font-family: var(--mono); font-size: 14px; }
+    .tr-table td { padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--line); font-weight: 700; text-align: center; transition: all .25s ease; }
+    .tr-r0 { background: #fff1f0; border-color: #f4a49a !important; color: #b91c1c; }
+    .tr-r1 { background: #eff6ff; border-color: #93c5fd !important; color: #1d4ed8; }
+    .tr-r2 { background: #ecfdf5; border-color: #6ee7b7 !important; color: #047857; }
+    .id-table { border-collapse: separate; border-spacing: 5px; margin: 10px auto; font-family: var(--mono); font-size: 15px; }
+    .id-table td { width: 42px; height: 38px; border-radius: 8px; text-align: center; font-weight: 800; border: 1.5px solid var(--line); background: #fff; color: #94a3b8; }
+    .id-table td.diag { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="11">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 11 · Transpuesta e Identidad</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 09</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 11</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: Transpuesta e Identidad">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 11 · Parte 2 — Matrices paso a paso (4 de 7)</div>
+        <h1>Transpuesta e Identidad</h1>
+        <p class="lead">Dos herramientas súper simples que aparecen en casi todas las páginas de cualquier paper de IA: <b>dar vuelta una tabla</b> (<code>W.T</code>) y <b>la matriz que no cambia nada</b> (<code>I</code>).</p>
+        <p style="color:var(--muted);font-size:15px">Son chiquitas, obvias y te van a destrabar el resto del curso.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 11 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch08d-cover.jpg" alt="Una tabla reflejándose sobre su diagonal y una matriz cuadrada con diagonal dorada" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PRIMERO EL PROBLEMA — DIMENSIONES QUE NO ENCASTRAN -->
+  <section class="slide" id="slide-2" data-title="Primero el problema: dos tablas con el mismo shape no encastran">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">01 · Primero el problema</div>
+        <h2>Tenés dos tablas de tamaño <code>(3, 2)</code> y querés comparar cada fila contra cada fila</h2>
+        <p style="font-size:15px">Imaginá que tenés 3 preguntas (<code>Q</code>, shape <code>(3, 2)</code>) y 3 recuerdos (<code>K</code>, shape <code>(3, 2)</code>) y querés hacer el producto punto de cada pregunta contra cada recuerdo.</p>
+        <p style="font-size:15px">Probás <code>Q @ K</code>… y <b>¡explota!</b> Porque <code>(3, 2) @ (3, 2)</code> no encastra (el <code>2</code> y el <code>3</code> del medio no coinciden).</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 Lo que necesitamos</div>
+          Si acostamos la segunda tabla para que pase de <code>(3, 2)</code> a <b><code>(2, 3)</code></b> (sus filas pasan a ser columnas), ¡ahora sí encastran perfecto: <code>(3, 2) @ (2, 3) → (3, 3)</code>!
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Exactamente lo que hace la Atención de un Transformer (Cap. 32):</div>
+        <pre style="font-size:12.5px"><code class="py">import torch
+Q = torch.randn(3, 2)   # 3 preguntas, 2 rasgos
+K = torch.randn(3, 2)   # 3 recuerdos, 2 rasgos
+
+# Q @ K       -> 💥 RuntimeError (3x2 y 3x2)
+scores = Q @ K.T        # (3, 2) @ (2, 3) -> (3, 3) ✅</code></pre>
+        <p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Cada celda <code>scores[i, j]</code> es el producto punto entre la pregunta <code>i</code> y el recuerdo <code>j</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: EXISTE ESTO — LA TRANSPUESTA INTERACTIVA -->
+  <section class="slide" id="slide-3" data-title="Dar vuelta filas por columnas: la Transpuesta">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">02 · Existe esto</div>
+        <h2>Acostar las filas en columnas: la Transpuesta ($\mathbf{W}^\top$)</h2>
+        <p style="font-size:15px">Agarrás nuestra tabla de 3 choferes de Uber (shape <code>(3, 2)</code>) y la volcás sobre su diagonal: la <b>fila 0</b> pasa a ser la <b>columna 0</b>, la <b>fila 1</b> pasa a ser la <b>columna 1</b>, y la <b>fila 2</b> pasa a ser la <b>columna 2</b>.</p>
+        <p style="font-size:14.5px;color:var(--muted)">En los papers se escribe con una T chiquita arriba: $\mathbf{W}^\top$ (y en PyTorch: <code>W.T</code>). Cada celda cambia de lugar así: $(W^\top)_{j, i} = W_{i, j}$.</p>
+
+        <div class="btn-row" style="margin:12px 0">
+          <button class="btn primary" id="c8d-s3-flip">🔄 Dar vuelta (W ↔ W.T)</button>
+        </div>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div id="c8d-s3-title" style="font-size:13px;font-weight:800;color:var(--accent);margin-bottom:6px">Matriz original W · shape (3, 2)</div>
+        <div id="c8d-s3-table"></div>
+        <div class="stat-row" id="c8d-s3-stats" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: POR QUE EN PAPERS EL PRODUCTO PUNTO SE ESCRIBE a^T b -->
+  <section class="slide" id="slide-4" data-title="¿Por qué los papers escriben aᵀb en vez de a · b?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">03 · Traductor de papers</div>
+        <h2>Ahora entendés por qué los papers escriben $\mathbf{a}^\top \mathbf{b}$</h2>
+        <p style="font-size:15px">En los papers, un vector $\mathbf{a}$ de 3 números se piensa por defecto parado como una <b>columna</b> de tamaño <code>(3, 1)</code>.</p>
+        <p style="font-size:15px">Si querés multiplicar dos vectores <code>(3, 1)</code> y <code>(3, 1)</code> con la regla de matrices, no encastran. Pero si acostás el primero con la transpuesta ($\mathbf{a}^\top$, tamaño <code>(1, 3)</code>): <b><code>(1, 3) @ (3, 1) → (1, 1)</code></b> = ¡un solo número, el producto punto!</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">📖 Lectura instantánea de papers</div>
+          Cada vez que leas $\mathbf{a}^\top \mathbf{b}$ o $\mathbf{q}^\top \mathbf{k}$ en un paper, traducilo en tu cabeza al instante como <b>"producto punto entre $\mathbf{a}$ y $\mathbf{b}$"</b> (<code>torch.dot(a, b)</code>).
+        </div>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div class="formula-stage" style="padding:14px;font-size:15px">
+          $$\mathbf{a}^\top \mathbf{b} = \begin{bmatrix} 2 & 3 & 1 \end{bmatrix}_{(1\times 3)} \begin{bmatrix} 4 \\ 5 \\ 6 \end{bmatrix}_{(3\times 1)} = 2\cdot 4 + 3\cdot 5 + 1\cdot 6 = 29$$
+        </div>
+        <pre style="font-size:12.4px;text-align:left;margin-top:10px"><code class="py">a = torch.tensor([[2.], [3.], [1.]])   # (3, 1)
+b = torch.tensor([[4.], [5.], [6.]])   # (3, 1)
+a.T @ b                                # (1, 1) -> [[29.]]</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: PROPIEDAD (AB)^T = B^T A^T -->
+  <section class="slide" id="slide-5" data-title="¿Qué pasa si transponés un producto? (AB)ᵀ = BᵀAᵀ">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · Regla clave para backprop</div>
+        <h2>Si transponés dos matrices multiplicadas, <b>se da vuelta el orden</b></h2>
+        <p style="font-size:15px">Fijate en los shapes: si $\mathbf{A}$ es <code>(3, 2)</code> y $\mathbf{B}$ es <code>(2, 5)</code>, entonces $\mathbf{A}\mathbf{B}$ es <code>(3, 5)</code>, así que su transpuesta $(\mathbf{A}\mathbf{B})^\top$ tiene que ser <b><code>(5, 3)</code></b>.</p>
+        <p style="font-size:15px">Para obtener <code>(5, 3)</code> usando $\mathbf{A}^\top$ <code>(2, 3)</code> y $\mathbf{B}^\top$ <code>(5, 2)</code>, la única forma en que encastran es poniéndolas al revés: <code>(5, 2) @ (2, 3) → (5, 3)</code>.</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$(\mathbf{A}\mathbf{B})^\top = \mathbf{B}^\top \mathbf{A}^\top$$
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Verificación en 3 líneas de PyTorch:</div>
+        <pre style="font-size:12.5px"><code class="py">A = torch.randn(3, 2)
+B = torch.randn(2, 5)
+
+izq = (A @ B).T        # shape (5, 3)
+der = B.T @ A.T        # (5, 2) @ (2, 3) -> (5, 3)
+
+torch.allclose(izq, der)   # -> True!</code></pre>
+        <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.8px">
+          <div class="tag">🔁 ¿Dónde aparece esto?</div>
+          En backpropagation (Cap. 23): cuando el gradiente vuelve hacia atrás por una capa lineal <code>y = W @ x</code>, viaja multiplicando por <code>W.T</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: SEGUNDO CONCEPTO — LA MATRIZ QUE NO HACE NADA -->
+  <section class="slide" id="slide-6" data-title="¿Cuál es el número 1 en el mundo de las matrices?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · Segundo concepto del capítulo</div>
+        <h2>¿Cuál es la matriz que "no hace nada" (el <code>1</code> de las matrices)?</h2>
+        <p style="font-size:15px">Con números comunes, multiplicar por <b><code>1</code></b> deja todo igual ($7 \times 1 = 7$). ¿Existe una matriz que deje a <b>cualquier vector exactamente igual</b>?</p>
+        <p style="font-size:15px">¡Sí! Pensalo con el Cap. 10: si la columna 0 deja a $\hat{\mathbf{i}}$ en <code>[1, 0]</code> y la columna 1 deja a $\hat{\mathbf{j}}$ en <code>[0, 1]</code>, nada se movió.</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">📖 Cómo se llama en los papers</div>
+          A esa matriz cuadrada con <b><code>1</code> en la diagonal y <code>0</code> en todo el resto</b> se la llama <b>matriz Identidad</b> ($\mathbf{I}$). En PyTorch se crea con <code>torch.eye(n)</code> (por la pronunciación en inglés de la letra <i>"I"</i>).
+        </div>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">Elegí el tamaño de la Identidad $\mathbf{I}_n$:</div>
+        <div class="btn-row" id="c8d-s6-btns" style="justify-content:center;gap:6px;margin-bottom:8px">
+          <button class="btn primary" data-n="2">2×2</button>
+          <button class="btn" data-n="3">3×3</button>
+          <button class="btn" data-n="4">4×4</button>
+        </div>
+        <div id="c8d-s6-grid"></div>
+        <pre style="font-size:12.4px;text-align:left;margin-top:10px"><code class="py" id="c8d-s6-code">I = torch.eye(2)
+x = torch.tensor([4.0, 10.0])
+I @ x   # -> tensor([4., 10.])  ¡Idéntico!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: IDENTIDAD CON MATRICES Y CONEXIONES RESIDUALES -->
+  <section class="slide" id="slide-7" data-title="¿Para qué sirve en IA una matriz que no hace nada?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">06 · Por qué la Identidad está en todos los LLMs</div>
+        <h2>La Identidad es la autopista de las <b>conexiones residuales</b></h2>
+        <p style="font-size:15px">En una red muy profunda (ej. 80 capas de un LLM), si inicializás cada capa cerca de <b>"no hacer nada"</b> ($\mathbf{I}$) más un ajuste chiquito ($\mathbf{W}$), la señal viaja limpia desde la capa 1 hasta la capa 80 sin romperse:</p>
+
+        <div class="formula-stage" style="padding:12px;margin:10px 0">
+          $$\mathbf{y} = \mathbf{x} + \mathbf{W}\mathbf{x} = (\mathbf{I} + \mathbf{W})\,\mathbf{x}$$
+        </div>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">🛣️ Autopista de gradientes</div>
+          Cuando veas <code>x = x + capa(x)</code> en un Transformer (Cap. 33), recordá esto: ese <code>x +</code> es literalmente sumarle la matriz Identidad $\mathbf{I}$ para que la red pueda aprender correcciones pequeñas en vez de reinventar todo desde cero.
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Si los pesos arrancan chicos, la capa arranca casi como $\mathbf{I}$:</div>
+        <pre style="font-size:12.5px"><code class="py">I = torch.eye(4)
+W_chica = 0.01 * torch.randn(4, 4)
+
+# Dos formas idénticas de escribir una conexión residual:
+y1 = x + W_chica @ x
+y2 = (I + W_chica) @ x
+
+torch.allclose(y1, y2)   # -> True!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: BONUS — MATRICES SIMETRICAS -->
+  <section class="slide" id="slide-8" data-title="Un caso especial famoso: cuando W = Wᵀ">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · Un apodo que vas a ver mucho en papers</div>
+        <h2>Cuando darla vuelta la deja igual: matriz simétrica</h2>
+        <p style="font-size:15px">¿Te acordás de la tabla de curvaturas (el <b>Hessiano</b> del Cap. 04) o una tabla de distancias entre ciudades? La distancia de Buenos Aires a Córdoba es igual a la de Córdoba a Buenos Aires.</p>
+        <p style="font-size:15px">Cuando una matriz cuadrada es un espejo perfecto sobre su diagonal ($\mathbf{S}^\top = \mathbf{S}$), en los papers se llama <b>matriz simétrica</b>.</p>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">✨ Truco para fabricar una simétrica siempre</div>
+          Para <i>cualquier</i> matriz $\mathbf{A}$, el producto $\mathbf{A}^\top \mathbf{A}$ es <b>siempre simétrico</b> (porque $(\mathbf{A}^\top \mathbf{A})^\top = \mathbf{A}^\top \mathbf{A}$). Va a ser la base de la SVD en el Cap. 18.
+        </div>
+      </div>
+
+      <div class="studio-card" style="text-align:center">
+        <div class="formula-stage" style="padding:14px;font-size:16px">
+          $$\mathbf{S} = \begin{bmatrix} 5 & {\color{#2563eb}2} & {\color{#e05a47}7} \\ {\color{#2563eb}2} & 9 & {\color{#059669}4} \\ {\color{#e05a47}7} & {\color{#059669}4} & 1 \end{bmatrix} = \mathbf{S}^\top$$
+        </div>
+        <pre style="font-size:12.4px;text-align:left;margin-top:10px"><code class="py">A = torch.randn(5, 3)
+S = A.T @ A                  # siempre (3, 3) simétrica!
+torch.allclose(S, S.T)       # -> True siempre!</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: RESUMEN Y PUENTE A 08E -->
+  <section class="slide dark" id="slide-9" data-title="Resumen y puente al Capítulo 12">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">08 · Resumen del Capítulo 11</div>
+        <h2>Ya tenés el <code>1</code> de las matrices. Ahora: ¿cómo hacemos <i>Ctrl+Z</i>?</h2>
+        <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo (<b>08E</b>) respondemos una pregunta clave: si una matriz movió un punto $\mathbf{x} \to \mathbf{y}$, <b>¿qué matriz lo devuelve exactamente a $\mathbf{x}$?</b></p>
+
+        <div class="card" style="padding:12px 16px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Símbolo / Código</th><th>Significado real</th></tr>
+            <tr><td>$\mathbf{W}^\top$ (<code>W.T</code>)</td><td>Volcar filas en columnas: <code>(m, n) → (n, m)</code>.</td></tr>
+            <tr><td>$\mathbf{a}^\top \mathbf{b}$</td><td>Notación matricial del producto punto <code>(1, d) @ (d, 1)</code>.</td></tr>
+            <tr><td>$(\mathbf{A}\mathbf{B})^\top = \mathbf{B}^\top \mathbf{A}^\top$</td><td>Al transponer un producto, se invierte el orden.</td></tr>
+            <tr><td>$\mathbf{I}$ (<code>torch.eye(n)</code>)</td><td>La matriz Identidad: <code>I @ x == x</code> (el <code>1</code> de matrices).</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="12-inversa.html">Siguiente: Cap. 12 · La Inversa (Ctrl+Z) →</a>
+          <a class="btn ghost-dark" href="10-matrices-espacio.html">← Repasar Cap. 10</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/ch08d-cover.jpg" alt="Transpuesta e identidad" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch11-deck.js"></script>
+</body>
+</html>

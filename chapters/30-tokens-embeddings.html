@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>30 · Texto como números: bytes, tokens y embeddings — AIMaths</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/deck.css">
+  <style>
+    .tok-input {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .tok-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(224, 90, 71, 0.14);
+    }
+    .tok-stream {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+    .tok-chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(24, 24, 27, 0.10);
+      font-family: var(--mono);
+      line-height: 1.25;
+      transition: transform 0.15s;
+    }
+    .tok-chip:hover { transform: translateY(-2px); }
+    .tok-chip .txt { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .tok-chip .id  { font-size: 10.5px; color: var(--muted); }
+    .emb-row-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      transition: all 0.18s;
+      margin-bottom: 6px;
+    }
+    .emb-row-btn:hover { border-color: var(--accent); }
+    .emb-row-btn.active {
+      border-color: var(--accent);
+      background: #fff7ed;
+      box-shadow: 0 3px 10px rgba(224, 90, 71, 0.14);
+    }
+    .emb-cells {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      flex: 1;
+    }
+    .emb-cell {
+      text-align: center;
+      padding: 3px 2px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .bpe-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      margin-bottom: 7px;
+    }
+    .bpe-badge {
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body class="deck-mode" data-root="../" data-chapter="30">
+
+<!-- ==================== TOP BAR ==================== -->
+<header class="deck-topbar">
+  <div class="topbar-left">
+    <a class="brand-pill" href="../index.html"><span class="dot"></span>AIMaths</a>
+    <span class="chap-crumb">Cap. 30 · Texto como números: bytes, tokens y embeddings</span>
+  </div>
+  <div class="seg-progress" id="seg-progress"></div>
+  <div class="topbar-right">
+    <span class="slide-counter" id="slide-counter">01 / 14</span>
+    <button class="icon-btn" id="btn-index">☰ Índice</button>
+  </div>
+</header>
+
+<!-- ==================== SLIDE INDEX DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <h3>Capítulo 30</h3>
+  <ul class="drawer-list" id="drawer-list"></ul>
+</aside>
+
+<!-- ==================== SLIDE STAGE ==================== -->
+<main class="deck-stage">
+
+  <!-- SLIDE 1: PORTADA -->
+  <section class="slide" id="slide-1" data-title="Portada: texto como números">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">Capítulo 30 · Parte 5 — Modelos de lenguaje</div>
+        <h1>Texto como números: bytes, tokens y embeddings</h1>
+        <p class="lead">Una red neuronal solo sabe multiplicar matrices de <code>float</code>. Antes de predecir una sola palabra, tenemos que <b>traducir el lenguaje humano a vectores</b>.</p>
+        <p style="color:var(--muted);font-size:15px">Hoy vamos desde BPE y codificación de fuente (fertilidad $\phi$ y BPB), pasando por representaciones clásicas hasta <code>nn.Embedding</code> y la segmentación paralela por bytes en $O(\log L_c)$ de nuestra red.</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo 30 →</button>
+        </div>
+      </div>
+      <div class="art-frame">
+        <img src="../img/ch19-tokens.jpg" alt="Red luminosa de palabras conectadas como vectores en el espacio" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: LAS REDES NO LEEN LETRAS, LEEN IDS -->
+  <section class="slide" id="slide-2" data-title="Paso 1: de texto a IDs enteros">
+    <div class="slide-inner">
+      <div class="eyebrow">01 · Tokenización</div>
+      <h2>Las redes no leen letras: leen listas de IDs enteros</h2>
+      <p class="lead">Para una computadora, <code>"Hola mundo"</code> primero se trocea en piezas llamadas <b>tokens</b>, y a cada pieza se le asigna un número entero en <code>0..V-1</code> (donde $V$ es el tamaño del <b>vocabulario</b>).</p>
+
+      <div class="pill-grid" style="margin-top:16px">
+        <div class="pill-card">
+          <div class="ico">🔤</div>
+          <h4>Por palabras enteras</h4>
+          <p><code>"gato" → 412</code>. Problema: el vocabulario explota ($V &gt; 500.000$) y cualquier typo (<code>"gatooo"</code>) se rompe en <code>&lt;UNK&gt;</code>.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">🧩</div>
+          <h4>Subwords / BPE (GPT, Llama)</h4>
+          <p>Junta pedazos frecuentes: <code>"jugando" → ["jug", "ando"]</code>. Balance dulce: $V \approx 50\text{k–}128\text{k}$ y secuencias cortas.</p>
+        </div>
+        <div class="pill-card">
+          <div class="ico">💾</div>
+          <h4>Nivel byte (UTF-8, nuestra red)</h4>
+          <p>Usa los bytes crudos <code>0..255</code> más <code>PAD=256</code> ($V = 257$ en <code>red/</code>). Cero tokenizador externo, cero <code>&lt;UNK&gt;</code>, entiende cualquier idioma o binario.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:16px">
+        <div class="tag">💡 ¡Ah, claro! El trade-off fundamental ($V$ vs. $T$)</div>
+        Cuanto más <b>chico</b> es el vocabulario $V$, más <b>larga</b> queda la secuencia $T$ para decir la misma frase. Un texto en bytes ($V=257$) suele ser ~3.5–4.5× más largo en tokens que en BPE ($V=50.000$).
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: BYTES VS BPE EN DETALLE -->
+  <section class="slide" id="slide-3" data-title="Bytes (0..255) vs. Subwords (BPE)">
+    <div class="slide-inner split even">
+      <div class="card" style="border-color:rgba(37,99,235,0.3)">
+        <div class="eyebrow" style="margin-bottom:6px;color:var(--c-x)">Opción A · Byte-level (UTF-8)</div>
+        <h3>Vocabulario fijo: <code>0..255</code> (+ <code>PAD=256</code>)</h3>
+        <p style="font-size:14.5px;color:var(--muted)">Cada carácter se codifica en 1 a 4 bytes con <code>texto.encode("utf-8")</code>:</p>
+        <pre style="margin:10px 0"><code class="py">list("Hola".encode("utf-8"))
+# -> [72, 111, 108, 97]   (4 tokens)
+
+list("café".encode("utf-8"))
+# -> [99, 97, 102, 195, 169]  ('é' = 2 bytes!)</code></pre>
+        <p style="font-size:14px;color:var(--ink-2)">✅ Funciona en español, chino, emojis y binario.<br>✅ Tabla de embeddings diminuta ($257 \times D$).<br>⚠️ Secuencias más largas ($T$ crece).</p>
+      </div>
+
+      <div class="card" style="border-color:rgba(217,119,6,0.3)">
+        <div class="eyebrow" style="margin-bottom:6px;color:var(--c-w)">Opción B · Subword BPE (GPT / Llama)</div>
+        <h3>Vocabulario aprendido: ~50k–128k</h3>
+        <p style="font-size:14.5px;color:var(--muted)"><b>Byte-Pair Encoding (BPE)</b> fusiona iterativamente los pares de símbolos más frecuentes del corpus:</p>
+        <pre style="margin:10px 0"><code class="py">bpe.encode("Hola mundo!")
+# -> ["Hola", " mundo", "!"]   (3 tokens)
+
+bpe.encode("desafortunadamente")
+# -> ["des", "afortun", "adamente"]</code></pre>
+        <p style="font-size:14px;color:var(--ink-2)">✅ Comprime ~3.5–4 bytes por token (contexto más largo).<br>⚠️ Frágil en bordes: espacios, números e idiomas raros.<br>⚠️ Tabla gigante ($128.000 \times D$).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: BPE PASO A PASO Y FRAGILIDAD EN BORDES -->
+  <section class="slide" id="slide-4" data-title="¿Cómo elegir 50.000 piezas sin hacerlo a mano?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">02 · El problema: ¿cómo elegir 50.000 subwords?</div>
+        <h2>¿Cómo construye BPE sus 50.000 piezas sin hacerlo a mano?</h2>
+        <p style="font-size:14px">Nadie escribe a mano un diccionario de 50.000 pedazos para cada idioma. Arrancamos con el alfabeto base $V_0$ y juntamos siempre el par vecino más repetido:</p>
+
+        <div class="bpe-step"><span>Paso 0: <code>c a s a · c a s i t a · c a s e r o</code></span><span class="bpe-badge">base $V_0$</span></div>
+        <div class="bpe-step"><span>Paso 1: par <code>("c","a")</code> aparece 3× → <code><b>ca</b> s a · <b>ca</b> s i t a · <b>ca</b> s e r o</code></span><span class="bpe-badge">merge #1</span></div>
+        <div class="bpe-step"><span>Paso 2: par <code>("ca","s")</code> aparece 3× → <code><b>cas</b> a · <b>cas</b> i t a · <b>cas</b> e r o</code></span><span class="bpe-badge">merge #2</span></div>
+        <div class="bpe-step"><span>Paso 3: par <code>("t","a")</code>, etc. hasta llegar al $V$ elegido</span><span class="bpe-badge">merge #$k$</span></div>
+
+        <p style="font-size:13.2px;color:var(--muted);margin-top:6px">En los papers, a esta regla de elegir siempre el par más frecuente $(a^\star, b^\star) = \arg\max_{(a,b)} f(a,b)$ se la llama <b>fusión voraz (<i>greedy</i>)</b>. Con <b>byte-level BPE</b> ($V_0 = 256$), jamás aparece <code>&lt;UNK&gt;</code>.</p>
+      </div>
+
+      <div>
+        <div class="eyebrow" style="color:var(--c-e)">⚠️ Por qué BPE falla en casos borde</div>
+        <div class="card" style="border-color:rgba(225,29,72,0.3)">
+          <pre style="margin:0;font-size:12.5px"><code class="py"># 1. El espacio pegado cambia el ID completo!
+bpe.encode("gato")    # -> [4210]        (1 token)
+bpe.encode(" gato")   # -> [18902]       (otro ID totalmente distinto!)
+
+# 2. Aritmética rota por cortes arbitrarios de dígitos:
+bpe.encode("1234")    # -> ["123", "4"]  (alineado a la derecha? no!)
+bpe.encode("12345")   # -> ["123", "45"] (la red ni ve las unidades!)
+
+# 3. Código y typos:
+bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px">
+          <div class="tag">🧠 Impuesto de cómputo en otros idiomas</div>
+          Como BPE se entrena mayormente en inglés, una frase en español, árabe o hindi sufre muchos más cortes por palabra que su traducción al inglés: pagás <b>2× a 3× más tokens</b> por decir exactamente lo mismo!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: LABORATORIO TOKENIZADOR EN VIVO -->
+  <section class="slide" id="slide-5" data-title="Laboratorio: Tokenizador en vivo">
+    <div class="slide-inner">
+      <div class="eyebrow">03 · Probalo en vivo</div>
+      <h2>Escribí cualquier frase: Bytes UTF-8 vs. Subwords</h2>
+
+      <div class="studio-card" style="margin-top:10px">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <input type="text" id="c19-s4-input" class="tok-input" style="flex:1;min-width:240px" value="Hola mundo! ¿Cómo anda el café? 🚀" aria-label="Texto a tokenizar">
+        </div>
+        <div class="btn-row" style="margin-top:0;margin-bottom:12px">
+          <button class="btn" data-sample="Hola mundo! ¿Cómo anda el café? 🚀">🇪🇸 Español + Emoji</button>
+          <button class="btn" data-sample="def attention(q, k, v): return softmax(q @ k.T) @ v">🐍 Python</button>
+          <button class="btn" data-sample="La inteligencia artificial predice el siguiente token.">🧠 Frase LLM</button>
+        </div>
+
+        <div class="split even" style="gap:16px;align-items:start">
+          <div class="card" style="padding:14px 16px;background:var(--surface-tint)">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--c-x)">💾 Bytes UTF-8 (V = 256 + PAD)</span>
+              <span class="stat-chip" id="c19-s4-bcount"></span>
+            </div>
+            <div class="tok-stream" id="c19-s4-bytes"></div>
+          </div>
+
+          <div class="card" style="padding:14px 16px;background:var(--surface-tint)">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--c-w)">🧩 Subwords estilo BPE (V ≈ 50k)</span>
+              <span class="stat-chip good" id="c19-s4-scount"></span>
+            </div>
+            <div class="tok-stream" id="c19-s4-subwords"></div>
+          </div>
+        </div>
+
+        <div class="stat-row" id="c19-s4-stats" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: CODIFICACIÓN DE FUENTE, FERTILIDAD Y BPB -->
+  <section class="slide" id="slide-6" data-title="¿Cómo comparar dos modelos con distinto vocabulario?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">04 · El problema: ¿cuál modelo ganó de verdad?</div>
+        <h2>¿Cuál modelo comprimió mejor el texto de verdad?</h2>
+        <p style="font-size:14px">Modelo A (BPE) tiene loss <b><code>3.0 bits/token</code></b>. Modelo B (bytes) tiene <b><code>1.0 bit/byte</code></b>. ¿Ganó B? ¡Esperá! En <code>1000 bytes</code>, A usa solo <code>280 tokens</code>: gasta <code>280 × 3.0 = 840 bits</code> = <b><code>0.84 bits/byte</code></b>. ¡Ganó A! La loss por token engaña si no la multiplicás por cuántos tokens genera por byte.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.4px;margin:4px 0">En los papers, a esa relación tokens/byte se la llama <b>fertilidad</b> y se escribe $\phi_{\text{tok/byte}}$:</p>
+          <div class="formula-stage" style="margin:6px 0;padding:8px 12px;font-size:0.94em">
+            $$\phi_{\text{tok/byte}} \;=\; \frac{T_{\text{tok}}}{T_{\text{bytes}}}, \qquad \text{BPB} \;=\; \frac{\mathcal{L}}{\ln 2}\cdot \phi_{\text{tok/byte}} \;=\; H_{\text{bits}}\cdot \phi_{\text{tok/byte}}$$
+          </div>
+
+          <pre style="font-size:12.2px"><code class="py"><span class="code-line" id="c19-f1">t_bytes = len(texto.encode("utf-8"))  # ej. 1000 bytes</span><span class="code-line" id="c19-f2">t_tok   = len(bpe.encode(texto))      # ej. 280 tokens</span><span class="code-line" id="c19-f3">phi     = t_tok / t_bytes             # 0.28 tok/byte</span><span class="code-line" id="c19-f4">bpb     = (loss_nats / math.log(2)) * phi</span></code></pre>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c19-f1,c19-f2"><div class="sym">$T_{\text{tok}}, T_{\text{bytes}}$</div><div class="desc">Largo de la misma frase en tokens BPE vs. bytes UTF-8 crudos.</div></div>
+          <div class="sym-card" data-lines="c19-f3"><div class="sym">$\phi_{\text{tok/byte}}$</div><div class="desc"><b>Fertilidad</b>: factor de compresión (para pure-byte, $\phi = 1$).</div></div>
+          <div class="sym-card" data-lines="c19-f4"><div class="sym">$H_{\text{bits}} = \frac{\mathcal{L}}{\ln 2}$</div><div class="desc">Sorpresa promedio por token en bits (Cap. 29).</div></div>
+          <div class="sym-card" data-lines="c19-f4"><div class="sym">$\text{BPB}$</div><div class="desc">Bits por byte real: métrica justa independiente del vocabulario!</div></div>
+        </div>
+
+        <div data-step="2" class="llm-pill" style="margin-top:10px;font-size:13.2px">
+          <div class="tag">⚠️ Símbolo sobrecargado $\phi$</div>
+          Acá $\phi$ es la <b>fertilidad</b> del tokenizador; en el Cap. 22 era una <b>función de activación</b> genérica $\phi(z)$, y en el Cap. 27 $\Phi(z)$ era la <b>CDF Gaussiana</b>!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: POR QUÉ LOS IDS SUELTOS NO ALCANZAN -->
+  <section class="slide" id="slide-7" data-title="¿Por qué un ID entero no sirve directo?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">05 · El problema de los IDs enteros</div>
+        <h2>¡Oh no! ¿Por qué no le pasamos el <code>42</code> directo a la red?</h2>
+        <p>Ya convertimos texto en IDs enteros. Imaginá que en nuestro vocabulario:</p>
+        <pre style="margin:12px 0"><code class="py">vocab = {
+    "gato":  42,
+    "perro": 8190,
+    "auto":  43,
+}</code></pre>
+        <p>Si entraras esos enteros directo a una capa lineal $w \cdot x + b$, la red asumiría que <code>"gato"</code> (42) es casi idéntico a <code>"auto"</code> (43) y que <code>"perro"</code> (8190) es <b>195 veces más grande</b> que un gato. ¡Un disparate total!</p>
+      </div>
+
+      <div>
+        <div class="card" style="border-color:rgba(224,90,71,0.3)">
+          <h3>Los IDs son como números de DNI</h3>
+          <p style="font-size:15px;color:var(--ink-2)">Que tu DNI sea <code>35.000.000</code> y el de tu amigo <code>35.000.001</code> no significa que se parezcan en nada, ni que promediarlos dé a un tercer amigo.</p>
+          <p style="font-size:15px;color:var(--ink-2)">Necesitamos representar cada token con una <b>lista de coordenadas aprendibles</b> (un vector de dimensión $D$, ej. $D = 768$), donde las palabras con significado parecido vivan <b>cerca en el espacio</b>.</p>
+        </div>
+
+        <div data-step="1" class="aha-pill">
+          <div class="tag">💡 ¡Ah, claro! De DNI a coordenadas (Embeddings)</div>
+          Ese vector de $D$ números reales se llama <b>embedding</b>. Al principio arranca con números al azar, y durante el entrenamiento el descenso de gradiente mueve cada token a su rincón del mapa.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: DE BOW / TF-IDF A WORD2VEC Y CONTEXTUALES -->
+  <section class="slide" id="slide-8" data-title="Tres generaciones para representar palabras">
+    <div class="slide-inner">
+      <div class="eyebrow">06 · Cómo se resolvió en 3 generaciones</div>
+      <h2>De contar palabras a aprender geometría del significado</h2>
+      <p class="lead">Para salir de los IDs sueltos, NLP recorrió tres etapas que explican por qué los embeddings modernos funcionan así:</p>
+
+      <div class="pill-grid" style="margin-top:14px">
+        <div class="pill-card" style="border-top:4px solid var(--muted)">
+          <div class="ico">📊</div>
+          <h4>1. BoW y TF-IDF (clásico disperso)</h4>
+          <p><i>Bag-of-Words</i> cuenta cuántas veces aparece cada palabra en un vector gigante de dimensión $|V|$ (casi todo ceros). <b>TF-IDF</b> pesa palabras raras sobre frecuentes. Límites: ignora el orden (<code>"perro muerde"</code> == <code>"muerde perro"</code>) y <code>"gato"</code> es ortogonal a <code>"felino"</code>.</p>
+        </div>
+        <div class="pill-card" style="border-top:4px solid var(--c-w)">
+          <div class="ico">🧭</div>
+          <h4>2. Word2Vec / GloVe (2013–2014, estático)</h4>
+          <p>Aprende una fila densa fija en $\mathbb{R}^{100\text{–}300}$ prediciendo palabras vecinas (objetivo contrastivo estilo <code>InfoNCE</code>, Cap. 29). Captura geometría lineal (<code>rey - hombre + mujer ≈ reina</code>), pero falla con la <b>polisemia</b>: <code>"banco"</code> (plaza) y <code>"banco"</code> (dinero) comparten un único vector promediado!</p>
+        </div>
+        <div class="pill-card" style="border-top:4px solid var(--c-x)">
+          <div class="ico">✨</div>
+          <h4>3. Embeddings contextuales (LLMs)</h4>
+          <p>La tabla de entrada sigue siendo un lookup estático, pero las capas siguientes (Caps. 32–22) mezclan el vector con toda la frase: <code>"banco"</code> sale con dos representaciones $\mathbf{h}_t$ totalmente distintas según el contexto.</p>
+        </div>
+      </div>
+
+      <div data-step="1" class="aha-pill" style="margin-top:14px">
+        <div class="tag">💡 ¡Ah, claro! De vectores hechos a mano a tablas aprendibles</div>
+        Pasamos de vectores dispersos en $\mathbb{R}^{|V|}$ a tablas densas $\mathbf{E} \in \mathbb{R}^{V \times D}$ aprendidas por descenso de gradiente junto con el resto de la red.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: LA TABLA DE EMBEDDINGS NO ES MAGIA -->
+  <section class="slide" id="slide-9" data-title="¿Cómo se convierte un ID en su vector de coordenadas?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">07 · La tabla de coordenadas</div>
+        <h2>Buscar un embedding es literalmente <code>tabla[id]</code></h2>
+        <p style="font-size:14.2px">No hay ninguna fórmula misteriosa: es una matriz $\mathbf{E} \in \mathbb{R}^{V \times D}$ donde indexás la fila de cada ID. Ej. con 3 tokens y $D=2$: si $\mathbf{E} = [[0.1, 0.2],\, [0.8, -0.3],\, [-0.5, 0.4]]$, pedir el ID <code>1</code> devuelve la fila 1: <code>[0.8, -0.3]</code> (idéntico a <code>[0, 1, 0] @ E</code>). En PyTorch esta tabla se llama <code>nn.Embedding</code>:</p>
+
+        <div class="formula-stage" style="margin:10px 0;padding:10px 14px">
+          $$\mathbf{x}_t \;=\; \mathbf{E}[\,\text{id}_t\,] \;=\; \mathbf{e}_{\text{id}_t}^\top \mathbf{E} \;\in\; \mathbb{R}^{D}$$
+        </div>
+
+        <pre><code class="py"><span class="code-line" id="c19-l1">E = nn.Embedding(V, D)      # matriz (V, D) de perillas</span><span class="code-line" id="c19-l2">ids = torch.tensor([72, 111, 108, 97])  # shape: (T,)</span><span class="code-line" id="c19-l3">x = E(ids)                  # lookup: tabla[ids]</span><span class="code-line" id="c19-l4"># F.one_hot(ids, V).float() @ E.weight == x  (idéntico!)</span></code></pre>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px">📖 1. ¿Qué hace? · 2. Pasá el mouse para leer la fórmula</div>
+        <div class="sym-grid" style="grid-template-columns:1fr 1fr">
+          <div class="sym-card" data-lines="c19-l1"><div class="sym">$V$</div><div class="desc">Tamaño del vocabulario (filas de la matriz $\mathbf{E}$).</div></div>
+          <div class="sym-card" data-lines="c19-l1"><div class="sym">$D$ (o $d_{\text{model}}$)</div><div class="desc">Dimensión de cada vector (cantidad de columnas).</div></div>
+          <div class="sym-card" data-lines="c19-l2"><div class="sym">$\text{id}_t$</div><div class="desc">Entero en $\{0, \dots, V-1\}$ del token en la posición $t$.</div></div>
+          <div class="sym-card" data-lines="c19-l3,c19-l4"><div class="sym">$\mathbf{e}_{\text{id}_t}^\top \mathbf{E}$</div><div class="desc">Multiplicar un vector one-hot fila por $\mathbf{E}$ extrae exacto la fila $\text{id}_t$ — pero indexar es $O(1)$!</div></div>
+        </div>
+
+        <div data-step="1" class="llm-pill" style="margin-top:12px;font-size:13.5px">
+          <div class="tag">⚠️ Símbolo sobrecargado $V$</div>
+          En este capítulo $V$ es el tamaño del <b>vocabulario</b> (escalar, ej. $257$ o $50.000$). En el Cap. 16 $\mathbf{V}^\top$ era la matriz derecha de SVD, y en el Cap. 32 $\mathbf{V}$ pasará a nombrar los <b>Values</b> de Atención!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: INTERACTIVO TABLA DE EMBEDDINGS + MAPA 2D -->
+  <section class="slide" id="slide-10" data-title="Interactivo: mirá adentro de la tabla">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">08 · Geometría del significado</div>
+        <h2>Hacé clic en una fila de <code>E</code></h2>
+        <p style="font-size:15px">Cada fila es un vector aprendido. Fijate cómo tokens con significado parecido tienen números parecidos (y caen cerca en el mapa de la derecha):</p>
+        <div id="c19-s7-table" style="margin-top:10px"></div>
+        <div class="stat-row" id="c19-s7-sim" style="margin-top:10px"></div>
+      </div>
+
+      <div class="studio-card">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">PROYECCIÓN 2D DEL ESPACIO DE EMBEDDINGS (similitud coseno)</div>
+        <canvas id="c19-s7-canvas"></canvas>
+        <div class="stat-row"><span class="stat-chip good" id="c19-s7-info"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: SEGMENTACIÓN PURE-BYTE EN PARALELO -->
+  <section class="slide" id="slide-11" data-title="¿Cómo agrupar bytes en palabras en paralelo?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">09 · El problema: comprimir bytes SIN BPE y en paralelo</div>
+        <h2>¿Cómo detectar bordes de palabra sin frenar a la GPU?</h2>
+        <p style="font-size:14px">En pure-byte ($V=257$), <code>"el gato "</code> ocupa 8 pasos (~4× más largo que BPE). Queremos agruparlo en <code>["el", "gato"]</code> <b>sin diccionario BPE</b> — <b>😱 ¡Oh no!</b> Un <code>for</code> byte a byte recorre 1.024 pasos secuenciales y frena a la GPU! Necesitamos detectar bordes de palabra <b>en paralelo</b>.</p>
+
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px"><b>✅ La idea:</b> en vez de caminar de a 1 paso, duplicás el salto en cada ronda (<code>1, 2, 4, 8, ...</code>): ¡para <code>1.024 bytes</code> hacés solo <b>10 pasos paralelos</b>! Clasificamos cada byte en 3 clases (<code>0</code>=letra, <code>1</code>=punt./<code>PAD</code>, <code>2</code>=espacio) con una máquina de $S = 32 + 16 - 1 = 47$ estados.</p>
+          <p style="font-size:13.4px;color:var(--muted)">En los papers (y en <code>StreamingWordSegmenter</code> de <code>red/</code>), esto combina un <b>autómata finito determinista (DFA)</b> con <b>duplicación de saltos (<i>pointer-doubling</i>)</b> en $O(\log L_c)$.</p>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <pre style="font-size:12px"><code class="py"># Scan paralelo O(log L_c) por duplicación de saltos (pointer-doubling)
+stride = 1
+while stride &lt; L_c:
+    # compongo la transición [t - stride -> t] con [t - 2*stride -> t - stride]
+    nxt = trans.clone()
+    nxt[:, stride:] = trans[:, stride:].gather(2, trans[:, :-stride])
+    trans = nxt
+    stride &lt;&lt;= 1   # 1, 2, 4, 8, ... (¡solo 10 pasos para 1024 bytes!)</code></pre>
+
+        <div data-step="2" class="llm-pill" style="margin-top:12px;font-size:13.3px">
+          <div class="tag">⚠️ Símbolo sobrecargado $S$</div>
+          Acá $S = 47$ cuenta los <b>estados del autómata DFA</b>; en el Cap. 05 $S = \sqrt{L}$ nombraba la cantidad de <b>checkpoints</b> de memoria en autograd.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: POOLING CAUSAL BYTE -> PALABRA -->
+  <section class="slide" id="slide-12" data-title="¿Cómo resumir los bytes de cada palabra en 1 vector?">
+    <div class="slide-inner split even">
+      <div>
+        <div class="eyebrow">10 · De bordes de palabra a vectores de palabra</div>
+        <h2>De los bytes de una palabra a un solo vector</h2>
+        <p style="font-size:14.2px">El autómata ya marcó en paralelo dónde termina cada palabra, pero <code>"gato"</code> todavía son 4 vectores de bytes separados. ¿Cómo los resumimos en <b>1 solo vector</b> sin perder las letras más importantes?</p>
+
+        <div data-step="1">
+          <p style="font-size:13.8px;margin-top:6px"><b>✅ La idea:</b> cada byte $t$ recibe un puntaje de importancia $s_t \in (0, 1)$ con <code>sigmoid</code> (Cap. 22) y hacemos un <b>promedio ponderado</b> dentro de la palabra. A esto se lo llama <b>pooling causal ponderado</b> (byte $\to$ palabra):</p>
+          <div class="formula-stage" style="margin:8px 0;padding:8px 12px;font-size:0.94em">
+            $$\mathbf{w}_m \;=\; \frac{\sum_{t \in \text{palabra}_m} s_t\,\mathbf{h}_t}{\max\!\big(\sum_{t \in \text{palabra}_m} s_t,\, 10^{-4}\big)}$$
+          </div>
+        </div>
+      </div>
+
+      <div data-step="1">
+        <pre style="font-size:12.2px"><code class="py"># Peso aprendible por byte (evita división por 0 con +1e-4)
+s = torch.sigmoid(score_proj(h_bytes)) + 1e-4
+# Promedio ponderado dentro de cada palabra marcada por el DFA:
+# 64 bytes -> ~13 vectores de palabra (4.92x compresión!)</code></pre>
+
+        <div class="card" style="border-color:rgba(5,150,105,0.35);margin-top:12px">
+          <h4 style="color:var(--c-y)">⚡ Lo mejor de ambos mundos en <code>red/</code></h4>
+          <p style="font-size:13.8px;color:var(--ink-2)">Conservás la entrada pure-byte ($V=257$, cero <code>&lt;UNK&gt;</code>, cero sesgo de idioma) y además comprimís <b>64 bytes en ~13 palabras</b> (<code>4.92×</code>) sin diccionario BPE fijo!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: DE TEXTO CRUDO A TENSOR (B, T, D) -->
+  <section class="slide" id="slide-13" data-title="De texto crudo a tensor (B, T, D)">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">11 · Código real en PyTorch</div>
+        <h2>Del string al tensor que entra al Transformer</h2>
+        <p>En cualquier LLM real (incluida nuestra red byte-level con <code>V = 257</code>), el camino completo de entrada ocupa menos de 10 líneas:</p>
+        <div class="aha-pill" style="margin-top:14px">
+          <div class="tag">💡 Weight Tying (el truco de ida y vuelta)</div>
+          Al final del modelo, para convertir el vector de salida de dimensión $D$ de vuelta en $V$ logits sobre el vocabulario, muchos LLMs reutilizan la <b>misma matriz $\mathbf{E}^\top$</b> (<code>lm_head.weight = emb.weight</code>). ¡Ahorra millones de parámetros y mejora la generalización!
+        </div>
+      </div>
+
+      <div>
+        <pre style="font-size:13.5px"><code class="py">import torch
+import torch.nn as nn
+
+V, D = 257, 512                     # 0..255 UTF-8 + PAD=256
+emb = nn.Embedding(V, D, padding_idx=256)
+
+frases = ["Hola!", "Chau!"]         # Batch B = 2, largo T = 5 bytes
+ids = torch.tensor([list(s.encode("utf-8")) for s in frases])
+# ids.shape -> (2, 5)  [enteros 0..255]
+
+x = emb(ids)                        # lookup de filas en paralelo
+# x.shape   -> (2, 5, 512)  = (B, T, D)
+
+# Y al final, para predecir el próximo token:
+lm_head = nn.Linear(D, V, bias=False)
+lm_head.weight = emb.weight         # weight tying (E^T)</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 14: CIERRE CINEMÁTICO -->
+  <section class="slide dark" id="slide-14" data-title="Resumen y puente al Capítulo 31">
+    <div class="slide-inner split">
+      <div>
+        <div class="eyebrow">12 · Resumen del Capítulo 30</div>
+        <h2>El texto ya es un tensor <code>(B, T, D)</code></h2>
+        <p style="color:#cbd5e1;font-size:15.5px">Ya sabemos convertir cualquier texto en vectores aprendibles — desde BPE y Word2Vec hasta segmentación pure-byte por DFA. Ahora viene la pregunta central: <b>¿cómo predice la red el token que sigue?</b></p>
+
+        <div class="card" style="padding:14px 18px;margin-top:12px">
+          <table class="neat" style="font-size:13px">
+            <tr><th>Concepto</th><th>Qué es en código real</th></tr>
+            <tr><td><b>Byte-level vs. BPE</b></td><td>$V=257$ (<code>0..255 + PAD</code>) sin tokenizador vs. BPE voraz $V\approx 50\text{k–}128\text{k}$.</td></tr>
+            <tr><td><b>Fertilidad $\phi$ &amp; BPB</b></td><td>$\text{BPB} = H_{\text{bits}}\cdot\phi_{\text{tok/byte}}$ compara vocabularios sin trampa.</td></tr>
+            <tr><td><b>BoW $\to$ Word2Vec $\to$ <code>Embedding</code></b></td><td>De conteos dispersos a filas densas $\mathbf{E}[\text{id}_t] \in \mathbb{R}^D$ (y <i>weight tying</i> $\mathbf{E}^\top$).</td></tr>
+            <tr><td><b>Segmentación DFA $O(\log L_c)$</b></td><td>Autómata causal de $S=47$ estados + pooling ponderado ~5× sin BPE.</td></tr>
+          </table>
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+          <a class="btn primary" href="31-autorregresivo.html">Siguiente: Cap. 31 (Predecir el siguiente token) →</a>
+          <a class="btn ghost-dark" href="../index.html">Mapa del Curso</a>
+        </div>
+      </div>
+
+      <div class="art-frame">
+        <img src="../img/part5-attn.jpg" alt="Flujo de tokens vectoriales iluminados entrando a un modelo de lenguaje" class="anim-kenburns parallax">
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== BOTTOM DOCK ==================== -->
+<nav class="deck-dock">
+  <button class="dock-btn" id="dock-prev">← Anterior</button>
+  <div class="step-dots" id="step-dots"></div>
+  <button class="dock-btn next" id="dock-next">Siguiente →</button>
+</nav>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../js/deck.js"></script>
+<script src="../js/plot-lib.js"></script>
+<script src="../js/ch30-deck.js"></script>
+</body>
+</html>

@@ -1,143 +1,87 @@
-// Interactive widgets for Chapter 20: Predecir el siguiente token
+// Interactive visuals for Chapter 10E — Número de condición κ
 (function () {
-  const { Plot, C, linkSymbols } = window.AIMPlot;
-  const resizers = [];
-  window.addEventListener("resize", () => resizers.forEach((f) => f()));
-
-  // ============ SLIDE 5: Step-by-step Autoregressive Generator ============
-  function initSlide5() {
-    const cv = document.getElementById("c20-s4-canvas");
-    const tape = document.getElementById("c20-s4-tape");
-    const btnStep = document.getElementById("c20-s4-step");
-    const btnReset = document.getElementById("c20-s4-reset");
-    const out = document.getElementById("c20-s4-out");
-    const title = document.getElementById("c20-s4-title");
-    if (!cv || !tape) return;
-
-    const STEPS = [
-      {
-        ctx: ["El"],
-        labels: ["gato", "perro", "sol", "auto"],
-        probs: [0.46, 0.28, 0.16, 0.10],
-        picked: "gato",
-      },
-      {
-        ctx: ["El", "gato"],
-        labels: ["negro", "duerme", "come", "salta"],
-        probs: [0.42, 0.31, 0.17, 0.10],
-        picked: "negro",
-      },
-      {
-        ctx: ["El", "gato", "negro"],
-        labels: ["se", "mira", "corre", "salta"],
-        probs: [0.54, 0.20, 0.15, 0.11],
-        picked: "se",
-      },
-      {
-        ctx: ["El", "gato", "negro", "se"],
-        labels: ["durmió", "escapó", "sentó", "escondió"],
-        probs: [0.58, 0.18, 0.14, 0.10],
-        picked: "durmió",
-      },
-      {
-        ctx: ["El", "gato", "negro", "se", "durmió"],
-        labels: ["en", "rápido", ".", "solo"],
-        probs: [0.48, 0.22, 0.19, 0.11],
-        picked: "en",
-      },
-      {
-        ctx: ["El", "gato", "negro", "se", "durmió", "en", "el", "sillón."],
-        labels: ["<EOS>", "Luego", "Mientras", "Y"],
-        probs: [0.74, 0.11, 0.09, 0.06],
-        picked: "<EOS>",
-      },
-    ];
-
-    let idx = 0;
-    const p = new Plot(cv, { aspect: 0.58, pad: { l: 24, r: 18, t: 22, b: 34 } });
+  function initSlide3() {
+    const canvas = document.getElementById("c10e-s3-canvas");
+    const stats = document.getElementById("c10e-s3-stats");
+    const slider = document.getElementById("c10e-k");
+    const kVal = document.getElementById("c10e-k-val");
+    if (!canvas || !slider) return;
 
     function draw() {
-      const s = STEPS[idx];
-      tape.innerHTML = s.ctx.map((w, i) => {
-        const isNew = idx > 0 && i === s.ctx.length - 1;
-        return `<span class="ar-tok ${isNew ? "new" : ""}">${w}</span>`;
-      }).join("") + (idx < STEPS.length - 1 ? `<span class="ar-tok cursor">?</span>` : "");
+      const kappa = parseFloat(slider.value);
+      kVal.textContent = kappa.toFixed(1);
 
-      const cols = s.labels.map((l) => (l === s.picked ? C.accent : "rgba(37, 99, 235, 0.55)"));
-      p.bars(s.labels, s.probs, cols, 0.85);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.parentElement.clientWidth - 24 || 460;
+      const cssH = 250;
+      canvas.style.width = cssW + "px";
+      canvas.style.height = cssH + "px";
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#faf7f2";
+      ctx.fillRect(0, 0, cssW, cssH);
 
-      if (title) title.textContent = `P(w_t | "${s.ctx.join(" ")}") — TOP 4 CANDIDATOS`;
-      if (idx < STEPS.length - 1) {
-        out.innerHTML = `Paso <b>${idx + 1}</b>: el modelo samplea <b>"${s.picked}"</b> (${(s.probs[0] * 100).toFixed(0)}%) y lo pega al final.`;
-        btnStep.disabled = false;
-      } else {
-        out.innerHTML = `✅ Generó <b>&lt;EOS&gt;</b> (End of Sequence): el bucle autorregresivo termina.`;
-        btnStep.disabled = true;
+      const cx = cssW / 2, cy = cssH / 2, sc = 56;
+      const toPx = (x, y) => [cx + x * sc, cy - y * sc];
+
+      // Ellipses for f(x, y) = 0.5 * (x^2 + kappa * y^2)
+      const levels = [0.4, 1.2, 2.5, 4.5];
+      levels.forEach((L) => {
+        const rx = Math.sqrt(2 * L) * sc;
+        const ry = Math.sqrt((2 * L) / kappa) * sc;
+        ctx.strokeStyle = kappa > 6 ? "rgba(225,29,72,0.32)" : "rgba(13,148,136,0.35)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Center minimum
+      ctx.fillStyle = "#059669";
+      ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Gradient descent: lr = 1.85 / kappa (just below stability limit 2/kappa!)
+      const lr = 1.82 / (kappa + 0.15);
+      let x = -2.4, y = 0.9;
+      const pts = [[x, y]];
+      for (let i = 0; i < 12; i++) {
+        const gx = x;
+        const gy = kappa * y;
+        x -= lr * gx;
+        y -= lr * gy;
+        pts.push([x, y]);
       }
+
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const [px, py] = toPx(p[0], p[1]);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      pts.forEach((p, idx) => {
+        const [px, py] = toPx(p[0], p[1]);
+        ctx.fillStyle = idx === 0 ? "#2563eb" : "#d97706";
+        ctx.beginPath(); ctx.arc(px, py, idx === 0 ? 5 : 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const dist = Math.hypot(x, y);
+      stats.innerHTML =
+        `<span class="stat-chip">κ = <b>${kappa.toFixed(1)}</b></span>` +
+        `<span class="stat-chip">Distancia tras 12 pasos: <b>${dist.toFixed(2)}</b></span>` +
+        `<span class="stat-chip">${kappa <= 2 ? "✅ Baja recto" : kappa <= 6 ? "⚠️ Zigzag moderado" : "🔥 Zigzag violento"}</span>`;
     }
 
-    btnStep.onclick = () => { if (idx < STEPS.length - 1) { idx++; draw(); } };
-    btnReset.onclick = () => { idx = 0; draw(); };
-    resizers.push(() => { p.resize(); draw(); });
+    slider.oninput = draw;
+    window.addEventListener("resize", draw);
+    document.addEventListener("aim:slide", draw);
     draw();
   }
 
-  // ============ SLIDE 9: Memory Decay (RNN r^t vs Attention 1.0) ============
-  function initSlide9() {
-    const cv = document.getElementById("c20-s7-canvas");
-    const sr = document.getElementById("c20-s7-r");
-    const st = document.getElementById("c20-s7-t");
-    const or = document.getElementById("c20-s7-r-out");
-    const ot = document.getElementById("c20-s7-t-out");
-    const out = document.getElementById("c20-s7-out");
-    if (!cv || !sr || !st) return;
-
-    const p = new Plot(cv, {
-      xmin: 0, xmax: 60, ymin: 0, ymax: 1.12,
-      xlabel: "distancia Δt (tokens)", ylabel: "señal que sobrevive",
-      aspect: 0.62, pad: { l: 46, r: 18, t: 18, b: 36 },
-    });
-
-    function draw() {
-      const r = +sr.value;
-      const dt = +st.value;
-      or.textContent = r.toFixed(2);
-      ot.textContent = dt + " tokens";
-
-      const rnnVal = Math.pow(r, dt);
-      p.clear();
-      p.axes(10, 0.25);
-
-      // Attention constant line = 1.0
-      p.curve(() => 1.0, C.y, 2.8, [6, 4]);
-      // RNN exponential decay r^t
-      p.curve((x) => Math.pow(r, x), C.e, 3.0);
-
-      // Vertical reference line at dt
-      p.segment(dt, 0, dt, 1.0, "rgba(24,24,27,0.22)", 1.5, [3, 3]);
-      p.dot(dt, 1.0, C.y, 7);
-      p.dot(dt, rnnVal, C.e, 7.5);
-
-      p.label("Atención (salto directo = 100%)", p.X(3), p.Y(1.04), C.y, "left", 12);
-      p.label(`RNN (${r.toFixed(2)}^t)`, p.X(Math.min(dt + 2, 42)), p.Y(Math.max(rnnVal + 0.07, 0.12)), C.e, "left", 12);
-
-      const pct = (rnnVal * 100);
-      const cls = pct < 5 ? "warn" : "";
-      out.innerHTML = `
-        <span class="stat-chip ${cls}">RNN a Δt=${dt}: <b class="c-e">${pct < 0.1 ? pct.toFixed(3) : pct.toFixed(1)}%</b> de señal</span>
-        <span class="stat-chip good">Atención a Δt=${dt}: <b class="c-y">100.0%</b> (1 salto)</span>`;
-    }
-
-    sr.addEventListener("input", draw);
-    st.addEventListener("input", draw);
-    resizers.push(() => { p.resize(); draw(); });
-    draw();
-  }
-
-  document.addEventListener("aim:ready", () => {
-    linkSymbols("#slide-2");
-    linkSymbols("#slide-6");
-    initSlide5();
-    initSlide9();
-  });
+  document.addEventListener("aim:ready", initSlide3);
 })();
