@@ -75,6 +75,14 @@ body.deck-mode {
   display: flex;
   flex-direction: column;
 }
+body.deck-mode #root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
 
 /* Top bar */
 .deck-topbar {

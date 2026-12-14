@@ -131,6 +131,8 @@ export default function ChapterPage() {
         else if (i < clamped) s.classList.add("exit-left");
       });
 
+      document.body.classList.toggle("on-dark-slide", activeSlide.classList.contains("dark"));
+
       activeSlide.querySelectorAll<HTMLElement>("[data-step]").forEach((el) => {
         const s = parseInt(el.dataset.step || "0", 10) || 0;
         el.classList.toggle("revealed", s <= clampedStep);
@@ -352,7 +354,7 @@ export default function ChapterPage() {
               key={s.index}
               title={`${s.index + 1}. ${s.title}`}
               className={
-                s.index === curSlide ? "current" : s.index < curSlide ? "done" : ""
+                s.index === curSlide ? "active" : s.index < curSlide ? "visited" : ""
               }
               onClick={() => applySlideState(s.index, 0)}
             />

@@ -34,11 +34,13 @@
     </div>
 
     <div class="studio-card">
-      <pre style="font-size:12.2px"><code class="py"># Router Top-2 en PyTorch (en producción se fusiona con grouped_mm):
-logits = router(x)                          # (B*T, E)
-vals, idx = logits.topk(k=2, dim=-1)        # 2 expertos por token
-weights = vals.softmax(dim=-1)              # pesos que suman 1.0
-# Solo ejecutamos los 2 expertos elegidos (y opcionalmente 1 experto compartido)!</code></pre>
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Animación en vivo: cada token enciende SOLO 2 de 6 expertos</div>
+      <canvas id="moe-s2-cinema"></canvas>
+      <div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
+        <button class="btn primary" id="moe-s2-play">⏸ Pausar</button>
+        <span id="moe-s2-sub" style="font-size:12.2px;color:var(--muted);margin-left:auto"></span>
+      </div>
+      <pre style="font-size:11.8px;margin-top:8px"><code class="py">vals, idx = router(x).topk(k=2, dim=-1)  # solo 2 expertos activos!</code></pre>
     </div>
   </div>
 </section>

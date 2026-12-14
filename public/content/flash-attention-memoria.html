@@ -32,12 +32,13 @@
     </div>
 
     <div class="studio-card">
-      <pre style="font-size:12.4px"><code class="py">import torch.nn.functional as F
-
-# En PyTorch moderno, esta sola línea dispara FlashAttention-2/3:
-out = F.scaled_dot_product_attention(
-    q, k, v, is_causal=True
-)</code></pre>
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Animación en vivo: baldosas viajando de HBM lenta → SRAM ultrarrápida</div>
+      <canvas id="flash-s2-cinema"></canvas>
+      <div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
+        <button class="btn primary" id="flash-s2-play">⏸ Pausar</button>
+        <span id="flash-s2-sub" style="font-size:12.2px;color:var(--muted);margin-left:auto"></span>
+      </div>
+      <pre style="font-size:12px;margin-top:8px"><code class="py">out = F.scaled_dot_product_attention(q, k, v, is_causal=True)</code></pre>
     </div>
   </div>
 </section>

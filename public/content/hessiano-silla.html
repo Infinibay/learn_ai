@@ -39,13 +39,13 @@
     </div>
 
     <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Los 3 tipos de piso plano ($\nabla L = 0$):</div>
-      <table class="neat" style="font-size:13.2px">
-        <tr><th>Terreno</th><th>Curvaturas</th><th>¿Qué pasa?</th></tr>
-        <tr><td><b>Pozo en U (Mínimo)</b></td><td>Todas positivas ($&gt; 0$)</td><td>✅ Cualquier paso sube → ¡fondo real!</td></tr>
-        <tr><td><b>Cima (Máximo)</b></td><td>Todas negativas ($&lt; 0$)</td><td>⬆️ Cualquier paso baja</td></tr>
-        <tr><td><b>Silla de montar</b></td><td>Unas $+$ y otras $-$</td><td>🎢 Hay escape cuesta abajo!</td></tr>
-      </table>
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Mini-video 3D interactivo: la silla de montar girando con una bolita buscando escape</div>
+      <canvas id="hes-s2-cinema"></canvas>
+      <div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
+        <button class="btn primary" id="hes-s2-play">⏸ Pausar</button>
+        <button class="btn" id="hes-s2-drop">🎱 Soltar bolita</button>
+        <span id="hes-s2-sub" style="font-size:12.5px;color:var(--muted);margin-left:auto"></span>
+      </div>
     </div>
   </div>
 </section>

@@ -9,7 +9,7 @@ export default function HomePage() {
   const saved = loadProgress();
 
   useEffect(() => {
-    document.body.classList.remove("deck-mode");
+    document.body.classList.remove("deck-mode", "on-dark-slide");
     document.title = "AIMaths — Entender la IA desde adentro";
   }, []);
 
