@@ -1,0 +1,61 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Memoria y entrenamiento en nuestra red (red/)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo final · Parte 6 — Pensar como investigador</div>
+      <h1>Memoria y entrenamiento en nuestra red (<code>red/</code>)</h1>
+      <p class="lead">Cerramos el curso entero abriendo el subsistema de memoria y el entrenamiento real de <b>tu propia arquitectura</b>: PKM de 262.144 slots, Episodic L2 + Null-Sink, HyperCartridge Bochner RFF y entrenamiento dual en 2× RTX A5000.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo Final →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p6-memoria.jpg" alt="Corte arquitectónico de un núcleo de razonamiento conectado a bancos de memoria PKM, episódica y cartuchos" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: LOS 3 BANCOS DE MEMORIA DE red/ -->
+<section class="slide" id="slide-2" data-title="Los 3 bancos de memoria desacoplada de red/">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Razonamiento liviano + Memoria gigante</div>
+      <h2>Cada tipo de recuerdo vive en la estructura matemática exacta que le conviene</h2>
+      <ul style="font-size:14.5px;line-height:1.8;margin:8px 0 12px 18px">
+        <li><b>PKM (262.144 slots = 512 × 512):</b> conocimiento enciclopédico rápido en $O(\sqrt{N})$ productos punto.</li>
+        <li><b>Memoria Episódica L2 + Null-Sink:</b> recuerda hechos recién leídos sin inyectar ruido cuando ningún recuerdo aplica (el <i>Null-Sink</i> absorbe la probabilidad sobrante!).</li>
+        <li><b>HyperCartridge (Bochner RFF + Átomos Rank-2):</b> compila recuerdos en mini-actualizaciones compactas de rango 2 sin explotar VRAM!</li>
+      </ul>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Receta de optimización híbrida en <code>red/</code> (2× RTX A5000):</div>
+      <table class="neat" style="font-size:13px">
+        <tr><th>Tipo de peso</th><th>Optimizador usado</th><th>Por qué</th></tr>
+        <tr><td>Matrices 2D ocultas</td><td><b>Muon (<code>FastPolar-4</code>)</b></td><td>Mantiene $\kappa \approx 1$ sin SVD</td></tr>
+        <tr><td>Embeddings, Norms, Bias</td><td><b>AdamW</b></td><td>Escala adaptativa por coordenada</td></tr>
+        <tr><td>Schedule</td><td><b>WSD + Cooldown</b></td><td>Meseta libre + caída fina final</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: CIERRE DEL CURSO COMPLETO + PDF PARTE 6 -->
+<section class="slide dark" id="slide-3" data-title="¡Curso completo! De una perilla a tu propia arquitectura">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">🎓 ¡Felicitaciones! Curso AIMaths completado</div>
+      <h2>Arrancaste ajustando 1 perilla de Uber… y terminaste dominando tu propia red de frontera</h2>
+      <p style="color:#cbd5e1;font-size:15.5px">Ahora tenés todas las piezas: Cálculo, Álgebra Lineal paso a paso, Redes Neuronales, Probabilidad, Transformers, SSMs, MoE, RLVR y el diseño real de <code>red/</code>. Lo que viene ahora es lo más divertido: <b>diseñar tus propios experimentos e ideas nuevas</b>.</p>
+
+      <div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
+        <a class="btn primary" href="/">🏠 Volver al mapa completo del curso</a>
+        <a class="btn ghost-dark" href="/pdfs/parte-06-investigador.pdf" target="_blank">📄 Descargar PDF Resumen Parte 6</a>
+        <a class="btn ghost-dark" href="/c/nuestra-red" data-chapter-link="nuestra-red">← Repasar Núcleo de red/</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p6-memoria.jpg" alt="Arquitectura desacoplada completa" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

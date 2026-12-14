@@ -1,0 +1,75 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Post-Training (SFT, DPO, GRPO y RLVR)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
+      <h1>Post-Training: SFT, DPO, GRPO y RLVR</h1>
+      <p class="lead">Un modelo recién salido del pre-entrenamiento solo sabe <b>completar texto de internet</b>: si le hacés una pregunta, a veces te responde con otra pregunta. Hoy vemos cómo se lo convierte en un <b>asistente que razona paso a paso</b>.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p5-posttrain.jpg" alt="Cuatro caminos de razonamiento donde solo el correcto pasa el verificador dorado y refuerza el inicio" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: SFT Y DPO -->
+<section class="slide" id="slide-2" data-title="Paso 1 y 2: imitar buenos ejemplos (SFT) y preferir mejores respuestas (DPO)">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · De completador de texto a asistente útil</div>
+      <h2>Primero imita (SFT), después compara pares (DPO)</h2>
+      <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+        <li><b>SFT (Supervised Fine-Tuning):</b> entrenás con Cross-Entropy normal sobre miles de conversaciones <code>Usuario → Asistente</code> de altísima calidad. Aprende el formato de diálogo.</li>
+        <li><b>RLHF clásico:</b> entrenaba un segundo modelo gigante (Reward Model) y usaba PPO (4 modelos en VRAM a la vez!).</li>
+        <li><b>DPO (Direct Preference Optimization):</b> elimina el Reward Model! Le das pares <code>(respuesta buena y_w, respuesta mala y_l)</code> y sube la probabilidad de <code>y_w</code> mientras baja la de <code>y_l</code>, anclado con KL al modelo base!</li>
+      </ul>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">La pérdida de DPO (sin Reward Model separado!):</div>
+      <div class="formula-stage" style="padding:12px;font-size:13.5px">
+        $$\mathcal{L}_{\text{DPO}} = -\log\sigma\!\left(\beta\log\frac{\pi_\theta(y_w)}{\pi_{\text{ref}}(y_w)} - \beta\log\frac{\pi_\theta(y_l)}{\pi_{\text{ref}}(y_l)}\right)$$
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: GRPO Y RLVR — LA REVOLUCION DEL RAZONAMIENTO -->
+<section class="slide" id="slide-3" data-title="GRPO y RLVR: aprender a razonar con verificadores automáticos">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">02 · La receta de los modelos de razonamiento (2025–2026)</div>
+      <h2>Generás 8 intentos, un verificador dice cuáles pasan los tests, y reforzás los ganadores</h2>
+      <p style="font-size:15px">En matemática y código no necesitás humanos puntuando: tenés un <b>verificador objetivo</b> (el compilador, <code>pytest</code> o la respuesta exacta). Eso es <b>RLVR</b> (<i>RL with Verifiable Rewards</i>).</p>
+      <p style="font-size:15px"><b>GRPO</b> (<i>Group Relative Policy Optimization</i>) genera un grupo de $G$ respuestas para el mismo prompt, calcula la ventaja relativa de cada una comparada contra el promedio del grupo ($A_i = \frac{r_i - \bar{r}}{\text{std}(r)}$) y refuerza las que acertaron — ¡sin necesitar red Critic!</p>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.3px"><code class="py"># Ventaja relativa de un grupo de G=4 intentos en GRPO:
+rewards = torch.tensor([1.0, 0.0, 1.0, 0.0])   # 2 acertaron, 2 fallaron
+adv = (rewards - rewards.mean()) / (rewards.std() + 1e-6)
+# -> [+0.866, -0.866, +0.866, -0.866]
+# Los ganadores reciben empuje positivo; los perdedores, negativo!</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: RESUMEN Y PUENTE A MAS ALLA DEL TRANSFORMER -->
+<section class="slide dark" id="slide-4" data-title="Resumen y puente a Más allá del Transformer">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">03 · Resumen del capítulo</div>
+      <h2>Ya conocés todo el ciclo de un Transformer. Ahora: <b>rompamos sus paredes</b></h2>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/mas-alla" data-chapter-link="mas-alla">Siguiente: Atención eficiente y lineal →</a>
+        <a class="btn ghost-dark" href="/c/kv-cache-cuantizacion" data-chapter-link="kv-cache-cuantizacion">← Repasar KV Cache</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p5-posttrain.jpg" alt="Post-training y verificadores" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

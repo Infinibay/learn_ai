@@ -1,0 +1,80 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Tablas de Embeddings (de IDs a significado)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
+      <h1>Tablas de Embeddings: de IDs a significado</h1>
+      <p class="lead">Un tokenizador convierte <code>"gato"</code> en el entero <code>4821</code> y <code>"perro"</code> en <code>19033</code>. Pero <b>los números enteros no tienen geometría</b> (<code>19033</code> no es "cuatro veces más animal" que <code>4821</code>).</p>
+      <p style="color:var(--muted);font-size:15px">Hoy vemos cómo <code>nn.Embedding</code> transforma cada ID en un vector entrenable lleno de significado.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p5-embeddings.jpg" alt="Índice de fichas sacando una fila de una tabla hacia una constelación 3D de significados" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PRIMERO EL PROBLEMA — POR QUE UN ID ENTERO NO SIRVE -->
+<section class="slide" id="slide-2" data-title="Primero el problema: por qué un ID entero confunde a la red">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Si le pasás el número <code>4821</code> a una capa lineal, cree que es 4821 veces más grande que <code>1</code></h2>
+      <p style="font-size:15px">Los IDs del vocabulario son solo <b>etiquetas arbitrarias</b> (como el número de documento o un índice de diccionario). El token <code>4822</code> no tiene por qué parecerse en nada al <code>4821</code>.</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">💡 Existe ESTO: una tabla de búsqueda entrenable (<code>nn.Embedding</code>)</div>
+        Creamos una matriz gigante $\mathbf{E} \in \mathbb{R}^{V \times D}$ (<code>50.000</code> filas × <code>768</code> columnas). Cuando llega el ID <code>4821</code>, simplemente <b>leemos la fila 4821</b> — ¡y sus 768 números son perillas que el gradiente va ajustando!
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.5px"><code class="py">import torch, torch.nn as nn
+
+emb = nn.Embedding(num_embeddings=50000, embedding_dim=768)
+ids = torch.tensor([[4821, 19033, 12]])   # shape (B=1, T=3)
+
+x = emb(ids)   # ¡Solo indexa filas de emb.weight!
+print(x.shape) # -> torch.Size([1, 3, 768])  (B, T, D) ✅</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: WEIGHT TYING Y MODELOS A NIVEL BYTE -->
+<section class="slide" id="slide-3" data-title="Dos trucos modernos: Weight Tying y embeddings a nivel byte">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">02 · Trucos de LLMs reales y de nuestra red</div>
+      <h2>La misma tabla sirve para entrar y para salir (<i>Weight Tying</i>)</h2>
+      <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+        <li><b>Weight Tying:</b> al final del LLM tenés que proyectar de `D` a `V` puntajes (un puntaje por palabra). Muchos modelos <b>reusan exactamente la misma matriz $\mathbf{E}^\top$</b>, ahorrando cientos de millones de parámetros!</li>
+        <li><b>Modelos a nivel byte (<code>red/</code>):</b> en vez de `V = 50.000`, el vocabulario son solo los <b>256 bytes</b> (`0..255`), y un codificador local agrupa los bytes de cada palabra en 1 vector de significado!</li>
+      </ul>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.4px"><code class="py"># Weight tying en 1 línea de PyTorch:
+lm_head = nn.Linear(768, 50000, bias=False)
+lm_head.weight = emb.weight   # ¡comparten exactamente la misma memoria!</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: RESUMEN Y PUENTE A AUTORREGRESIVO -->
+<section class="slide dark" id="slide-4" data-title="Resumen y puente a Modelos Autorregresivos">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">03 · Resumen del capítulo</div>
+      <h2>Ya convertimos texto en un tensor <code>(B, T, D)</code>. Ahora: ¿cómo predice el siguiente token?</h2>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/autorregresivo" data-chapter-link="autorregresivo">Siguiente: Predecir el siguiente token →</a>
+        <a class="btn ghost-dark" href="/c/tokens-embeddings" data-chapter-link="tokens-embeddings">← Repasar Tokenizadores</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-p5-embeddings.jpg" alt="Tabla de embeddings" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
