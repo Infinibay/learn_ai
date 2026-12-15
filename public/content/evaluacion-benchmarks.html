@@ -1,0 +1,86 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="evaluacion-benchmarks"></span> · Sistemas e Investigación</div>
+<h1>Evaluación y Benchmarks sin engañarte</h1>
+<p class="lead">En IA es facilísimo sacar un 95% en un benchmark… y que tu modelo falle miserably en producción. <b>Medir bien es la mitad de la ciencia.</b></p>
+<p class="sub">Hoy vemos las trampas reales de evaluar LLMs: <b>contaminación de datos</b>, <b>Pass@k</b>, <b>Needle-in-a-Haystack / RULER</b> para contexto largo, <b>LLM-as-a-Judge</b> y rankings <b>Elo</b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Balanza de evaluación, aguja en el pajar y pilares de ranking" class="anim-kenburns parallax" src="/img/ch-t4-eval.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Contaminación y Pass@k: lo que esconde un solo número" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero las trampas</div>
+<h2>Si el examen ya estaba en los apuntes, la nota es mentira</h2>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Contaminación (Data Contamination):</b> cuando preguntas de benchmarks públicos (MMLU, GSM8K, HumanEval) se cuelan en el pre-entrenamiento. El modelo no razona: <b>recuerda de memoria</b>. Solución: benchmarks dinámicos/privados y test de fechas recientes (LiveBench, SWE-bench Verified).</li>
+<li><b><code>Pass@k</code> en código y mate:</b> en vez de mirar solo 1 intento (<code>Pass@1</code>), medís si al menos 1 de $k$ soluciones generadas pasa todos los unit tests. Para estimarlo sin sesgo se generan $n \ge k$ muestras y se usa la fórmula combinatoria:</li>
+</ul>
+<div class="math-box" style="margin:10px 0">$$\text{Pass@}k = 1 - \frac{\binom{n - c}{k}}{\binom{n}{k}}$$</div>
+</div>
+<div class="card">
+<div class="widget-title">🪡 Needle-in-a-Haystack (NIAH) y RULER</div>
+<p style="font-size:13.5px;color:var(--muted);margin-bottom:8px">Escondés un dato clave a distinta profundidad de un texto de hasta 128K tokens. Hacé click para comparar un buen modelo vs. uno con "Lost in the Middle":</p>
+<canvas height="190" id="cv-eval-niah" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;gap:8px;margin-top:10px">
+<button class="btn primary" id="btn-niah-lost" style="padding:6px 12px;font-size:12.5px">Lost in the Middle</button>
+<button class="btn ghost" id="btn-niah-good" style="padding:6px 12px;font-size:12.5px">Contexto sólido (128K)</button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="LLM-as-a-Judge y Rankings Elo (Chatbot Arena)" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Cuando no existe un unit test exacto</div>
+<h2>¿Cómo evaluás creatividad, claridad o seguimiento de instrucciones?</h2>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>LLM-as-a-Judge:</b> usás un modelo de frontera con una rúbrica estricta para puntuar respuestas. <b>Cuidado con los 3 sesgos clásicos:</b> prefiere respuestas <i>más largas</i> (verbosity bias), prefiere la opción <i>A sobre la B</i> (position bias — siempre sorteá el orden) y se favorece a sí mismo.</li>
+<li><b>Rankings Elo (Arena):</b> humanos votan a ciegas entre Modelo A vs. Modelo B. Igual que en ajedrez, ganarle a un rival fuerte suma muchos puntos Elo; perder contra uno débil resta mucho.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">💻 Checklist anti-autoengaño (como en <code>red/</code>)</div>
+<pre style="font-size:12px"><code class="py"># 1) Nunca juzgues un cambio solo por train_loss:
+#    medí val_bpb (bits-per-byte) en texto 100% fuera de train.
+# 2) Para contexto largo (80K+), no basta 1 aguja fácil:
+#    probá multi-aguja + distractores (RULER / tu eval_p3_80k_gpu.py).
+# 3) En comparaciones A/B con LLM-Judge, corré (A, B) y (B, A)
+#    y exigí consistencia en ambos órdenes!</code></pre>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>La evaluación es la brújula del investigador</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Métrica / Test</th><th>Qué mide realmente</th></tr>
+<tr><td><b>Contaminación</b></td><td>Chequear que el test no se haya colado en los datos de entrenamiento.</td></tr>
+<tr><td><b>Pass@k</b></td><td>Tasa de éxito verificada con unit tests en $k$ intentos.</td></tr>
+<tr><td><b>NIAH / RULER</b></td><td>Si el modelo recupera y razona sobre contexto largo sin olvidar el medio.</td></tr>
+<tr><td><b>LLM-Judge / Elo</b></td><td>Preferencia humana y rúbricas controlando sesgos de orden y longitud.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="steering-seguridad" href="/c/steering-seguridad">Siguiente: Seguridad y Activation Steering →</a>
+<a class="btn ghost-dark" data-chapter-link="paralelismo-3d" href="/c/paralelismo-3d">← Repasar Paralelismo 3D</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Evaluación y benchmarks" class="anim-kenburns parallax" src="/img/ch-t4-eval.jpg"/>
+</div>
+</div>
+</section>

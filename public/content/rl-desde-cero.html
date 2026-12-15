@@ -1,0 +1,100 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="rl-desde-cero"></span> · LLMs y Frontera</div>
+<h1>Aprender por prueba y error: RL desde cero</h1>
+<p class="lead">¿Cómo enseñás a un modelo a jugar al ajedrez o a resolver problemas matemáticos difíciles cuando <b>no tenés la solución perfecta paso a paso</b>, solo sabés al final si ganó o perdió?</p>
+<p class="sub">Hoy construimos las bases reales del Reinforcement Learning moderno: <b>Agente, Política $\pi$, Reward, Valor $V/Q$, Advantage $A$, REINFORCE y el recorte de PPO</b> (el cimiento de RLHF y GRPO).</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Agente navegando un laberinto con política y recorte PPO" class="anim-kenburns parallax" src="/img/ch-t4-rl.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El diccionario mínimo de RL en 60 segundos" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Los 4 personajes</div>
+<h2>Estado, Acción, Política y Premio (Reward)</h2>
+<p>Imaginá un chofer de <b>Uber</b> recorriendo la ciudad buscando propinas (o un LLM eligiendo palabra tras palabra para pasar los unit tests de un problema):</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Estado ($s$):</b> dónde estás parado ahora (el prompt + los tokens que ya escribiste).</li>
+<li><b>Acción ($a$):</b> qué hacés ahora (qué token elegís del vocabulario).</li>
+<li><b>Política ($\pi_\theta(a \mid s)$):</b> la red neuronal que da probabilidades a cada acción.</li>
+<li><b>Recompensa ($R$):</b> el puntaje final (ej. <code>+1</code> si pasan todos los tests, <code>0</code> si falla).</li>
+</ul>
+<div class="callout ok" style="margin-top:10px;font-size:13px">
+<div class="tag">🎯 La gran idea de Advantage ($A$)</div>
+En vez de premiar solo por $R$, medimos si te fue <b>mejor o peor que tu promedio esperado</b> $V(s)$: $A = R - V(s)$. Si $A &gt; 0$, subimos la probabilidad de esa acción; si $A &lt; 0$, la bajamos.
+</div>
+</div>
+<div class="card">
+<div class="widget-title">🛡️ El recorte de PPO (probá mover el ratio $r$ y la ventaja $A$)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Si una acción sale bien ($A &gt; 0$), <b>PPO</b> sube su probabilidad… pero le pone un <b>techo</b> en $1 + \epsilon$ ($1.2$) para que la red no se vuelva loca en 1 solo paso.</p>
+<canvas height="215" id="cv-ppo-clip" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px">
+<label>Ventaja $A$: <b id="lbl-ppo-a">+1.0</b></label>
+<input id="sl-ppo-a" max="1.5" min="-1.5" step="0.5" style="width:110px" type="range" value="1.0"/>
+<label>Ratio $r = \pi/\pi_{\text{old}}$: <b id="lbl-ppo-r">1.10</b></label>
+<input id="sl-ppo-r" max="1.8" min="0.4" step="0.05" style="flex:1" type="range" value="1.10"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="De REINFORCE a PPO y GRPO" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Cómo se calcula el gradiente sin derivar el entorno</div>
+<h2>REINFORCE y por qué PPO / GRPO usan el ratio $\pi / \pi_{\text{old}}$</h2>
+<p>No podés derivar el compilador de Python que te dio $R = +1$. Pero sí podés derivar $\log \pi_\theta(a \mid s)$ (la log-probabilidad de los tokens que elegiste):</p>
+<div class="math-box" style="margin:10px 0">$$\nabla J(\theta) = \mathbb{E}\big[\, A \cdot \nabla \log \pi_\theta(a \mid s) \,\big]$$</div>
+<p><b>REINFORCE</b> aplica eso directo, pero suele ser inestable. <b>PPO</b> compara la política nueva vs. la vieja con $r = \frac{\pi_\theta}{\pi_{\text{old}}}$ y recorta $r$ entre $[1-\epsilon, 1+\epsilon]$.</p>
+<p>Y <b>GRPO</b> (DeepSeek-R1) elimina el modelo extra de Valor $V(s)$: genera un grupo de 8 respuestas y usa el <b>promedio del grupo</b> como línea base: $A_i = (R_i - \bar{R}) / \text{std}(R)$.</p>
+</div>
+<div class="card">
+<div class="widget-title">💻 PPO / GRPO Clip Loss en 8 líneas de PyTorch</div>
+<pre style="font-size:12px"><code class="py">def ppo_clip_loss(logp_new, logp_old, advantage, eps=0.2):
+    # Ratio de probabilidades: exp(logp_new - logp_old)
+    ratio = torch.exp(logp_new - logp_old)
+    # Recorte de seguridad en [0.8, 1.2]
+    clipped = torch.clamp(ratio, 1.0 - eps, 1.0 + eps)
+    # Tomamos el mínimo pesimista (y signo negativo para minimizar)
+    obj = torch.min(ratio * advantage, clipped * advantage)
+    return -obj.mean()</code></pre>
+<div class="llm-pill" style="margin-top:10px;font-size:12.8px">
+<div class="tag">🔗 Puente con Post-Training</div>
+Ahora entendés exactamente qué hace cada término cuando leés un paper de <b>RLHF</b> (PPO) o <b>RLVR</b> (GRPO) para modelos razonadores.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>RL moderno en 4 fórmulas simples</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Pieza</th><th>En 1 frase</th></tr>
+<tr><td><b>Política $\pi_\theta$</b></td><td>El LLM que asigna probabilidades a cada token/acción.</td></tr>
+<tr><td><b>Advantage $A$</b></td><td>¿Esta respuesta fue mejor ($A&gt;0$) o peor ($A&lt;0$) que el promedio?</td></tr>
+<tr><td><b>PPO Clip</b></td><td>Limita el ratio $\pi/\pi_{\text{old}}$ a $[0.8, 1.2]$ para no romper el modelo.</td></tr>
+<tr><td><b>GRPO</b></td><td>Calcula $A$ comparando un grupo de respuestas sin red Value extra.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="agentes-herramientas-mcts" href="/c/agentes-herramientas-mcts">Siguiente: Agentes, Herramientas y Búsqueda (MCTS) →</a>
+<a class="btn ghost-dark" data-chapter-link="post-training-rl" href="/c/post-training-rl">← Repasar Post-Training</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Reinforcement Learning desde cero" class="anim-kenburns parallax" src="/img/ch-t4-rl.jpg"/>
+</div>
+</div>
+</section>

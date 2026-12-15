@@ -1,0 +1,88 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="paralelismo-3d"></span> · Sistemas e Investigación</div>
+<h1>Entrenar en miles de GPUs: Paralelismo 3D</h1>
+<p class="lead">Un modelo de 70B parámetros pesa 140 GB solo en BF16 — y más de 1 TB con estados de AdamW. No entra ni en la GPU más cara del planeta. ¿Cómo lo partimos sin que las GPUs se queden esperando?</p>
+<p class="sub">Hoy vemos los 5 ejes del paralelismo moderno: <b>DDP</b>, <b>FSDP / ZeRO</b>, <b>Tensor Parallel (TP)</b>, <b>Pipeline Parallel (PP)</b>, <b>Context / Ring Parallel</b> y <b>Expert Parallel (MoE)</b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Cubo de paralelismo 3D repartiendo tensores entre GPUs" class="anim-kenburns parallax" src="/img/ch-t4-par3d.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Los 4 modos principales: qué partís en cada uno" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Mapa mental instantáneo</div>
+<h2>¿Partís los datos, las capas o las matrices por la mitad?</h2>
+<p>Hacé click en cada estrategia para ver cómo se reparte el modelo entre 4 GPUs y qué se comunican por cable (NVLink / InfiniBand):</p>
+<div id="par-detail" class="callout ok" style="margin-top:12px;font-size:13.5px;min-height:92px">
+<div class="tag" id="par-tag">DDP (Data Parallelism)</div>
+<div id="par-text">Cada GPU tiene una copia ENTERA del modelo y procesa un batch distinto. Al terminar backward(), hacen All-Reduce para promediar gradientes.</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+<button class="btn primary par-btn" data-mode="ddp" style="padding:6px 12px;font-size:12.5px">DDP</button>
+<button class="btn ghost par-btn" data-mode="fsdp" style="padding:6px 12px;font-size:12.5px">FSDP / ZeRO</button>
+<button class="btn ghost par-btn" data-mode="tp" style="padding:6px 12px;font-size:12.5px">Tensor Parallel</button>
+<button class="btn ghost par-btn" data-mode="pp" style="padding:6px 12px;font-size:12.5px">Pipeline Parallel</button>
+</div>
+</div>
+<div class="card">
+<div class="widget-title">🖥️ Distribución en 4 GPUs (interactivo)</div>
+<canvas height="230" id="cv-par-3d" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Context Parallel (Ring) y Expert Parallel (MoE)" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Las dos dimensiones nuevas de 2025–2026</div>
+<h2>Cuando el texto mide 1M tokens o tenés 256 expertos</h2>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Context Parallel / Ring Attention:</b> si metés un libro de 1 millón de tokens, las activaciones explotan incluso con FSDP. Cortás la secuencia en 8 trozos (128K por GPU) y cada GPU le pasa sus bloques $K, V$ a la vecina en anillo mientras calcula atención en paralelo.</li>
+<li><b>Expert Parallel (EP):</b> en un MoE de 64 expertos sobre 8 GPUs, cada GPU guarda solo <b>8 expertos</b>. Un paso <code>All-to-All</code> despacha cada token a la GPU que tiene su experto elegido y lo devuelve procesado.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">🧭 Receta real de clúster (regla del ancho de banda)</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Eje</th><th>Cuándo usarlo</th><th>Cable que exige</th></tr>
+<tr><td><b>Tensor Parallel (TP)</b></td><td>Solo <b>adentro de 1 nodo</b> (8 GPUs)</td><td>NVLink (900 GB/s)</td></tr>
+<tr><td><b>FSDP / ZeRO-3</b></td><td>Entre nodos para ahorrar VRAM</td><td>InfiniBand / Ethernet rápido</td></tr>
+<tr><td><b>Pipeline Parallel (PP)</b></td><td>Modelos &gt;100B entre muchos nodos</td><td>Baja comunicación (solo bordes)</td></tr>
+<tr><td><b>Context / Expert (CP/EP)</b></td><td>Contextos &gt;128K o MoE grandes</td><td>All-to-All / Ring solapado</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Cada eje de paralelismo ataca un cuello de botella distinto</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Estrategia</th><th>Qué se parte entre GPUs</th></tr>
+<tr><td><b>DDP / FSDP</b></td><td>El batch (DDP) + los pesos y estados del optimizador (FSDP/ZeRO).</td></tr>
+<tr><td><b>Tensor Parallel</b></td><td>Cada matriz $W$ por columnas/filas dentro de un mismo nodo NVLink.</td></tr>
+<tr><td><b>Pipeline Parallel</b></td><td>Bloques de capas (Capas 1–20 en GPU 0, 21–40 en GPU 1…).</td></tr>
+<tr><td><b>Context / Expert</b></td><td>La longitud de secuencia $T$ (Ring) o los expertos de un MoE (EP).</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="evaluacion-benchmarks" href="/c/evaluacion-benchmarks">Siguiente: Evaluación y Benchmarks sin engañarte →</a>
+<a class="btn ghost-dark" data-chapter-link="como-piensa-una-gpu" href="/c/como-piensa-una-gpu">← Repasar Cómo piensa una GPU</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Paralelismo 3D en clústeres de GPUs" class="anim-kenburns parallax" src="/img/ch-t4-par3d.jpg"/>
+</div>
+</div>
+</section>

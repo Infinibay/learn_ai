@@ -1,0 +1,96 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="agentes-herramientas-mcts"></span> · LLMs y Frontera</div>
+<h1>Agentes, Herramientas y Búsqueda (MCTS)</h1>
+<p class="lead">Un LLM solo dentro de una caja de texto es un cerebro brillante sin manos. Cuando le das <b>herramientas</b> (terminal, buscador, Python) y un <b>árbol de búsqueda</b>, se vuelve un agente.</p>
+<p class="sub">Hoy vemos cómo funciona <b>Tool Use / Function Calling</b>, el bucle <b>ReAct</b>, verificadores de resultado vs. proceso (<b>ORM vs. PRM</b>), <b>Best-of-N</b> y <b>MCTS</b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Árbol de búsqueda de agente conectado a herramientas" class="anim-kenburns parallax" src="/img/ch-t4-agentes.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Tool Use y el bucle ReAct: pensar → actuar → observar" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Cómo llama una función un LLM</div>
+<h2>Function Calling no es magia: es texto estructurado + un <code>while</code></h2>
+<p>Un LLM nunca "ejecuta" código adentro de sus matrices. Lo único que hace es emitir tokens especiales (como un JSON <code>{"tool": "run_sql", "args": {...}}</code>) y <b>pausar su generación</b>.</p>
+<p>Tu programa host (el <i>harness</i>) detecta esa pausa, ejecuta la función real, pega la respuesta como <b>Observación</b> en el contexto y vuelve a llamar al LLM. Ese ciclo se llama <b>ReAct</b> (<i>Reason + Act</i>):</p>
+<pre style="font-size:12px"><code class="py">while not done:
+    msg = llm.generate(history, tools=TOOLS)
+    if msg.tool_calls:
+        result = execute_tool(msg.tool_calls[0])   # tu código real
+        history.append({"role": "tool", "content": result})
+    else:
+        return msg.text</code></pre>
+</div>
+<div class="card">
+<div class="widget-title">🌳 Simulador Best-of-N y Verificador (mové $N$ intentos)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Si cada intento independiente tiene probabilidad $p$ de acertar, ¿cuánto sube la probabilidad de éxito al generar $N$ candidatos y elegir con verificador?</p>
+<canvas height="205" id="cv-agent-bon" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px">
+<label>Base $p$: <b id="lbl-bon-p">25%</b></label>
+<input id="sl-bon-p" max="80" min="5" step="5" style="width:110px" type="range" value="25"/>
+<label>Intentos $N$: <b id="lbl-bon-n">8</b></label>
+<input id="sl-bon-n" max="32" min="1" step="1" style="flex:1" type="range" value="8"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="ORM vs. PRM y MCTS: podar errores antes de llegar al final" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Test-Time Search</div>
+<h2>Corregir el paso 2 es 10× más barato que rehacer 20 pasos</h2>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>ORM (Outcome Reward Model):</b> solo mira la respuesta final (ej. <i>"el resultado es 42, correcto"</i>). Si te equivocaste en el paso 2, no te avisa hasta el final.</li>
+<li><b>PRM (Process Reward Model):</b> califica <b>cada paso intermedio</b> del razonamiento. Si el paso 2 tiene puntaje <code>0.1</code>, podás esa rama al instante.</li>
+<li><b>MCTS (Monte Carlo Tree Search):</b> combina un árbol de intentos con un puntaje que balancea <b>explotar</b> ramas buenas y <b>explorar</b> ramas nuevas (fórmula UCB: $\text{valor} + c\sqrt{\ln N / n_i}$).</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">📊 Mapa de estrategias de Test-Time Compute</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Método</th><th>Cómo funciona</th><th>Cuándo conviene</th></tr>
+<tr><td><b>ReAct simple</b></td><td>1 camino lineal con herramientas</td><td>Tareas cotidianas rápidas</td></tr>
+<tr><td><b>Best-of-N + ORM</b></td><td>Genera $N$ soluciones completas y elige la mejor</td><td>Código con unit tests (verificador exacto)</td></tr>
+<tr><td><b>Beam / MCTS + PRM</b></td><td>Ramifica y poda paso a paso</td><td>Matemática difícil / planificación larga</td></tr>
+</table>
+<div class="callout ok" style="margin-top:10px;font-size:12.8px">
+<div class="tag">🚀 La ley de 2025–2026</div>
+Un modelo chico (8B) con <b>Best-of-16 + verificador real</b> muchas veces supera a un modelo 10× más grande respondiendo de un solo tiro.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Pensar + Actuar + Verificar = Agentes reales</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Concepto</th><th>En 1 frase</th></tr>
+<tr><td><b>Tool Use / ReAct</b></td><td>Bucle <code>while</code> donde el modelo pide ejecutar funciones y lee el resultado real.</td></tr>
+<tr><td><b>Best-of-N</b></td><td>La chance de acertar sube a $1 - (1 - p)^N$ si tenés un buen verificador.</td></tr>
+<tr><td><b>ORM vs. PRM / MCTS</b></td><td>Evaluar el final vs. podar cada paso intermedio en un árbol de búsqueda.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="como-piensa-una-gpu" href="/c/como-piensa-una-gpu">Siguiente: Curso 4 · Cómo piensa una GPU (Roofline y Triton) →</a>
+<a class="btn ghost-dark" data-chapter-link="rl-desde-cero" href="/c/rl-desde-cero">← Repasar RL desde cero</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Agentes y búsqueda MCTS" class="anim-kenburns parallax" src="/img/ch-t4-agentes.jpg"/>
+</div>
+</div>
+</section>

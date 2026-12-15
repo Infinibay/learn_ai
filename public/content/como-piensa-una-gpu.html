@@ -1,0 +1,90 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="como-piensa-una-gpu"></span> · Sistemas e Investigación</div>
+<h1>Cómo piensa una GPU: Roofline, SRAM y Triton</h1>
+<p class="lead">Podés escribir dos líneas de PyTorch que hacen exactamente la misma matemática… y una corre <b>10 veces más lento</b> que la otra. La culpa casi nunca son los FLOPs: es mover bytes desde la memoria.</p>
+<p class="sub">Hoy abrimos el silicio: <b>Tensor Cores</b>, <b>HBM vs. SRAM</b>, el modelo <b>Roofline</b> (Compute-bound vs. Memory-bound), <b>Kernel Fusion</b> con <code>torch.compile</code> y cómo funciona <b>Triton</b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Arquitectura interna de GPU con SRAM y HBM" class="anim-kenburns parallax" src="/img/ch-t4-gpu.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El cuello de botella real: cocina gigante, pasillo angosto" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · HBM vs. SRAM</div>
+<h2>Tu GPU hace 1,000 operaciones mientras espera que llegue 1 dato</h2>
+<p>Una GPU moderna (ej. H100) es como una cocina con 100 chefs ultra-rápidos (<b>Tensor Cores</b>) y dos depósitos:</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>HBM (VRAM grande, 80 GB):</b> depósito en otro piso. Ancho de banda ~3 TB/s. Lento.</li>
+<li><b>SRAM (Caché on-chip, ~50 MB):</b> mesada al lado de las manos del chef. ¡~30 TB/s, <b>10× más rápida</b>!</li>
+</ul>
+<p><b>Intensidad Aritmética</b> = <code>FLOPs / Bytes movidos</code>. Si hacés pocas cuentas por cada byte que traés de HBM (como <code>ReLU</code>, <code>RMSNorm</code> o <code>Softmax</code>), los chefs están 95% del tiempo cruzados de brazos: sos <b>Memory-bound</b>.</p>
+</div>
+<div class="card">
+<div class="widget-title">📈 Gráfico Roofline interactivo (probá distintas operaciones)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Mirá dónde cae cada operación: a la izquierda del "codo" te frena la memoria (HBM); a la derecha te frenan los Tensor Cores.</p>
+<canvas height="225" id="cv-gpu-roofline" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Kernel Fusion, torch.compile y Triton" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · La vacuna contra viajes inútiles a HBM</div>
+<h2>Kernel Fusion: hacé 4 pasos en un solo viaje a la mesada</h2>
+<p>Si en PyTorch eager escribís <code>y = torch.relu(x * 2 + b)</code>, PyTorch lanza <b>3 kernels separados</b>: lee de HBM, multiplica, guarda en HBM; vuelve a leer de HBM, suma, guarda en HBM; vuelve a leer, aplica ReLU, guarda.</p>
+<p><b>Kernel Fusion</b> fusiona todo en <b>1 solo viaje</b>: lee <code>x</code> una vez a SRAM, hace <code>* 2</code>, <code>+ b</code> y <code>relu</code> en registros, y escribe <code>y</code> una sola vez.</p>
+<ul style="font-size:14px;line-height:1.55">
+<li><b><code>torch.compile(model)</code>:</b> fusiona automáticamente casi todas tus operaciones punto a punto con 1 línea.</li>
+<li><b>Triton:</b> cuando necesitás fusión a medida con bloques 2D en SRAM (como FlashAttention o tu kernel de <code>red/</code>), escribís código estilo Python que compila directo a PTX de GPU.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">💻 1 línea que te da 1.5×–3× gratis</div>
+<pre style="font-size:12px"><code class="py">import torch
+
+# Activa compilador Inductor + fusión automática de kernels Triton
+model = torch.compile(model)
+
+# Ver cuánta memoria estás ahorrando vs. eager:
+# - RMSNorm, SwiGLU, RoPE y Cross-Entropy fusionados en SRAM
+# - Cero tensores intermedios escritos a HBM!</code></pre>
+<div class="callout ok" style="margin-top:10px;font-size:12.8px">
+<div class="tag">💡 Por qué generar tokens (batch=1) es Memory-bound</div>
+Al generar 1 token, tenés que leer <b>todos los pesos del modelo</b> de HBM (ej. 14 GB) para hacer apenas 1 multiplicación vector-matriz. Por eso la velocidad en tokens/seg depende del <b>ancho de banda de tu VRAM</b>, no de los TFLOPs.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Optimizar IA = minimizar viajes a la HBM</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Concepto</th><th>Regla práctica</th></tr>
+<tr><td><b>Memory-bound</b></td><td><code>ReLU</code>, <code>Norm</code>, <code>Softmax</code>, decodificación batch=1: te frena el ancho de banda HBM.</td></tr>
+<tr><td><b>Compute-bound</b></td><td><code>MatMul</code> grandes (prefill / training): saturás los Tensor Cores.</td></tr>
+<tr><td><b>Kernel Fusion</b></td><td><code>torch.compile</code> y Triton juntan pasos en SRAM para viajar una sola vez.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="paralelismo-3d" href="/c/paralelismo-3d">Siguiente: Paralelismo 3D (DDP, FSDP, TP, PP) →</a>
+<a class="btn ghost-dark" data-chapter-link="agentes-herramientas-mcts" href="/c/agentes-herramientas-mcts">← Repasar Agentes y MCTS</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Cómo piensa una GPU" class="anim-kenburns parallax" src="/img/ch-t4-gpu.jpg"/>
+</div>
+</div>
+</section>

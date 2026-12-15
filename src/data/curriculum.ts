@@ -54,6 +54,7 @@ export interface NumberedCourse extends Omit<CourseDef, "sections"> {
 }
 
 export const CHAPTER_COVERS: Record<string, string> = {
+  "agentes-herramientas-mcts": "/img/ch-t4-agentes.jpg",
   "algebra-nuestra-red": "/img/ch10f-cover.jpg",
   aprender: "/img/ch01-machine.jpg",
   atencion: "/img/part5-attn.jpg",
@@ -63,6 +64,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "bayes-incertidumbre": "/img/ch-p4-bayes.jpg",
   "cadena-autograd": "/img/ch05-cadena.jpg",
   "catalogo-losses": "/img/ch-t2-losses.jpg",
+  "como-piensa-una-gpu": "/img/ch-t4-gpu.jpg",
   "compresion-lora": "/img/ch10d-cover.jpg",
   "condicion-estabilidad": "/img/ch10e-cover.jpg",
   convoluciones: "/img/ch-t1-conv.jpg",
@@ -73,6 +75,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "entrenar-bien": "/img/ch13-entrenar.jpg",
   "entrenar-llm": "/img/ch01-scale.jpg",
   entropia: "/img/ch18-entropia.jpg",
+  "evaluacion-benchmarks": "/img/ch-t4-eval.jpg",
   "exp-log": "/img/ch15-explog.jpg",
   "fenomenos-llms": "/img/ch-p3-fenomenos.jpg",
   "flash-attention-memoria": "/img/ch-p5-flash.jpg",
@@ -108,6 +111,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "optimizadores-1er-orden": "/img/ch-t2-opt1.jpg",
   "optimizadores-matriciales": "/img/ch-t2-optmat.jpg",
   ortogonales: "/img/ch08f-cover.jpg",
+  "paralelismo-3d": "/img/ch-t4-par3d.jpg",
   "posicionales-rope-yarn": "/img/ch-t3-rope.jpg",
   "post-training-rl": "/img/ch-p5-posttrain.jpg",
   probabilidad: "/img/part4-prob.jpg",
@@ -117,8 +121,10 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "que-es-una-matriz": "/img/ch08a-cover.jpg",
   rango: "/img/ch10b-cover.jpg",
   "residuales-compuertas": "/img/ch-t2-residuales.jpg",
+  "rl-desde-cero": "/img/ch-t4-rl.jpg",
   softmax: "/img/ch17-softmax.jpg",
   "ssms-memoria-loops": "/img/ch-p5-ssms.jpg",
+  "steering-seguridad": "/img/ch-t4-steer.jpg",
   svd: "/img/ch10-svd.jpg",
   "tablas-embeddings": "/img/ch-p5-embeddings.jpg",
   "taxonomia-memoria": "/img/ch-t3-memoria.jpg",
@@ -595,6 +601,18 @@ export const COURSES: CourseDef[] = [
             sources: "[K] cap. 16",
           },
           {
+            slug: "rl-desde-cero",
+            title: "Aprender por prueba y error: RL desde cero",
+            subtitle: "Agente, Política π, Reward, Advantage A, REINFORCE, recorte de PPO y GRPO en PyTorch.",
+            sources: "Sutton & Barto · PPO · GRPO",
+          },
+          {
+            slug: "agentes-herramientas-mcts",
+            title: "Agentes, Herramientas y Búsqueda (MCTS)",
+            subtitle: "Function Calling, bucle ReAct, Best-of-N, ORM vs. PRM y Monte Carlo Tree Search.",
+            sources: "ReAct · PRM · Test-Time Search",
+          },
+          {
             slug: "mas-alla",
             title: "Atención eficiente y lineal",
             subtitle: "MHA vs. GQA vs. MLA, atención dispersa y atención lineal O(T) cambiando paréntesis.",
@@ -669,6 +687,30 @@ export const COURSES: CourseDef[] = [
         blurb: "De leer ecuaciones de frontera a diseñar, diagnosticar y entrenar tu propia arquitectura.",
         pdf: "/pdfs/parte-06-investigador.pdf",
         chapters: [
+          {
+            slug: "como-piensa-una-gpu",
+            title: "Cómo piensa una GPU: Roofline, SRAM y Triton",
+            subtitle: "Tensor Cores, HBM vs. SRAM, Compute vs. Memory-bound, Kernel Fusion con torch.compile y Triton.",
+            sources: "NVIDIA · Roofline · Triton",
+          },
+          {
+            slug: "paralelismo-3d",
+            title: "Entrenar en miles de GPUs: Paralelismo 3D",
+            subtitle: "DDP, FSDP/ZeRO-3, Tensor Parallel, Pipeline Parallel, Context/Ring y Expert Parallel (MoE).",
+            sources: "Megatron-LM · ZeRO · Ring Attention",
+          },
+          {
+            slug: "evaluacion-benchmarks",
+            title: "Evaluación y Benchmarks sin engañarte",
+            subtitle: "Contaminación, Pass@k, Needle-in-a-Haystack / RULER, LLM-as-a-Judge y rankings Elo.",
+            sources: "RULER · Arena · SWE-bench",
+          },
+          {
+            slug: "steering-seguridad",
+            title: "Seguridad y Activation Steering",
+            subtitle: "Sumar vectores de concepto en el flujo residual, Prompt Injection indirecta y defensa en profundidad.",
+            sources: "Anthropic Steering · OWASP LLM",
+          },
           {
             slug: "leer-papers",
             title: "Leer un paper de ML",
