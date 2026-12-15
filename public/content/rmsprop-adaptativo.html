@@ -1,0 +1,88 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="rmsprop-adaptativo"></span> · Optimizadores</div>
+<h1>RMSProp: una velocidad distinta para cada perilla</h1>
+<p class="lead">En una red neuronal real hay perillas con gradientes enormes (<code>50.0</code>) y otras con gradientes diminutos (<code>0.002</code>). Usar un solo <code>lr</code> global siempre deja a una explotando o a la otra congelada.</p>
+<p class="sub">Hoy vemos la segunda gran pieza del entrenamiento moderno: <b>pasos adaptativos</b> — cómo <b>RMSProp</b> mide el "ruido histórico" de cada perilla y lo divide automáticamente.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Ecualizador adaptativo de pasos por parámetro en RMSProp" class="anim-kenburns parallax" src="/img/ch-opt-rmsprop.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El truco: dividir por el tamaño típico del gradiente" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema y la idea</div>
+<h2>Un ecualizador automático para tus millones de perillas</h2>
+<p>Imaginá dos perillas en tu red:</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Perilla A (ruidosa):</b> suele tener gradientes cerca de <code>10.0</code>. Queremos frenarla 10×.</li>
+<li><b>Perilla B (tímida):</b> suele tener gradientes cerca de <code>0.1</code>. Queremos amplificarla 10×.</li>
+</ul>
+<p><b>RMSProp</b> guarda un promedio móvil exponencial de los <b>gradientes al cuadrado</b> $v_t$ (típico $\beta_2 = 0.99$) y divide el paso por $\sqrt{v_t}$:</p>
+<div class="math-box" style="margin:10px 0">$$v_t = \beta_2\, v_{t-1} + (1 - \beta_2)\, g_t^2 \qquad\Longrightarrow\qquad w \leftarrow w - \frac{\eta}{\sqrt{v_t} + \epsilon}\, g_t$$</div>
+</div>
+<div class="card">
+<div class="widget-title">🎚️ Ecualizador RMSProp (probá cambiar la escala del gradiente)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Mové la magnitud del gradiente de la Perilla A y mirá cómo RMSProp nivela el tamaño efectivo del paso.</p>
+<canvas height="205" id="cv-rms-eq" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Gradiente Perilla A: <b id="lbl-rms-g">10.0</b></label>
+<input id="sl-rms-g" max="50" min="0.5" step="0.5" style="flex:1" type="range" value="10"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Por qué promedio móvil y no suma infinita (AdaGrad)" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · El detalle clave</div>
+<h2>AdaGrad se quedaba sin nafta; RMSProp olvida el pasado viejo</h2>
+<p>El abuelo de RMSProp se llamaba <b>AdaGrad</b>: en vez de promedio móvil, sumaba $g_t^2$ <b>para siempre</b>. Al principio era genial, pero después de 10,000 pasos $v_t$ era gigante y el paso efectivo $\eta / \sqrt{v_t}$ moría a cero.</p>
+<p><b>RMSProp</b> (Geoffrey Hinton, en una slide de Coursera) arregló eso con el promedio móvil $\beta_2 v_{t-1} + (1-\beta_2) g_t^2$: solo recuerda la escala de los últimos ~100 pasos, así nunca muere.</p>
+</div>
+<div class="card">
+<div class="widget-title">💻 RMSProp en 4 líneas de PyTorch</div>
+<pre style="font-size:12.2px"><code class="py">opt = torch.optim.RMSprop(model.parameters(), lr=1e-3, alpha=0.99, eps=1e-8)
+
+# Por dentro:
+# v = 0.99 * v + 0.01 * (p.grad ** 2)
+# p -= lr * p.grad / (torch.sqrt(v) + 1e-8)</code></pre>
+<div class="callout ok" style="margin-top:10px;font-size:13px">
+<div class="tag">🧩 Ya tenés las 2 mitades del rompecabezas</div>
+<b>Momentum</b> suaviza la <i>dirección</i> ($m_t$). <b>RMSProp</b> equilibra la <i>escala</i> por perilla ($v_t$). ¿Qué pasa si los juntás en una sola fórmula? Nace <b>Adam</b> (próximo capítulo).
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente a Adam y AdamW" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Cada perilla ahora viaja a su propia velocidad</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Concepto</th><th>Qué hace</th></tr>
+<tr><td><b>$v_t$ (media de $g^2$)</b></td><td>Estima qué tan grande suele ser el gradiente de cada perilla.</td></tr>
+<tr><td><b>Dividir por $\sqrt{v_t} + \epsilon$</b></td><td>Frena perillas explosivas y acelera perillas tímidas (el $\epsilon = 10^{-8}$ evita dividir por 0).</td></tr>
+<tr><td><b>Ventaja vs. AdaGrad</b></td><td>El promedio móvil olvida pasos viejos y nunca deja de aprender.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="adam-adamw" href="/c/adam-adamw">Siguiente: Adam y AdamW →</a>
+<a class="btn ghost-dark" data-chapter-link="sgd-momentum" href="/c/sgd-momentum">← Repasar SGD y Momentum</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="RMSProp" class="anim-kenburns parallax" src="/img/ch-opt-rmsprop.jpg"/>
+</div>
+</div>
+</section>

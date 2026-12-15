@@ -20,7 +20,7 @@
 <div>
 <div class="eyebrow">01 · Problema real en el optimizador Muon</div>
 <h2>Queremos bajar $\kappa$ a `1` en cada paso… pero la SVD es lentísima en GPU</h2>
-<p style="font-size:15px">El optimizador <b>Muon</b> (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>) hace algo genial: agarra la matriz de gradiente $\mathbf{G}$ y reemplaza todos sus valores singulares $\sigma_i$ por <b>`1`</b> (el <i>factor polar</i> $\mathbf{U}\mathbf{V}^\top$, con $\kappa = 1$ perfecto).</p>
+<p style="font-size:15px">El optimizador <b>Muon</b> (Cap. <span class="auto-cap-num" data-cap-slug="muon-fastpolar">24</span>) hace algo genial: agarra la matriz de gradiente $\mathbf{G}$ y reemplaza todos sus valores singulares $\sigma_i$ por <b>`1`</b> (el <i>factor polar</i> $\mathbf{U}\mathbf{V}^\top$, con $\kappa = 1$ perfecto).</p>
 <p style="font-size:15px">El problema: correr <code>torch.linalg.svd(G)</code> en cada paso del entrenamiento frena la GPU 10×.</p>
 <div class="aha-pill" data-step="1">
 <div class="tag">💡 Existe ESTO: iteración de Newton-Schulz (<code>FastPolar-4</code>)</div>

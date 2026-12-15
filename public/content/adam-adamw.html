@@ -1,0 +1,95 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="adam-adamw"></span> · Optimizadores</div>
+<h1>Adam y AdamW: el motor estándar de la IA</h1>
+<p class="lead">Si combinás la <b>inercia de Momentum</b> ($m_t$) con el <b>ecualizador de RMSProp</b> ($v_t$) nace <b>Adam</b>: el optimizador que entrenó casi toda la IA de la última década.</p>
+<p class="sub">Hoy desarmamos Adam línea por línea, vemos el famoso <b>bug histórico de Weight Decay</b> que dio origen a <b>AdamW</b>, y por qué consume tanta memoria VRAM.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Trayectorias de AdamW y consumo de memoria" class="anim-kenburns parallax" src="/img/ch-t2-opt1.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Adam = Momentum + RMSProp + corrección de arranque" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Juntar las dos piezas</div>
+<h2>Las 3 líneas exactas de Adam</h2>
+<p>Adam mantiene dos estados por cada parámetro del modelo (típico $\beta_1 = 0.9, \beta_2 = 0.999$):</p>
+<ol style="font-size:14px;line-height:1.6">
+<li><b>Dirección (Momentum):</b> $m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t$</li>
+<li><b>Escala (RMSProp):</b> $v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2$</li>
+<li><b>Corrección de arranque (bias correction):</b> como $m_0 = v_0 = 0$, en los primeros pasos quedan muy chicos. Dividir por $(1 - \beta_1^t)$ y $(1 - \beta_2^t)$ los corrige automáticamente.</li>
+</ol>
+<div class="math-box" style="margin:10px 0">$$w \leftarrow w - \eta\, \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}$$</div>
+</div>
+<div class="card">
+<div class="widget-title">🧮 El costo oculto en VRAM (mové el tamaño del modelo)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Como guarda $m$ (4 B) y $v$ (4 B) en FP32 para cada parámetro, el estado de AdamW ocupa <b>8 bytes/parámetro</b> — ¡4× más grande que los pesos en BF16!</p>
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:13.5px">
+<label>Modelo: <b id="lbl-adam-b">7B</b> parámetros</label>
+<input id="sl-adam-b" max="70" min="1" step="1" style="flex:1" type="range" value="7"/>
+</div>
+<canvas height="190" id="cv-adam-vram" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El bug histórico: Adam vs. AdamW" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Por qué nadie usa Adam puro</div>
+<h2>El bug de meter Weight Decay adentro del gradiente</h2>
+<p>Queremos encoger un poquito todos los pesos en cada paso (<i>weight decay</i>) para evitar overfitting.</p>
+<p>En el <b>Adam original</b>, sumaban ese freno <b>adentro del gradiente</b> $g$ antes de dividir por $\sqrt{v}$. Resultado: los pesos con gradientes grandes recibían menos freno y los pesos tranquilos recibían demasiado.</p>
+<p><b>AdamW</b> (<i>Decoupled Weight Decay</i>) lo sacó afuera: primero calcula el paso adaptativo, y aparte encoge todos los pesos en el mismo porcentaje exacto.</p>
+</div>
+<div class="card">
+<div class="widget-title">🔍 Diferencia exacta en código</div>
+<pre style="font-size:12px"><code class="py"># ❌ Adam clásico (L2 acoplado: se deforma al dividir por √v)
+g = g + wd * w
+m = b1 * m + (1 - b1) * g
+v = b2 * v + (1 - b2) * (g * g)
+w = w - lr * m_hat / (sqrt(v_hat) + eps)
+
+# ✅ AdamW (Weight Decay desacoplado y parejo)
+m = b1 * m + (1 - b1) * g
+v = b2 * v + (1 - b2) * (g * g)
+w = w - lr * (wd * w)                  # encoge igual para todos
+w = w - lr * m_hat / (sqrt(v_hat) + eps)</code></pre>
+<div class="callout ok" style="margin-top:10px;font-size:12.8px">
+<div class="tag">📌 Regla práctica</div>
+Usá siempre <code>torch.optim.AdamW</code> con <code>betas=(0.9, 0.95)</code> en LLMs, y poné <code>weight_decay=0.0</code> en <code>bias</code> y <code>RMSNorm/LayerNorm</code>.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente a Lion" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>AdamW: rápido, estable… pero caro en memoria</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Pieza</th><th>Qué hace</th></tr>
+<tr><td><b>$m_t$ + $v_t$</b></td><td>Junta inercia (Momentum) + escala por parámetro (RMSProp).</td></tr>
+<tr><td><b>AdamW</b></td><td>Desacopla el Weight Decay para regularizar todos los pesos parejo.</td></tr>
+<tr><td><b>Gran limitación</b></td><td>Gasta <b>8 bytes/parámetro</b> solo en estado ($m$ y $v$ en FP32).</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="lion-optimizador" href="/c/lion-optimizador">Siguiente: Lion (tirar $v$ y usar solo el signo) →</a>
+<a class="btn ghost-dark" data-chapter-link="rmsprop-adaptativo" href="/c/rmsprop-adaptativo">← Repasar RMSProp</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Adam y AdamW" class="anim-kenburns parallax" src="/img/ch-t2-opt1.jpg"/>
+</div>
+</div>
+</section>

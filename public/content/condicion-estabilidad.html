@@ -95,7 +95,7 @@ torch.linalg.cond(W_mal)   # -&gt; 100000.0     🔥 peligrosísima</code></pre>
 <h2>Todo el Deep Learning moderno pelea por acercar $\kappa$ a `1`</h2>
 <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
 <li><b>Normalizar datos / LayerNorm / RMSNorm:</b> reescala los ejes para que ninguno sea 1000× más grande que otro.</li>
-<li><b>Optimizadores adaptativos (AdamW, Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>):</b> divide cada dirección por su propia escala (precondiciona el valle).</li>
+<li><b>Optimizadores adaptativos (AdamW, Cap. <span class="auto-cap-num" data-cap-slug="adam-adamw">24</span>):</b> divide cada dirección por su propia escala (precondiciona el valle).</li>
 <li><b>Optimizador Muon (`FastPolar-4`, Cap. <span class="auto-cap-num" data-cap-slug="algebra-nuestra-red">21</span>):</b> fuerza que la matriz de actualización sea ortogonal ($\kappa = 1$ exacto!).</li>
 <li><b>Regularización ($\mathbf{W}^\top\mathbf{W} + \lambda\mathbf{I}$):</b> sumar $\lambda\mathbf{I}$ levanta $\sigma_{\min}$ lejos del cero para evitar explosiones.</li>
 </ul>

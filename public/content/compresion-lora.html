@@ -45,7 +45,7 @@
 <div class="eyebrow">02 · Problema real de ingeniería</div>
 <h2>Querés adaptar un LLM de 70B parámetros… y tu GPU explota</h2>
 <p style="font-size:15px">Un modelo grande tiene decenas de matrices de pesos gigantes $\mathbf{W}_0$ de tamaño `4096 × 4096` (<b>16,7 millones de floats</b> cada una).</p>
-<p style="font-size:15px">Para entrenar un ajuste completo $\mathbf{W}_{\text{nuevo}} = \mathbf{W}_0 + \Delta\mathbf{W}$, el optimizador (AdamW, Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>) necesita guardar gradientes y estados para <b>cada uno de esos 16,7 millones de números</b>. ¡Necesitás un rack entero de GPUs!</p>
+<p style="font-size:15px">Para entrenar un ajuste completo $\mathbf{W}_{\text{nuevo}} = \mathbf{W}_0 + \Delta\mathbf{W}$, el optimizador (AdamW, Cap. <span class="auto-cap-num" data-cap-slug="adam-adamw">24</span>) necesita guardar gradientes y estados para <b>cada uno de esos 16,7 millones de números</b>. ¡Necesitás un rack entero de GPUs!</p>
 <div class="aha-pill" data-step="1">
 <div class="tag">💡 La idea brillante (2021)</div>
           ¿Y si <b>congelamos $\mathbf{W}_0$</b> y obligamos a que el cambio $\Delta\mathbf{W}$ tenga <b>rango chiquito</b> (ej. $r = 8$)?

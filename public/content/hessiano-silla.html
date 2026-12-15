@@ -78,7 +78,7 @@
 <p style="font-size:15px">Para no explotar en <code>w</code>, necesitás $\eta &lt; \frac{2}{20} = \mathbf{0.10}$. Si usás $\eta = 0.5$ (que estaría bien para <code>b</code>), ¡<code>w</code> explota en 3 pasos!</p>
 <div class="aha-pill" data-step="1">
 <div class="tag">🎯 Por eso AdamW mira cada perilla por separado</div>
-        Con un solo <code>lr</code> global tenés que frenar <i>todas</i> las perillas por culpa de la más empinada. Los optimizadores modernos (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>) estiman la curvatura de cada perilla para darle su propio paso.
+        Con un solo <code>lr</code> global tenés que frenar <i>todas</i> las perillas por culpa de la más empinada. Los optimizadores modernos (Cap. <span class="auto-cap-num" data-cap-slug="rmsprop-adaptativo">24</span>) estiman la curvatura de cada perilla para darle su propio paso.
       </div>
 </div>
 <div class="studio-card">

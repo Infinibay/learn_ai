@@ -1,0 +1,90 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="shampoo-soap"></span> · Optimizadores</div>
+<h1>Precondicionar matrices: K-FAC, Shampoo y SOAP</h1>
+<p class="lead">AdamW solo mira cada peso por separado (la diagonal). Si el valle está <b>rotado en diagonal</b> porque dos pesos están correlacionados, AdamW vuelve a zigzaguear.</p>
+<p class="sub">Hoy damos el salto a los <b>optimizadores matriciales</b>: cómo <b>K-FAC</b>, <b>Shampoo</b> y <b>SOAP</b> "des-rotan" y redondean el valle usando dos matrices chicas por izquierda y derecha ($L$ y $R$).</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Precondicionamiento matricial izquierda y derecha en Shampoo y SOAP" class="anim-kenburns parallax" src="/img/ch-opt-soap.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El límite de AdamW: valles rotados en diagonal" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Estirar los ejes $X$ e $Y$ no alcanza si el valle está torcido a 45°</h2>
+<p>Recordá: AdamW solo divide cada coordenada por su propia escala $\sqrt{v_i}$. Geométricamente, eso solo estira en horizontal y vertical.</p>
+<p>Si el valle está inclinado en diagonal (porque las columnas de una capa lineal están acopladas), necesitas información <b>fuera de la diagonal</b> (el Hessiano). Pero el Hessiano completo de una matriz $M \times N$ tendría $(MN)^2$ números: ¡terabytes imposibles!</p>
+</div>
+<div class="card">
+<div class="widget-title">🌀 El truco de Kronecker: $L$ por izquierda y $R$ por derecha</div>
+<p style="font-size:13.8px"><b>K-FAC</b> y <b>Shampoo</b> aproximan esa curvatura gigante con solo <b>dos matrices manejables</b>: una para las filas ($L$ de $M \times M$) y otra para las columnas ($R$ de $N \times N$):</p>
+<div class="math-box" style="margin:10px 0">$$L_t = \beta L_{t-1} + G_t G_t^\top, \qquad R_t = \beta R_{t-1} + G_t^\top G_t$$</div>
+<div class="math-box" style="margin:10px 0">$$\Delta W = -\eta\; L_t^{-1/4}\, G_t\, R_t^{-1/4}$$</div>
+<div class="callout ok" style="margin-top:8px;font-size:12.8px">
+<div class="tag">✨ Qué hace $L^{-1/4} G R^{-1/4}$</div>
+Rota el valle para alinearlo con los ejes y aplasta las paredes empinadas hasta dejar un <b>cuenco redondo perfecto</b>.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="SOAP (2024): correr AdamW adentro de la base de Shampoo" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · La evolución moderna: SOAP</div>
+<h2>Juntar lo mejor de Shampoo y lo mejor de AdamW</h2>
+<p><b>Shampoo</b> necesitaba muchos pasos menos que AdamW, pero calcular $L^{-1/4}$ era costoso y a veces sensible al ruido.</p>
+<p><b>SOAP</b> (<i>Shampoo + Adam in the eigenbasis</i>, 2024) descubrió algo brillante:</p>
+<ol style="font-size:14px;line-height:1.6">
+<li>Cada $k$ pasos (ej. cada 10 pasos), rota el gradiente $G$ a los ejes propios $Q_L, Q_R$ de Shampoo: $\tilde{G} = Q_L^\top G Q_R$.</li>
+<li>En esa base ya des-torcida, corre <b>AdamW común</b> (rápido y estable).</li>
+<li>Vuelve a rotar el paso a la base original: $\Delta W = Q_L\, \Delta \tilde{W}\, Q_R^\top$.</li>
+</ol>
+</div>
+<div class="card">
+<div class="widget-title">📊 Comparativa rápida</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Optimizador</th><th>Qué mira</th><th>Velocidad en steps</th><th>Costo memoria/step</th></tr>
+<tr><td><b>AdamW</b></td><td>Solo diagonal (1×1)</td><td>1.0× (base)</td><td>Bajo</td></tr>
+<tr><td><b>K-FAC</b></td><td>Covarianza entradas × salidas</td><td>~1.4×</td><td>Medio-Alto</td></tr>
+<tr><td><b>Shampoo</b></td><td>$L^{-1/4} G R^{-1/4}$</td><td>~1.5×</td><td>Alto ($L, R$)</td></tr>
+<tr><td><b>SOAP</b></td><td>AdamW en base propia de Shampoo</td><td><b>~1.6–1.8×</b></td><td>Medio-Alto</td></tr>
+</table>
+<div class="llm-pill" style="margin-top:10px;font-size:12.8px">
+<div class="tag">🚀 ¿Podemos lograr esa velocidad SIN guardar $L$ ni $R$?</div>
+¡Sí! En el próximo capítulo vemos <b>Muon</b>, que consigue precondicionamiento matricial con <b>cero matrices $L/R$ extra</b>.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente a Muon" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Precondicionar por filas y columnas des-tuerce el valle</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Idea</th><th>En 1 frase</th></tr>
+<tr><td><b>K-FAC / Shampoo</b></td><td>Usan dos matrices ($L$ y $R$) para aproximar el Hessiano sin explotar en RAM.</td></tr>
+<tr><td><b>SOAP</b></td><td>Rota el gradiente a la base de Shampoo y aplica AdamW ahí adentro.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="muon-fastpolar" href="/c/muon-fastpolar">Siguiente: Muon y FastPolar-4 (el motor de red/) →</a>
+<a class="btn ghost-dark" data-chapter-link="adafactor-8bit" href="/c/adafactor-8bit">← Repasar Adafactor y 8-bit</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="K-FAC, Shampoo y SOAP" class="anim-kenburns parallax" src="/img/ch-opt-soap.jpg"/>
+</div>
+</div>
+</section>

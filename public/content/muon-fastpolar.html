@@ -1,0 +1,94 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="muon-fastpolar"></span> · Optimizadores</div>
+<h1>Muon y <code>FastPolar-4</code>: ortogonalizar el paso</h1>
+<p class="lead">¿Cómo conseguís el poder matricial de Shampoo y SOAP <b>sin guardar las matrices gigantes $L$ y $R$</b> y corriendo a toda velocidad en Tensor Cores BF16?</p>
+<p class="sub">Hoy cerramos los optimizadores con la estrella de 2025–2026 —y el motor exacto de tu repo <code>red/</code>—: <b>Muon</b>, SVD mental sin SVD y el polinomio <b>Newton-Schulz / <code>FastPolar-4</code></b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Ortogonalización polar de matriz de gradientes en Muon" class="anim-kenburns parallax" src="/img/ch-t2-optmat.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="La idea genial: reemplazar todos los valores singulares por 1" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Geometría pura</div>
+<h2>Convertir un momentum "chueco" en una matriz ortogonal perfecta</h2>
+<p>Recordá la SVD del Curso 1: el momentum de una capa $M = U \Sigma V^\top$ estira unas direcciones muchísimo ($\sigma_1 = 50$) y aplasta otras ($\sigma_2 = 0.2$).</p>
+<p><b>Muon</b> (<i>MomentUm Orthogonalized by Newton-schulz</i>) toma una decisión radical: reemplaza todos los estiramientos $\Sigma$ por <b>1</b>, quedándose con el <b>factor polar</b> $U V^\top$.</p>
+<p>Todas las direcciones útiles avanzan exactamente con el mismo paso — ¡como si tuvieras un número de condición perfecto $\kappa = 1$ en cada iteración!</p>
+</div>
+<div class="card">
+<div class="widget-title">🧭 Newton-Schulz en vivo (apretá el botón 5 veces)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Mirá cómo solo 4–5 multiplicaciones polinómicas empujan los valores singulares chuecos ($\sigma_1, \sigma_2$) directo al círculo unitario ($\kappa \to 1.00$).</p>
+<canvas height="225" id="cv-muon-polar" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+<button class="btn primary" id="btn-muon-p-step" style="padding:7px 14px;font-size:13px">Aplicar 1 paso Newton-Schulz →</button>
+<button class="btn ghost" id="btn-muon-p-reset" style="padding:7px 12px;font-size:13px">Reiniciar</button>
+<span id="lbl-muon-p-it" style="font-size:12.5px;color:var(--muted);margin-left:auto">Iteración 0 / 5</span>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Muon + AdamW híbrido en PyTorch y en red/" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Código real (como en <code>red/src/optim/muon.py</code>)</div>
+<h2>Por qué se usa <code>HybridMuonAdamW</code> en producción</h2>
+<p>Muon funciona sobre <b>matrices 2D</b> (capas <code>Linear</code>, proyecciones <code>Q/K/V/O</code>, expertos <code>FFN/MoE</code>). No tiene sentido ortogonalizar un vector 1D (<code>RMSNorm</code>, <code>bias</code>) ni una tabla de lookup donde cada fila es una palabra independiente (<code>Embedding</code>, <code>lm_head</code>).</p>
+<p>Por eso la receta estándar de frontera (y de tu <code>HybridMuonAdamW</code> en <code>red/</code>) es:</p>
+<ul style="font-size:14px;line-height:1.58">
+<li><b>Muon (<code>FastPolar-4</code>):</b> para todas las matrices 2D ocultas (solo 4 B/param de estado $M$, cero $v$, ~1.5–2× más rápido que AdamW).</li>
+<li><b>AdamW:</b> para embeddings, head de salida y parámetros 1D.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">💻 Muon en 11 líneas de PyTorch (BF16 Tensor Cores)</div>
+<pre style="font-size:11.8px"><code class="py">def newton_schulz_5(G, steps=5):
+    a, b, c = 3.4445, -4.7750, 2.0315
+    X = G.bfloat16() / (G.norm() + 1e-7)
+    if X.size(0) &gt; X.size(1): X = X.T
+    for _ in range(steps):
+        A = X @ X.T
+        X = a * X + (b * A + c * (A @ A)) @ X
+    return X.T if G.size(0) &gt; G.size(1) else X
+
+# En cada paso sobre matrices 2D ocultas:
+M = beta * M + G                         # 1) Momentum (4 B/param)
+W -= lr * newton_schulz_5(M)             # 2) Paso ortogonalizado!</code></pre>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente a Ingeniería del Paso" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen de toda la familia de optimizadores</div>
+<h2>Ya dominás de SGD hasta la frontera 2026</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Optimizador</th><th>Idea clave</th><th>Estado VRAM</th></tr>
+<tr><td><b>SGD + Momentum</b></td><td>Inercia $m_t$ para cancelar zigzag.</td><td>4 B/param</td></tr>
+<tr><td><b>RMSProp / AdamW</b></td><td>Escala por parámetro $\sqrt{v_t}$ + WD desacoplado.</td><td>8 B/param</td></tr>
+<tr><td><b>Lion / 8-bit / Adafactor</b></td><td>Comprimen o eliminan $v_t$ para ahorrar VRAM.</td><td>0.1–4 B/param</td></tr>
+<tr><td><b>Shampoo / SOAP</b></td><td>Precondicionan izquierda y derecha ($L, R$).</td><td>Alto</td></tr>
+<tr><td><b>Muon (<code>FastPolar-4</code>)</b></td><td>Ortogonaliza $M \to UV^\top$ con 4–5 matmuls BF16.</td><td><b>4 B/param</b></td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="ingenieria-del-paso" href="/c/ingenieria-del-paso">Siguiente: Ingeniería del Paso (Clipping, Accumulation, EMA) →</a>
+<a class="btn ghost-dark" data-chapter-link="shampoo-soap" href="/c/shampoo-soap">← Repasar Shampoo y SOAP</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Muon y FastPolar-4" class="anim-kenburns parallax" src="/img/ch-t2-optmat.jpg"/>
+</div>
+</div>
+</section>

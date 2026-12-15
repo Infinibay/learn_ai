@@ -1,0 +1,95 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="sgd-momentum"></span> · Optimizadores</div>
+<h1>SGD y Momentum: la bola con inercia</h1>
+<p class="lead">Ya sabés calcular el gradiente con <code>loss.backward()</code>. Pero si bajás a ciegas dando pasos cortos con <b>SGD puro</b>, en cuanto entrás a un valle angosto empezás a rebotar de pared a pared y nunca llegás al fondo.</p>
+<p class="sub">Hoy empezamos la saga de optimizadores desde el paso 0: por qué <b>SGD</b> zigzaguea y cómo agregarle <b>inercia (Momentum)</b> cancela los rebotes y acelera a fondo.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Bola bajando un valle con inercia" class="anim-kenburns parallax" src="/img/ch13-entrenar.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El problema: por qué SGD rebota en valles angostos" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>En un cañón angosto, el gradiente apunta a la pared, no al fondo</h2>
+<p>Recordá tu modelo de <b>Uber</b> con dos perillas: una muy sensible ($w_1$, paredes empinadas) y otra muy chata ($w_2$, pendiente suave).</p>
+<p>En <b>SGD</b> (<i>Stochastic Gradient Descent</i>) das cada paso mirando <b>solo</b> el gradiente actual:</p>
+<div class="math-box" style="margin:10px 0">$$w \leftarrow w - \eta\, g_t$$</div>
+<ul style="font-size:14px;line-height:1.55">
+<li>Si subís el learning rate $\eta$ para avanzar por el valle, <b>explotás</b> rebotando entre las paredes empinadas.</li>
+<li>Si bajás $\eta$ para no explotar, avanzás a paso de tortuga.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">🎳 SGD vs. Momentum en vivo (mové $\beta$ y probá)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Mirá cómo <b>SGD</b> (rojo) rebota de arriba a abajo mientras <b>Momentum</b> (verde) cancela el zigzag y vuela hacia el centro.</p>
+<canvas height="215" id="cv-sgd-mom" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Inercia $\beta$: <b id="lbl-mom-b">0.85</b></label>
+<input id="sl-mom-b" max="0.96" min="0.0" step="0.02" style="flex:1" type="range" value="0.85"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="La solución: recordar la velocidad anterior" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Momentum (la bola pesada)</div>
+<h2>Si un paso te empuja +10 y el siguiente −10, la inercia los promedia a 0</h2>
+<p>En vez de frenar en seco después de cada paso, <b>Momentum</b> guarda un acumulador de velocidad $m_t$ (el promedio móvil exponencial de los últimos gradientes, típicamente con $\beta = 0.9$):</p>
+<div class="math-box" style="margin:10px 0">$$m_t = \beta\, m_{t-1} + g_t \qquad\Longrightarrow\qquad w \leftarrow w - \eta\, m_t$$</div>
+<ul style="font-size:14px;line-height:1.55">
+<li><b>Dirección de rebote (arriba/abajo):</b> los signos <code>+</code> y <code>−</code> se <b>cancelan</b> en $m_t$.</li>
+<li><b>Dirección útil (hacia el fondo):</b> los empujones apuntan siempre igual y se <b>suman</b>, ganando velocidad.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">💻 SGD + Momentum en PyTorch</div>
+<pre style="font-size:12.2px"><code class="py">import torch
+
+# Así lo creás en 1 línea:
+opt = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9)
+
+# Por dentro, en cada paso hace literalmente estas 2 líneas:
+# m = 0.9 * m + p.grad
+# p -= lr * m</code></pre>
+<div class="callout warn" style="margin-top:10px;font-size:13px">
+<div class="tag">🤔 Lo que todavía falta resolver</div>
+Momentum usa el <b>mismo</b> <code>lr</code> global para todas las perillas. ¿Qué pasa si una perilla casi nunca recibe gradientes y otra grita 1,000× más fuerte? Eso resuelve <b>RMSProp</b> en el próximo capítulo.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente a RMSProp" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>La primera pieza de casi todo optimizador moderno</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Concepto</th><th>Qué hace</th></tr>
+<tr><td><b>SGD puro</b></td><td>Se mueve solo con $g_t$: rebota en valles angostos.</td></tr>
+<tr><td><b>Momentum ($\beta=0.9$)</b></td><td>Mantiene velocidad $m_t$: cancela rebotes opuestos y acelera en la dirección constante.</td></tr>
+<tr><td><b>Memoria extra</b></td><td>1 copia de los pesos ($m$): 4 bytes/parámetro en FP32.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="rmsprop-adaptativo" href="/c/rmsprop-adaptativo">Siguiente: RMSProp (velocidad propia por perilla) →</a>
+<a class="btn ghost-dark" data-chapter-link="catalogo-losses" href="/c/catalogo-losses">← Repasar Catálogo de Losses</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="SGD y Momentum" class="anim-kenburns parallax" src="/img/ch13-entrenar.jpg"/>
+</div>
+</div>
+</section>

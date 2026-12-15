@@ -159,7 +159,7 @@ std = var.sqrt()                  # 25.0  (desvío σ)</code></pre>
 <div class="card" style="padding:14px 16px;border-color:rgba(217,119,6,0.35)">
 <h3 style="color:var(--c-w);font-size:17px">🎯 Cierre numérico (Caps. 24, 14 y 15)</h3>
 <p style="font-size:13.8px;color:var(--muted);margin-top:6px">Al sumar $n_{\text{in}} = 100$ términos con $\sigma_x = 1$ y $\sigma_w = 0.1$ ($\sigma_w^2 = 0.01$), la varianza total es $100 \times 0.01 = \mathbf{1.0}$ (desvío $\sqrt{1.0} = \mathbf{1.0}$).</p>
-<p style="font-size:13.8px;color:var(--muted);margin-top:6px">¡De ahí sale exactamente <b>Xavier</b> ($\sigma_w = 1/\sqrt{n_{\text{in}}}$ en Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>), la escala $1/\sqrt{K}$ de bucles iterativos (Cap. <span class="auto-cap-num" data-cap-slug="exp-log">26</span>), y la <b>varianza</b> del dilema Sesgo-Varianza (Cap. <span class="auto-cap-num" data-cap-slug="generalizar">25</span>)!</p>
+<p style="font-size:13.8px;color:var(--muted);margin-top:6px">¡De ahí sale exactamente <b>Xavier</b> ($\sigma_w = 1/\sqrt{n_{\text{in}}}$ en Cap. <span class="auto-cap-num" data-cap-slug="inicializacion">24</span>), la escala $1/\sqrt{K}$ de bucles iterativos (Cap. <span class="auto-cap-num" data-cap-slug="exp-log">26</span>), y la <b>varianza</b> del dilema Sesgo-Varianza (Cap. <span class="auto-cap-num" data-cap-slug="generalizar">25</span>)!</p>
 </div>
 <pre style="font-size:12.2px;margin-top:12px"><code class="py">x = torch.randn(10_000, 100)            # 100 entradas N(0, 1)
 w = torch.randn(100) * (1 / 100**0.5)   # desvío 0.1 (var = 0.01)

@@ -315,7 +315,7 @@
 <span class="code-line" id="c24-dn2">S = S + beta_t * torch.outer(v_t - v_old, k_t)</span></code></pre>
 <div class="llm-pill" style="margin-top:10px;padding:10px 14px;font-size:13.2px">
 <div class="tag">⚠️ Símbolo sobrecargado ($\beta_t$)</div>
-          Acá $\beta_t$ es la tasa dinámica de escritura en DeltaNet — distinta del peso $\beta$ de RLHF/KL (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span>), el exponente $D^\beta$ de Chinchilla y $\beta_{1,2}$ de AdamW (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-bien">24</span>)!
+          Acá $\beta_t$ es la tasa dinámica de escritura en DeltaNet — distinta del peso $\beta$ de RLHF/KL (Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span>), el exponente $D^\beta$ de Chinchilla y $\beta_{1,2}$ de AdamW (Cap. <span class="auto-cap-num" data-cap-slug="adam-adamw">24</span>)!
         </div>
 <div class="aha-pill" data-step="1" style="margin-top:10px;padding:11px 14px;font-size:13.5px">
 <div class="tag">💡 ¡Ah, claro! DeltaNet = 1 paso de SGD sobre $\mathbf{S}_t$</div>

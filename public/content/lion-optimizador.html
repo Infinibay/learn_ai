@@ -1,0 +1,92 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="lion-optimizador"></span> · Optimizadores</div>
+<h1>Lion: entrenar usando solo el signo del momentum</h1>
+<p class="lead">¿Y si tiramos la memoria $v_t$ de AdamW a la basura y damos pasos de <b>exactamente el mismo tamaño</b> en cada perilla, mirando solo si el signo es <code>+1</code> o <code>−1</code>?</p>
+<p class="sub">Hoy vemos <b>Lion</b> (descubierto por búsqueda evolutiva en Google Brain): mitad de VRAM que AdamW, más rápido en GPU y sorprendentemente efectivo en visión y LLMs.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Optimizador Lion dando pasos uniformes por signo" class="anim-kenburns parallax" src="/img/ch-opt-lion.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="La idea radical: sign(c) iguala todos los pasos sin guardar v" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Cómo ahorra la mitad de VRAM</div>
+<h2>En vez de dividir por $\sqrt{v_t}$, usá <code>sign()</code></h2>
+<p>Recordá para qué servía dividir por $\sqrt{v_t}$ en RMSProp y AdamW: para que las perillas con gradiente grande y las de gradiente chico se muevan con <b>tamaños parecidos</b>.</p>
+<p><b>Lion</b> (<i>Evo<b>L</b>ved S<b>i</b>gn M<b>o</b>me<b>n</b>tum</i>) logró eso de la manera más radical posible: aplica la función <b>signo</b> (<code>+1</code> si es positivo, <code>−1</code> si es negativo) al momentum interpolado:</p>
+<div class="math-box" style="margin:10px 0">$$u_t = \text{sign}\big(\beta_1 m_{t-1} + (1 - \beta_1) g_t\big) \qquad\Longrightarrow\qquad w \leftarrow w - \eta\, (u_t + \lambda w)$$</div>
+<p>Y recién después actualiza el momentum lento: $m_t = \beta_2 m_{t-1} + (1 - \beta_2) g_t$.</p>
+</div>
+<div class="card">
+<div class="widget-title">🦁 Paso continuo vs. Paso Signo de Lion (mové el gradiente)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Sin importar si el gradiente vale <code>0.05</code> o <code>50.0</code>, Lion siempre da un paso firme de largo exacto $\pm\eta$.</p>
+<canvas height="205" id="cv-lion-sign" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Momentum $c$: <b id="lbl-lion-c">+0.80</b></label>
+<input id="sl-lion-c" max="3.0" min="-3.0" step="0.1" style="flex:1" type="range" value="0.8"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Reglas prácticas de Lion en PyTorch" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Cómo configurar Lion sin quemar el entrenamiento</div>
+<h2>Cuidado con el learning rate: Lion pide 3× a 10× menos <code>lr</code></h2>
+<p>Como cada componente de <code>sign(c)</code> vale exactamente <code>+1</code> o <code>−1</code> (nunca <code>0.01</code>), la norma total de los pasos de Lion es mucho más grande que la de AdamW.</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Learning rate:</b> bajalo <b>3× a 10×</b> respecto a lo que usarías en AdamW (ej. si usabas <code>3e-4</code>, probá <code>5e-5</code>).</li>
+<li><b>Weight decay:</b> subilo <b>3× a 10×</b> para mantener igual el producto <code>lr * wd</code>.</li>
+<li><b>Batch size:</b> brilla en <b>batches grandes</b> (donde el signo es limpio y no ruidoso).</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">💻 Lion completo en 7 líneas de PyTorch</div>
+<pre style="font-size:12px"><code class="py">@torch.no_grad()
+def lion_step(params, state, lr=1e-4, wd=0.1, b1=0.9, b2=0.99):
+    for p in params:
+        if p.grad is None: continue
+        m = state.setdefault(p, torch.zeros_like(p))
+        # 1) Weight decay desacoplado
+        p.mul_(1.0 - lr * wd)
+        # 2) Dirección por signo (sin guardar v!)
+        c = b1 * m + (1.0 - b1) * p.grad
+        p.add_(c.sign(), alpha=-lr)
+        # 3) Actualizar momentum
+        m.mul_(b2).add_(p.grad, alpha=1.0 - b2)</code></pre>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente a Adafactor y 8-bit Adam" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Lion: menos estado, más velocidad por paso</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Propiedad</th><th>Lion vs. AdamW</th></tr>
+<tr><td><b>Memoria estado</b></td><td><b>4 B/param</b> (solo $m$) vs. 8 B/param de AdamW.</td></tr>
+<tr><td><b>Operaciones</b></td><td>Solo sumas y <code>sign()</code>: sin raíces cuadradas ni divisiones.</td></tr>
+<tr><td><b>Receta</b></td><td><code>lr</code> 3–10× menor, <code>wd</code> 3–10× mayor, ideal con batches grandes.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="adafactor-8bit" href="/c/adafactor-8bit">Siguiente: Ahorrar aún más VRAM (Adafactor y 8-bit Adam) →</a>
+<a class="btn ghost-dark" data-chapter-link="adam-adamw" href="/c/adam-adamw">← Repasar Adam y AdamW</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Optimizador Lion" class="anim-kenburns parallax" src="/img/ch-opt-lion.jpg"/>
+</div>
+</div>
+</section>

@@ -1,0 +1,83 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="adafactor-8bit"></span> · Optimizadores</div>
+<h1>Ahorrar VRAM: Adafactor y 8-bit Adam</h1>
+<p class="lead">¿Querés la calidad probada de AdamW sin pagar <b>8 bytes por parámetro</b> en VRAM? Hay dos formas ingeniosas de comprimir su estado sin arruinar el entrenamiento.</p>
+<p class="sub">Hoy vemos <b>Adafactor</b> (factorizar la tabla $v$ en filas + columnas) y <b>8-bit Adam</b> (cuantizar $m$ y $v$ por bloques a 1 byte) con una comparativa interactiva de memoria.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Compresión de matriz de estado en Adafactor y 8-bit Adam" class="anim-kenburns parallax" src="/img/ch-opt-vram.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="1. Adafactor: de M × N números a M + N" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Truco geométrico (Adafactor)</div>
+<h2>En vez de guardar toda la tabla $v$, guardá solo los márgenes</h2>
+<p>Imaginá una matriz de pesos de <code>4096 × 4096</code> (<b>16.7 millones</b> de números). AdamW guarda otra matriz igual de 16.7 millones solo para la varianza $v$.</p>
+<p><b>Adafactor</b> (Google, usado en T5 y PaLM) guarda solo <b>dos vectores finitos</b>: el promedio de cada fila $R$ (4,096 números) y el promedio de cada columna $C$ (4,096 números), y reconstruye la tabla al vuelo con su producto externo:</p>
+<div class="math-box" style="margin:10px 0">$$\hat{V}_{ij} \approx \frac{R_i \cdot C_j}{\text{media}(R)}$$</div>
+<p>Pasaste de <b>16,777,216</b> números a solo <b>8,192</b>: ¡<b>2,048× menos memoria</b>!</p>
+</div>
+<div class="card">
+<div class="widget-title">🧮 Comparativa de VRAM del Optimizador (mové tamaño $B$)</div>
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:13px">
+<label>Modelo: <b id="lbl-vram-b">7B</b> parámetros</label>
+<input id="sl-vram-b" max="70" min="1" step="1" style="flex:1" type="range" value="7"/>
+</div>
+<canvas height="195" id="cv-vram-cmp" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="2. 8-bit Adam: cuantización por bloques (bitsandbytes)" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Truco de bits (8-bit Adam)</div>
+<h2>Comprimir $m$ y $v$ de 32 bits a 8 bits sin perder precisión</h2>
+<p>En <b>8-bit Adam</b> (Tim Dettmers, librería <code>bitsandbytes</code>), cada número de $m$ y $v$ pasa de 4 bytes (FP32) a <b>1 byte (256 niveles no-lineales)</b>.</p>
+<p><b>¿Por qué no explota por un outlier?</b> Porque aplica <b>cuantización por bloques</b> (bloques de 2,048 números): cada bloque guarda su propio máximo local, así un número gigante en un bloque no aplasta la precisión del resto.</p>
+<pre style="font-size:12px"><code class="py">import bitsandbytes as bnb
+# Reemplazo 1-a-1 de torch.optim.AdamW con 75% menos VRAM!
+opt = bnb.optim.AdamW8bit(model.parameters(), lr=2e-4, weight_decay=0.01)</code></pre>
+</div>
+<div class="card">
+<div class="widget-title">📊 Cuándo elegir cuál</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Optimizador</th><th>VRAM estado</th><th>Pros / Contras</th></tr>
+<tr><td><b>AdamW</b></td><td>8 B/param</td><td>Estándar de oro si te sobra VRAM.</td></tr>
+<tr><td><b>8-bit AdamW</b></td><td>2 B/param</td><td>Casi idéntico a AdamW; ideal en 1 sola GPU (24 GB).</td></tr>
+<tr><td><b>Adafactor</b></td><td>~0.1 B/param</td><td>Ahorro extremo; a veces algo más sensible al <code>lr</code> sin momentum.</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente a Shampoo y SOAP" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Hasta acá todos miran cada peso por separado</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Técnica</th><th>Cómo ahorra VRAM</th></tr>
+<tr><td><b>Adafactor</b></td><td>Reemplaza la matriz $V$ ($M \times N$) por dos vectores de filas y columnas ($M + N$).</td></tr>
+<tr><td><b>8-bit Adam</b></td><td>Guarda $m$ y $v$ en 1 byte usando cuantización dinámica por bloques de 2,048.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="shampoo-soap" href="/c/shampoo-soap">Siguiente: Precondicionar matrices (K-FAC, Shampoo y SOAP) →</a>
+<a class="btn ghost-dark" data-chapter-link="lion-optimizador" href="/c/lion-optimizador">← Repasar Lion</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Adafactor y 8-bit Adam" class="anim-kenburns parallax" src="/img/ch-opt-vram.jpg"/>
+</div>
+</div>
+</section>

@@ -54,6 +54,8 @@ export interface NumberedCourse extends Omit<CourseDef, "sections"> {
 }
 
 export const CHAPTER_COVERS: Record<string, string> = {
+  "adafactor-8bit": "/img/ch-opt-vram.jpg",
+  "adam-adamw": "/img/ch-t2-opt1.jpg",
   "agentes-herramientas-mcts": "/img/ch-t4-agentes.jpg",
   "algebra-nuestra-red": "/img/ch10f-cover.jpg",
   aprender: "/img/ch01-machine.jpg",
@@ -72,7 +74,6 @@ export const CHAPTER_COVERS: Record<string, string> = {
   derivada: "/img/ch02-hero.jpg",
   diagnosticar: "/img/ch27-diagnosticar.jpg",
   "divergencia-kl-infonce": "/img/ch-p4-kl-infonce.jpg",
-  "entrenar-bien": "/img/ch13-entrenar.jpg",
   "entrenar-llm": "/img/ch01-scale.jpg",
   entropia: "/img/ch18-entropia.jpg",
   "evaluacion-benchmarks": "/img/ch-t4-eval.jpg",
@@ -96,6 +97,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "kv-cache-cuantizacion": "/img/ch-p5-kvcache.jpg",
   "leer-papers": "/img/part6-lab.jpg",
   "limites-interpretabilidad": "/img/ch-p5-limites.jpg",
+  "lion-optimizador": "/img/ch-opt-lion.jpg",
   "lr-schedules": "/img/ch-p3-schedules.jpg",
   "mas-alla": "/img/ch24-masalla.jpg",
   "matrices-espacio": "/img/ch08-matrices.jpg",
@@ -104,12 +106,11 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "moe-expertos": "/img/ch-p5-moe.jpg",
   "multimodal-vit-clip-omni": "/img/ch-t3-multi.jpg",
   "multiplicar-matrices": "/img/ch08b-cover.jpg",
+  "muon-fastpolar": "/img/ch-t2-optmat.jpg",
   neurona: "/img/part3-nn.jpg",
   normalizaciones: "/img/ch-t1-norms.jpg",
   "nuestra-red": "/img/ch28-nuestrared.jpg",
   "odes-campos-flechas": "/img/ch-t1-odes.jpg",
-  "optimizadores-1er-orden": "/img/ch-t2-opt1.jpg",
-  "optimizadores-matriciales": "/img/ch-t2-optmat.jpg",
   ortogonales: "/img/ch08f-cover.jpg",
   "paralelismo-3d": "/img/ch-t4-par3d.jpg",
   "posicionales-rope-yarn": "/img/ch-t3-rope.jpg",
@@ -122,6 +123,9 @@ export const CHAPTER_COVERS: Record<string, string> = {
   rango: "/img/ch10b-cover.jpg",
   "residuales-compuertas": "/img/ch-t2-residuales.jpg",
   "rl-desde-cero": "/img/ch-t4-rl.jpg",
+  "rmsprop-adaptativo": "/img/ch-opt-rmsprop.jpg",
+  "sgd-momentum": "/img/ch13-entrenar.jpg",
+  "shampoo-soap": "/img/ch-opt-soap.jpg",
   softmax: "/img/ch17-softmax.jpg",
   "ssms-memoria-loops": "/img/ch-p5-ssms.jpg",
   "steering-seguridad": "/img/ch-t4-steer.jpg",
@@ -400,9 +404,9 @@ export const COURSES: CourseDef[] = [
     accent: "#2563eb",
     sections: [
       {
-        slug: "parte-3-redes",
-        title: "Sección 4 — Redes neuronales desde cero",
-        blurb: "De una neurona y su no-linealidad hasta un MLP completo y cómo entrenarlo sin que explote.",
+        slug: "parte-3a-arquitecturas",
+        title: "Sección 4 — Arquitecturas y bloques base",
+        blurb: "De una neurona y un MLP hasta convoluciones, normalizaciones, residuales, grafos, FP16/BF16, inicialización y losses.",
         pdf: "/pdfs/parte-03-redes.pdf",
         chapters: [
           {
@@ -430,12 +434,6 @@ export const COURSES: CourseDef[] = [
             sources: "[K] caps. 3, 8",
           },
           {
-            slug: "punto-flotante-gpu",
-            title: "Cómo guarda números una GPU: FP32, BF16 y FP8",
-            subtitle: "Signo, exponente y mantisa como notación científica en bits, por qué BF16 salvó a los LLMs y Mixed Precision.",
-            sources: "[K] cap. 16",
-          },
-          {
             slug: "residuales-compuertas",
             title: "Autopistas para que la señal no muera: Residuales",
             subtitle: "Por qué mueren las redes profundas, ResNet (x + F(x)), Pre-LN vs. Post-LN, DeepNorm y mHC.",
@@ -448,28 +446,10 @@ export const COURSES: CourseDef[] = [
             sources: "GCN · GAT · Geometric DL",
           },
           {
-            slug: "optimizadores-1er-orden",
-            title: "Elegir bien el motor: AdamW, Lion, Adafactor y 8-bit",
-            subtitle: "Por qué Adam devora VRAM, bug de L2 acoplado vs. AdamW, Lion, Adafactor y 8-bit Adam con calculadora.",
-            sources: "[K] cap. 3 · AdamW · Lion",
-          },
-          {
-            slug: "optimizadores-matriciales",
-            title: "Optimizar la matriz entera: Shampoo, SOAP y Muon",
-            subtitle: "Gradientes chuecos, precondicionamiento L/R (K-FAC, Shampoo, SOAP) y Muon con Newton-Schulz en red/.",
-            sources: "SOAP · Muon · red/",
-          },
-          {
-            slug: "ingenieria-del-paso",
-            title: "Ingeniería del paso: Clipping, Accumulation y EMA",
-            subtitle: "Los 3 cinturones de seguridad del bucle: Gradient Clipping contra spikes, Accumulation y pesos EMA/SWA.",
-            sources: "[K] caps. 3, 16",
-          },
-          {
-            slug: "catalogo-losses",
-            title: "Elegir la regla del error: Catálogo de Losses",
-            subtitle: "Huber/Smooth L1 contra outliers, Focal Loss para desbalance, Triplet Margin y Z-Loss en LLMs.",
-            sources: "[K] cap. 3 · PaLM Z-Loss",
+            slug: "punto-flotante-gpu",
+            title: "Cómo guarda números una GPU: FP32, BF16 y FP8",
+            subtitle: "Signo, exponente y mantisa como notación científica en bits, por qué BF16 salvó a los LLMs y Mixed Precision.",
+            sources: "[K] cap. 16",
           },
           {
             slug: "inicializacion",
@@ -478,10 +458,65 @@ export const COURSES: CourseDef[] = [
             sources: "[D] cap. 7 · [K] cap. 3",
           },
           {
-            slug: "entrenar-bien",
-            title: "Optimizadores: de SGD a AdamW y Muon",
-            subtitle: "Por qué SGD rebota en valles estrechos, Momentum, RMSProp, AdamW y Muon paso a paso.",
-            sources: "[D] caps. 4, 7 · [K] cap. 3",
+            slug: "catalogo-losses",
+            title: "Elegir la regla del error: Catálogo de Losses",
+            subtitle: "Huber/Smooth L1 contra outliers, Focal Loss para desbalance, Triplet Margin y Z-Loss en LLMs.",
+            sources: "[K] cap. 3 · PaLM Z-Loss",
+          },
+        ],
+      },
+      {
+        slug: "parte-3b-optimizadores",
+        title: "Sección 5 — Optimizadores y entrenamiento",
+        blurb: "Un capítulo por cada salto conceptual: de SGD y Momentum hasta AdamW, Lion, SOAP, Muon y generalización.",
+        chapters: [
+          {
+            slug: "sgd-momentum",
+            title: "SGD y Momentum: la bola con inercia",
+            subtitle: "Por qué SGD zigzaguea en valles angostos y cómo la velocidad acumulada m_t cancela rebotes.",
+            sources: "[D] cap. 4 · [K] cap. 3",
+          },
+          {
+            slug: "rmsprop-adaptativo",
+            title: "RMSProp: una velocidad distinta para cada perilla",
+            subtitle: "Ecualizar gradientes gigantes y diminutos dividiendo por √v_t sin morir como AdaGrad.",
+            sources: "[D] cap. 7 · Hinton",
+          },
+          {
+            slug: "adam-adamw",
+            title: "Adam y AdamW: el motor estándar de la IA",
+            subtitle: "Juntar Momentum + RMSProp, el bug histórico de L2 acoplado vs. Weight Decay desacoplado y costo VRAM.",
+            sources: "[K] cap. 3 · AdamW",
+          },
+          {
+            slug: "lion-optimizador",
+            title: "Lion: entrenar usando solo el signo del momentum",
+            subtitle: "Eliminar v_t usando sign(c) para cortar la VRAM a la mitad y cómo ajustar lr y weight decay.",
+            sources: "Google Brain Lion",
+          },
+          {
+            slug: "adafactor-8bit",
+            title: "Ahorrar VRAM: Adafactor y 8-bit Adam",
+            subtitle: "Factorizar v en filas + columnas (Adafactor) y cuantizar m, v por bloques a 1 byte (bitsandbytes).",
+            sources: "Adafactor · bitsandbytes",
+          },
+          {
+            slug: "shampoo-soap",
+            title: "Precondicionar matrices: K-FAC, Shampoo y SOAP",
+            subtitle: "Des-rotar valles inclinados con precondicionamiento izquierda/derecha (L, R) y AdamW en base propia.",
+            sources: "K-FAC · Shampoo · SOAP",
+          },
+          {
+            slug: "muon-fastpolar",
+            title: "Muon y FastPolar-4: ortogonalizar el paso",
+            subtitle: "Reemplazar SVD por 4–5 multiplicaciones Newton-Schulz en BF16 y HybridMuonAdamW en red/.",
+            sources: "Muon · red/",
+          },
+          {
+            slug: "ingenieria-del-paso",
+            title: "Ingeniería del paso: Clipping, Accumulation y EMA",
+            subtitle: "Los 3 cinturones de seguridad del bucle: Gradient Clipping contra spikes, Accumulation y pesos EMA/SWA.",
+            sources: "[K] caps. 3, 16",
           },
           {
             slug: "lr-schedules",
@@ -517,7 +552,7 @@ export const COURSES: CourseDef[] = [
     sections: [
       {
         slug: "parte-5a-transformer",
-        title: "Sección 5 — El Transformer desde cero",
+        title: "Sección 6 — El Transformer desde cero",
         blurb: "Cómo entra el texto, cómo atiende una palabra a otra y cómo armar el bloque completo.",
         pdf: "/pdfs/parte-05-llms.pdf",
         chapters: [
@@ -567,7 +602,7 @@ export const COURSES: CourseDef[] = [
       },
       {
         slug: "parte-5b-escala-frontera",
-        title: "Sección 6 — Escala, Datos, Memoria y Post-Training",
+        title: "Sección 7 — Escala, Datos, Memoria y Post-Training",
         blurb: "Curar datos, destilar, servir con KV Cache, organizar la memoria y romper la pared O(T²).",
         chapters: [
           {
@@ -646,7 +681,7 @@ export const COURSES: CourseDef[] = [
       },
       {
         slug: "parte-5c-multimodal",
-        title: "Sección 7 — Visión, Video y Multimodalidad",
+        title: "Sección 8 — Visión, Video y Multimodalidad",
         blurb: "De comprimir imágenes con VAEs y esculpir con Flow Matching hasta ViT, CLIP y modelos Omni nativos.",
         chapters: [
           {
@@ -683,7 +718,7 @@ export const COURSES: CourseDef[] = [
     sections: [
       {
         slug: "parte-6-investigador",
-        title: "Sección 8 — Sistemas, Investigación y Nuestra Red",
+        title: "Sección 9 — Sistemas, Investigación y Nuestra Red",
         blurb: "De leer ecuaciones de frontera a diseñar, diagnosticar y entrenar tu propia arquitectura.",
         pdf: "/pdfs/parte-06-investigador.pdf",
         chapters: [
