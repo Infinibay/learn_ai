@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/data/curriculum.ts","./src/lib/progress.ts","./src/pages/ChapterPage.tsx","./src/pages/HomePage.tsx"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/main.tsx","./src/data/curriculum.ts","./src/lib/progress.ts","./src/pages/ChapterPage.tsx","./src/pages/CoursePage.tsx","./src/pages/HomePage.tsx"],"version":"5.9.3"}

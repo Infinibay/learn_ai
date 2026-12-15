@@ -1,169 +1,122 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { getNumberedParts, getAllChapters, chapterUrl } from "../data/curriculum";
+import {
+  getCourses,
+  getAllChapters,
+  courseUrl,
+  chapterUrl,
+} from "../data/curriculum";
 import { loadProgress } from "../lib/progress";
 
 export default function HomePage() {
-  const parts = getNumberedParts();
+  const courses = getCourses();
   const chapters = getAllChapters();
   const saved = loadProgress();
 
   useEffect(() => {
     document.body.classList.remove("deck-mode", "on-dark-slide");
-    document.title = "AIMaths — Entender la IA desde adentro";
+    document.title = "AIMaths — Domina la IA desde adentro";
   }, []);
 
-  // Pick first unfinished chapter (or chapter 1) for the Hero CTA
-  const firstCh = chapters[0];
-  const firstProgress = saved[firstCh.slug];
+  const totalDone = chapters.filter((c) => saved[c.slug]?.done).length;
+  const totalPct = chapters.length ? Math.round((totalDone / chapters.length) * 100) : 0;
+
   const resumeCh =
     chapters.find((c) => {
       const p = saved[c.slug];
       return p && !p.done && p.slide > 0;
-    }) || firstCh;
+    }) || chapters.find((c) => !saved[c.slug]?.done) || chapters[0];
   const resumeProg = saved[resumeCh.slug];
 
   return (
     <>
-      <header className="home-nav">
-        <Link className="brand-pill" to="/" style={{ fontSize: 22 }}>
-          <span className="dot" />
-          AIMaths
-        </Link>
-        <span style={{ fontSize: 14, color: "var(--muted)" }}>
-          Curso visual e interactivo para programadores · {chapters.length} capítulos
-        </span>
+      <header className="cat-nav">
+        <div className="cat-nav-left">
+          <Link className="brand-pill" to="/" style={{ fontSize: 21 }}>
+            <span className="dot" />
+            AIMaths
+          </Link>
+        </div>
+
+        <div className="cat-prog-pill">
+          <span className="pdot" />
+          <span>
+            Progreso global: {totalDone}/{chapters.length} ({totalPct}%)
+          </span>
+        </div>
       </header>
 
-      <main className="home-wrap">
-        <section className="hero-banner">
-          <div>
-            <div className="eyebrow">Sin dar nada por sabido</div>
-            <h1>
-              La matemática de la IA, explicada hasta que sea <em>obvia</em>.
-            </h1>
-            <p className="lead">
-              Diapositivas interactivas con ilustraciones animadas, perillas que podés mover y cada
-              fórmula traducida directo a Python. Pensado para programadores que quieren entender{" "}
-              {chapters.length} capítulos paso a paso desde cero hasta LLMs de frontera y nuestra
-              arquitectura real en <code>red/</code>.
-            </p>
-            <div className="btn-row">
-              {resumeProg && resumeProg.slide > 0 && !resumeProg.done ? (
-                <Link
-                  className="btn primary"
-                  to={chapterUrl(resumeCh.slug, resumeProg.slide + 1)}
-                  style={{ padding: "12px 24px", fontSize: 16 }}
-                >
-                  ▶ Continuar Cap. {resumeCh.id} (Diapositiva {resumeProg.slide + 1})
-                </Link>
-              ) : (
-                <Link
-                  className="btn primary"
-                  to={chapterUrl(firstCh.slug)}
-                  style={{ padding: "12px 24px", fontSize: 16 }}
-                >
-                  ▶ Empezar Capítulo {firstCh.id}
-                </Link>
-              )}
-              {firstProgress?.done && (
-                <Link className="btn" to={chapterUrl(firstCh.slug)}>
-                  ↺ Repasar Cap. {firstCh.id}
-                </Link>
-              )}
-            </div>
-          </div>
-          <div className="art-frame">
-            <img
-              src="/img/ch01-machine.jpg"
-              alt="Máquina de aprendizaje con perillas"
-              className="anim-kenburns"
-            />
+      <main className="cat-wrap">
+        <section className="cat-hero">
+          <div className="eyebrow">Catálogo de cursos · {chapters.length} capítulos interactivos</div>
+          <h1>
+            Domina la IA <em>desde adentro</em>.
+          </h1>
+          <p className="lead">
+            Rutas paso a paso para programadores: sin fórmulas caídas del cielo, un solo tema por
+            capítulo y cada ecuación traducida directo a PyTorch.
+          </p>
+          <div className="btn-row">
+            <Link
+              className="btn primary"
+              to={chapterUrl(resumeCh.slug, resumeProg?.slide ? resumeProg.slide + 1 : undefined)}
+              style={{ padding: "12px 24px", fontSize: 15.5 }}
+            >
+              {resumeProg && resumeProg.slide > 0 && !resumeProg.done
+                ? `▶ Continuar Cap. ${resumeCh.id} · ${resumeCh.title}`
+                : `▶ Empezar Cap. ${resumeCh.id} · ${resumeCh.title}`}
+            </Link>
+            <Link
+              className="btn"
+              to={courseUrl(courses[0].slug)}
+              style={{ padding: "12px 20px", fontSize: 15 }}
+            >
+              Explorar Curso 1 →
+            </Link>
           </div>
         </section>
 
-        <section className="pill-grid">
-          <div className="pill-card">
-            <div className="ico">🎬</div>
-            <h4>Diapositivas paso a paso</h4>
-            <p>
-              Nada de paredes interminables de texto. Cada concepto avanza en pasos cortos, con
-              escenas visuales que se animan a tu ritmo.
-            </p>
-          </div>
-          <div className="pill-card">
-            <div className="ico">🎛️</div>
-            <h4>Tocar antes de leer</h4>
-            <p>
-              Movés perillas, arrastrás sobre el mapa del error y mirás al modelo entrenar en vivo.
-              La fórmula aparece al final como resumen.
-            </p>
-          </div>
-          <div className="pill-card">
-            <div className="ico">🐍</div>
-            <h4>Fórmula = Código</h4>
-            <p>
-              Cada símbolo matemático tiene su traducción directa a Python. Si entendés un{" "}
-              <code>for</code>, entendés una sumatoria.
-            </p>
-          </div>
-        </section>
+        <section className="courses-grid">
+          {courses.map((course) => {
+            const chs = course.sections.flatMap((s) => s.chapters);
+            const doneCount = chs.filter((c) => saved[c.slug]?.done).length;
+            const pct = chs.length ? Math.round((doneCount / chs.length) * 100) : 0;
 
-        <section id="course-map">
-          {parts.map((part) => (
-            <div className="part-block" key={part.slug}>
-              <div
-                className="part-head"
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "baseline",
-                  gap: "10px 16px",
-                }}
-              >
-                <h2>{part.title}</h2>
-                <span>{part.blurb}</span>
-                {part.pdf && (
-                  <a
-                    className="btn"
-                    href={part.pdf}
-                    target="_blank"
-                    rel="noreferrer"
-                    download
+            return (
+              <Link className="course-card" to={courseUrl(course.slug)} key={course.slug}>
+                <div className="course-card-media">
+                  <img src={course.cover} alt={course.title} loading="lazy" />
+                </div>
+                <div className="course-card-body">
+                  <span
+                    className="level-pill"
                     style={{
-                      padding: "6px 12px",
-                      fontSize: 13,
-                      whiteSpace: "nowrap",
-                      marginLeft: "auto",
+                      background: `${course.accent}16`,
+                      color: course.accent,
                     }}
                   >
-                    📄 PDF Resumen
-                  </a>
-                )}
-              </div>
-
-              <div className="ch-grid">
-                {part.chapters.map((ch) => {
-                  const st = saved[ch.slug];
-                  return (
-                    <Link className="ch-tile" to={chapterUrl(ch.slug)} key={ch.slug}>
-                      <div>
-                        <div className="top">
-                          <span className="num">CAP. {ch.id}</span>
-                          <span className="badge ready">
-                            {st?.done ? "✓ Completado" : "Disponible"}
-                          </span>
-                        </div>
-                        <div className="title">{ch.title}</div>
-                        <div className="sub">{ch.subtitle}</div>
-                      </div>
-                      <div className="src">{ch.sources}</div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+                    CURSO {course.number} · {course.level}
+                  </span>
+                  <h2>{course.title}</h2>
+                  <p>{course.blurb}</p>
+                  <div className="course-meta">
+                    {course.sections.length}{" "}
+                    {course.sections.length === 1 ? "sección" : "secciones"} ·{" "}
+                    {course.totalChapters} capítulos
+                  </div>
+                  <div className="prog-row">
+                    <div className="prog-track">
+                      <div
+                        className="prog-fill"
+                        style={{ width: `${pct}%`, background: course.accent }}
+                      />
+                    </div>
+                    <span className="prog-label">{pct}% completado</span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </section>
       </main>
     </>

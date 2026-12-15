@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
-import { getChapterBySlug, chapterUrl } from "../data/curriculum";
+import { getChapterBySlug, chapterUrl, courseUrl } from "../data/curriculum";
 import { getChapterProgress, updateChapterProgress } from "../lib/progress";
 
 declare global {
@@ -350,6 +350,13 @@ export default function ChapterPage() {
           <Link className="brand-pill" to="/">
             <span className="dot" />
             AIMaths
+          </Link>
+          <Link
+            className="chap-crumb"
+            to={courseUrl(chapter.courseSlug)}
+            style={{ color: "inherit", textDecoration: "none" }}
+          >
+            {chapter.courseShortTitle}
           </Link>
           <span className="chap-crumb">
             Cap. {chapter.id} · {chapter.title}
