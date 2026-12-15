@@ -1,0 +1,88 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="multimodal-vit-clip-omni"></span> · Visión y Multimodalidad</div>
+<h1>Ojos, oídos y modelos Omni: ViT, CLIP y VLMs</h1>
+<p class="lead">¿Cómo hace un Transformer hecho para texto para ver fotos, escuchar audio y entender video? El truco es tan simple que sorprende: <b>cortar todo en parches y convertirlos en tokens</b>.</p>
+<p class="sub">Hoy vemos <b>Vision Transformer (ViT)</b>, cómo <b>CLIP</b> alinea fotos y texto con InfoNCE, cómo se conectan los VLMs (LLaVA) y el salto a <b>modelos Omni nativos</b> como Gemini.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Convergencia multimodal de imagen, audio y texto en un núcleo unificado" class="anim-kenburns parallax" src="/img/ch-t3-multi.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="1. ViT: cortar una foto en parches como si fueran palabras" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Vision Transformer (ViT)</div>
+<h2>Si un píxel por token explota $O(T^2)$, cortá la foto en baldosas</h2>
+<p>Una foto chiquita de <code>224 × 224</code> tiene <code>50,176</code> píxeles. Meter eso directo en Atención crearía una matriz $T \times T$ de 2,500 millones de números.</p>
+<p><b>ViT</b> (<i>Patchify</i>) corta la foto en <b>parches de 16×16 píxeles</b>: te quedan solo $14 \times 14 = \mathbf{196}$ "palabras visuales". Una sola <code>Conv2d(stride=16)</code> proyecta cada parche a un vector $D$ y de ahí en adelante es <b>exactamente el mismo Transformer que ya conocés</b>.</p>
+<pre style="font-size:12px"><code class="py"># Patchify en 1 línea: (B, 3, 224, 224) -> (B, 196, D)
+patch_embed = nn.Conv2d(3, D, kernel_size=16, stride=16)
+tokens = patch_embed(img).flatten(2).transpose(1, 2)</code></pre>
+</div>
+<div class="card">
+<div class="widget-title">🧩 Patchify en vivo (cambiá el tamaño del parche)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Mirá cómo al agrandar el parche baja drásticamente la cantidad de tokens $T$ y el costo de atención $T^2$.</p>
+<canvas height="215" id="cv-vit-patch" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Parche: <b id="lbl-vit-p">16×16</b></label>
+<input id="sl-vit-p" max="3" min="0" step="1" style="flex:1" type="range" value="1"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="2. CLIP y el salto de VLMs a Omni nativos" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Alinear visión y lenguaje</div>
+<h2>CLIP: una tabla $N \times N$ donde la diagonal gana</h2>
+<p>¿Cómo aprende una red que la foto de un perro y la frase <i>"un perro en el parque"</i> significan lo mismo?</p>
+<p><b>CLIP</b> agarra un batch de $N$ pares (foto, texto), pasa las fotos por un <b>ViT</b> y los textos por un <b>Transformer</b>, y calcula la matriz $N \times N$ de similitudes coseno. Con <b>InfoNCE</b> empuja la <b>diagonal hacia arriba</b> (pares reales) y todo lo demás hacia abajo.</p>
+<ul style="font-size:14px;line-height:1.55;margin-top:10px">
+<li><b>VLM pegado (LLaVA / Qwen-VL):</b> toma un ViT congelado (tipo SigLIP/CLIP) + un mini MLP proyector y enchufa esos tokens visuales directo al LLM.</li>
+<li><b>Omni nativo (Gemini / GPT-4o):</b> entrena desde el día 1 con tokens de texto, parches de imagen, frames de video y audio <b>juntos en el mismo Transformer</b>.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">📊 Evolución de arquitecturas multimodales</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Arquitectura</th><th>Cómo ve / escucha</th><th>Límite o ventaja</th></tr>
+<tr><td><b>ViT</b></td><td>Parches 16×16 → Transformer</td><td>Reemplazó a las CNNs a gran escala.</td></tr>
+<tr><td><b>CLIP / SigLIP</b></td><td>Dos encoders + InfoNCE</td><td>Búsqueda imagen↔texto zero-shot.</td></tr>
+<tr><td><b>VLM (Proyector)</b></td><td>ViT + MLP → LLM</td><td>Barato de entrenar, pero no genera imagen/audio nativo.</td></tr>
+<tr><td><b>Omni Nativo</b></td><td>Todo es token en 1 solo modelo</td><td>Entiende y genera texto, audio, imagen y video en tiempo real.</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Un solo idioma universal: tokens de cualquier modalidad</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Pieza</th><th>En 1 frase</th></tr>
+<tr><td><b>ViT (Patchify)</b></td><td>Corta la imagen en baldosas con <code>Conv2d(stride=P)</code> para crear tokens visuales.</td></tr>
+<tr><td><b>CLIP / SigLIP</b></td><td>Alinea embeddings de imagen y texto maximizando la diagonal con InfoNCE.</td></tr>
+<tr><td><b>VLMs y Omni</b></td><td>Unifican texto, imagen, audio y video en un único espacio de tokens.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="leer-papers" href="/c/leer-papers">Siguiente: Curso 4 · Sistemas e Investigación →</a>
+<a class="btn ghost-dark" data-chapter-link="flow-matching-diffusion" href="/c/flow-matching-diffusion">← Repasar Flow Matching</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Modelos multimodales y Omni" class="anim-kenburns parallax" src="/img/ch-t3-multi.jpg"/>
+</div>
+</div>
+</section>

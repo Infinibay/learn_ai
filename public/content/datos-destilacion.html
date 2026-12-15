@@ -1,0 +1,113 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="datos-destilacion"></span> · LLMs y Frontera</div>
+<h1>Datos, Filtrado y Destilación</h1>
+<p class="lead">En 2026 la diferencia entre un LLM mediocre y uno de frontera rara vez está en cambiar una capa del Transformer: <b>el 80% de la magia está en la calidad de los datos</b>.</p>
+<p class="sub">Hoy vemos por qué los duplicados destruyen el aprendizaje (<b>MinHash</b>), cómo un modelo gigante le enseña a uno chico (<b>Knowledge Distillation</b>) y el boom de las <b>trazas sintéticas</b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Filtrado de datos y destilación de conocimiento" class="anim-kenburns parallax" src="/img/ch-t3-datos.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Por qué duplicar datos arruina el entrenamiento" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Basura entra, basura sale (y repetida 100 veces es peor)</h2>
+<p>Internet está lleno de páginas casi idénticas: el mismo artículo copiado en 40 blogs, licencias MIT repetidas millones de veces y spam SEO.</p>
+<p>Si un texto aparece <b>100 veces</b> en tu dataset, el modelo memoriza esas líneas exactas, desperdicia cómputo y colapsa su generalización.</p>
+<p><b>MinHash + LSH</b> (<i>Locality-Sensitive Hashing</i>) resuelve esto a escala de terabytes sin comparar todos contra todos ($O(N^2)$): convierte cada documento en una <b>huella digital corta</b> de 128 hashes y agrupa documentos con &gt;80% de solapamiento en segundos.</p>
+</div>
+<div class="card">
+<div class="widget-title">🧹 Pipeline real de curación (FineWeb / DCLM)</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Etapa</th><th>Qué elimina</th><th>Queda</th></tr>
+<tr><td><b>1. Extracción</b></td><td>HTML, menús, cookies, JS basura</td><td>~40%</td></tr>
+<tr><td><b>2. Deduplicación MinHash</b></td><td>Páginas repetidas o casi iguales</td><td>~20%</td></tr>
+<tr><td><b>3. Filtro heurístico</b></td><td>Párrafos muy cortos, spam, PII</td><td>~12%</td></tr>
+<tr><td><b>4. Clasificador educativo</b></td><td>Solo textos claros tipo libro/código</td><td><b>~3% (oro puro)</b></td></tr>
+</table>
+<div class="callout ok" style="margin-top:10px;font-size:13px">
+<div class="tag">✨ Efecto Phi / Gemma</div>
+Entrenar con <b>1 billón de tokens limpios y educativos</b> suele ganarle a entrenar con 10 billones de web cruda sin filtrar.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Knowledge Distillation: aprender de las probabilidades suaves" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Destilación de Conocimiento</div>
+<h2>Un buen profe no dice solo "sí/no": te muestra qué opciones estaban cerca</h2>
+<p>En entrenamiento normal (<i>hard labels</i>), el target dice: <code>perro = 1.0</code>, todo lo demás <code>0.0</code>. El alumno no aprende si un perro se parece más a un lobo que a una heladera.</p>
+<p>En <b>Knowledge Distillation</b> (Hinton), un modelo gigante ya entrenado (<b>Teacher</b>) le pasa sus probabilidades suavizadas con temperatura $T &gt; 1$ (<i>soft targets</i>) a un modelo compacto (<b>Student</b>):</p>
+<div class="math-box" style="margin:10px 0">$$L = \alpha\, \text{CE}(y, p_S) + (1 - \alpha)\, T^2\, D_{\text{KL}}\!\left(p_T^{(T)} \;\|\; p_S^{(T)}\right)$$</div>
+</div>
+<div class="card">
+<div class="widget-title">🌡️ Efecto de la temperatura $T$ en los Soft Targets</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Subí la temperatura $T$ y mirá cómo aparecen las pistas ocultas del Teacher (<i>dark knowledge</i>) sobre qué clases se parecen.</p>
+<canvas height="200" id="cv-distill-temp" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Temperatura $T$: <b id="lbl-dist-T">2.0</b></label>
+<input id="sl-dist-T" max="6.0" min="0.5" step="0.25" style="flex:1" type="range" value="2.0"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Datos sintéticos y trazas de razonamiento" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · La frontera 2025–2026</div>
+<h2>Cuando se acaba el texto humano: trazas sintéticas verificadas</h2>
+<p>Ya casi se agotó el texto público de alta calidad en internet. ¿Cómo siguen mejorando modelos chicos de 4B–8B?</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Trazas de razonamiento (CoT Distillation):</b> le pedís a un modelo razonador gigante (o con verificador de código/tests) que resuelva 1 millón de problemas mostrando su razonamiento paso a paso, <b>descartás las que fallan el test</b> y entrenás al modelo chico con las trazas correctas.</li>
+<li><b>Riesgo de Model Collapse:</b> si entrenás recursivamente con texto sintético <i>sin filtrar ni mezclar datos reales</i>, las colas raras se pierden y el modelo se vuelve repetitivo. Por eso siempre se usa <b>verificación + mezcla con datos reales</b>.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">💻 Distillation Loss en 7 líneas de PyTorch</div>
+<pre style="font-size:12px"><code class="py">import torch.nn.functional as F
+
+def distill_loss(student_logits, teacher_logits, targets, T=2.0, alpha=0.5):
+    hard_loss = F.cross_entropy(student_logits, targets)
+    # KL entre distribuciones suavizadas con temperatura T
+    log_p_s = F.log_softmax(student_logits / T, dim=-1)
+    p_t     = F.softmax(teacher_logits / T, dim=-1)
+    soft_loss = F.kl_div(log_p_s, p_t, reduction="batchmean") * (T * T)
+    return alpha * hard_loss + (1 - alpha) * soft_loss</code></pre>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Resumen</div>
+<h2>Mejores datos le ganan a modelos más grandes</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Técnica</th><th>Qué logra</th></tr>
+<tr><td><b>MinHash + Filtros</b></td><td>Elimina duplicados y spam para quedarse con el 3% de oro puro.</td></tr>
+<tr><td><b>Knowledge Distillation</b></td><td>Transfiere las probabilidades suaves (KL con temperatura $T$) a un alumno chico.</td></tr>
+<tr><td><b>Trazas Sintéticas</b></td><td>Destila razonamiento verificado con tests evitando Model Collapse.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="taxonomia-memoria" href="/c/taxonomia-memoria">Siguiente: Taxonomía Completa de Memoria en IA →</a>
+<a class="btn ghost-dark" data-chapter-link="posicionales-rope-yarn" href="/c/posicionales-rope-yarn">← Repasar RoPE y YaRN</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Datos y destilación" class="anim-kenburns parallax" src="/img/ch-t3-datos.jpg"/>
+</div>
+</div>
+</section>

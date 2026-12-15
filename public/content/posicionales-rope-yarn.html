@@ -1,0 +1,124 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="posicionales-rope-yarn"></span> · LLMs y Frontera</div>
+<h1>Cómo sabe un LLM el orden: RoPE y YaRN</h1>
+<p class="lead">La Atención pura no sabe si una palabra está al principio o al final: para ella <i>"el perro mordió al hombre"</i> y <i>"el hombre mordió al perro"</i> son idénticas.</p>
+<p class="sub">Hoy vemos cómo resolvemos el orden sin arruinar el significado: de sinusoides fijas y ALiBi hasta <b>RoPE</b> (relojes que rotan tus vectores) y <b>YaRN</b> para escalar a 1 millón de tokens.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Relojes rotatorios de RoPE y YaRN" class="anim-kenburns parallax" src="/img/ch-t3-rope.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El problema: la Atención es ciega al orden" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>Sumar un número de posición no alcanza para textos largos</h2>
+<p>En 2017 (Transformer original) sumaban un vector fijo de posición a cada token (<b>Sinusoidal</b>). El problema: si entrenaste hasta 4,096 tokens, al llegar al token 4,097 la red ve posiciones que jamás vio y se rompe.</p>
+<p>¿Qué es lo que realmente importa al leer? Casi nunca te importa si "perro" es la palabra #512 o #5,120. Lo que importa es la <b>distancia relativa</b> $m - n$: que "perro" está <b>2 palabras antes</b> de "mordió".</p>
+<div class="callout ok" style="margin-top:10px;font-size:13.2px">
+<div class="tag">🧭 La idea brillante de RoPE</div>
+En vez de <b>sumar</b> la posición al vector, <b>rotá</b> cada par de números de $Q$ y $K$ un ángulo proporcional a su posición ($m \cdot \theta$).
+</div>
+</div>
+<div class="card">
+<div class="widget-title">🕰️ Relojes de RoPE en vivo (probá mover $m$ y $n$)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Fijate: el producto punto $Q_m \cdot K_n$ solo depende del <b>ángulo entre las dos agujas</b> $(m - n)\theta$, ¡nunca de dónde arrancaron!</p>
+<canvas height="225" id="cv-rope-clocks" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px">
+<label>Pos $Q$ ($m$): <b id="lbl-rope-m">2</b></label>
+<input id="sl-rope-m" max="20" min="0" style="flex:1" type="range" value="2"/>
+<label>Pos $K$ ($n$): <b id="lbl-rope-n">5</b></label>
+<input id="sl-rope-n" max="20" min="0" style="flex:1" type="range" value="5"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Muchos relojes a distintas velocidades" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Cómo mide desde 1 palabra hasta 100,000</div>
+<h2>Segundero, minutero y aguja de las horas</h2>
+<p>Un vector de atención tiene, por ejemplo, <code>d_head = 64</code> números. RoPE los agrupa en <b>32 pares (2D)</b>, y a cada par le asigna un reloj que gira a una velocidad distinta $\theta_i = 10000^{-2i/d}$:</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Pares rápidos (segundero):</b> dan una vuelta entera cada pocos tokens $\to$ distinguen si una palabra está al lado o a 3 tokens.</li>
+<li><b>Pares lentos (aguja de horas):</b> apenas giran unos grados tras miles de tokens $\to$ miden distancias de capítulos enteros.</li>
+</ul>
+<div class="callout warn" style="margin-top:10px;font-size:13px">
+<div class="tag">⚡ Precisión numérica (como en <code>red/</code>)</div>
+Las rotaciones de RoPE (<code>cos</code> y <code>sin</code>) se calculan siempre en <b>float32 o float64</b> antes de volver a BF16, para que los relojes lentos no pierdan ángulos en contextos largos.
+</div>
+</div>
+<div class="card">
+<div class="widget-title">💻 RoPE en 10 líneas de PyTorch</div>
+<pre style="font-size:12px"><code class="py">def apply_rope(x, cos, sin):
+    # x: (B, H, T, D) -> partimos D en pares (x1, x2)
+    x1, x2 = x[..., ::2], x[..., 1::2]
+    # Rotación 2D exacta: [x1 cos - x2 sin, x1 sin + x2 cos]
+    out1 = x1 * cos - x2 * sin
+    out2 = x1 * sin + x2 * cos
+    return torch.stack([out1, out2], dim=-1).flatten(-2)</code></pre>
+<div class="llm-pill" style="margin-top:12px;font-size:13px">
+<div class="tag">💡 Alternativa ultra-simple: ALiBi</div>
+<b>ALiBi</b> ni siquiera rota vectores: solo resta una penalización lineal $-m \cdot |i - j|$ directo al puntaje de atención antes del Softmax. Cero parámetros, pero RoPE ganó en precisión para tareas largas.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="YaRN: estirar un LLM de 4K a 1 millón de tokens" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Extender el contexto sin re-entrenar de cero</div>
+<h2>¿Cómo llevás un modelo entrenado en 8K a leer libros de 1M tokens?</h2>
+<p>Si simplemente metés 100,000 tokens en un modelo entrenado en 8K, los relojes lentos dan ángulos que la red nunca vio y la perplexity se dispara.</p>
+<p><b>YaRN</b> (<i>Yet another RoPE extensioN</i>) usa una idea súper intuitiva:</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Relojes rápidos (distancias locales):</b> ¡no los toques! La red ya sabe perfectamente qué significa "2 palabras atrás".</li>
+<li><b>Relojes lentos (distancias largas):</b> <b>frenalos</b> (interpolá su frecuencia dividiendo por el factor de escala $s$, o subiendo la base de <code>10,000</code> a <code>500,000+</code>).</li>
+<li><b>Temperatura de atención:</b> reescala un poquito el puntaje $QK^\top$ porque con más tokens la entropía sube.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">📊 Comparativa de métodos posicionales</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Método</th><th>Dónde actúa</th><th>Extrapolación</th><th>Modelos</th></tr>
+<tr><td><b>Sinusoidal</b></td><td>Se suma al embedding</td><td>Mala</td><td>Transformer 2017</td></tr>
+<tr><td><b>ALiBi</b></td><td>Resta lineal en $QK^\top$</td><td>Buena (local)</td><td>BLOOM, MPT</td></tr>
+<tr><td><b>RoPE</b></td><td>Rota pares 2D de $Q$ y $K$</td><td>Muy buena</td><td>Llama, Qwen, Gemma, <code>red/</code></td></tr>
+<tr><td><b>RoPE + YaRN</b></td><td>Frena relojes lentos</td><td><b>128K – 1M+</b></td><td>Qwen 2.5/3, DeepSeek, Llama 3/4</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Resumen</div>
+<h2>Relojes girando: toda la intuición de RoPE y YaRN</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Concepto</th><th>En 1 frase</th></tr>
+<tr><td><b>RoPE</b></td><td>Rota cada par de $Q$ y $K$ según su posición para que $Q\cdot K$ solo vea la distancia $(m-n)$.</td></tr>
+<tr><td><b>Frecuencias múltiples</b></td><td>Segunderos para gramática local, agujas lentas para contexto largo.</td></tr>
+<tr><td><b>YaRN / NTK</b></td><td>Frena solo los relojes lentos para escalar de 8K a 1M tokens con pocos pasos.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="datos-destilacion" href="/c/datos-destilacion">Siguiente: Datos, Filtrado y Destilación →</a>
+<a class="btn ghost-dark" data-chapter-link="transformer" href="/c/transformer">← Repasar El Transformer</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="RoPE y YaRN" class="anim-kenburns parallax" src="/img/ch-t3-rope.jpg"/>
+</div>
+</div>
+</section>

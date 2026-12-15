@@ -1,0 +1,90 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="taxonomia-memoria"></span> · LLMs y Frontera</div>
+<h1>Taxonomía completa de la Memoria en IA</h1>
+<p class="lead">Un LLM moderno no tiene "una sola memoria": igual que una computadora tiene registros, RAM, SSD y red, la IA combina <b>5 pisos de memoria</b> con velocidades y capacidades distintas.</p>
+<p class="sub">Hoy ponemos todo en un solo mapa claro: de <b>FFN clave-valor</b> y <b>KV Cache</b> hasta <b>PKM/PEER</b>, <b>RAG (HNSW)</b> y <b>Fast Weights / Titans / Cartridges</b> (como en tu repo <code>red/</code>).</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Los cinco niveles de memoria en arquitecturas de IA" class="anim-kenburns parallax" src="/img/ch-t3-memoria.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="La pirámide de 5 pisos de memoria" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · El mapa completo</div>
+<h2>No todo tiene que vivir dentro de los mismos pesos densos</h2>
+<p>El gran cuello de botella de un Transformer clásico es mezclar <b>razonamiento</b> (cómo pensar) con <b>enciclopedia</b> (recordar millones de datos y tu charla de ayer) en las mismas matrices.</p>
+<p>Hacé click en cada piso del diagrama interactivo para comparar <b>cuándo se escribe</b>, <b>cuánto guarda</b> y <b>qué costo tiene leerlo</b>:</p>
+<div id="mem-detail-box" class="callout ok" style="margin-top:12px;font-size:13.5px;min-height:96px">
+<div class="tag" id="mem-detail-tag">Piso 1 · Pesos FFN (Memoria Paramétrica)</div>
+<div id="mem-detail-text">Hechos congelados durante el pre-entrenamiento (ej. "París es la capital de Francia"). Lectura rapidísima en cada token, pero imposible de editar sin re-entrenar o hacer LoRA.</div>
+</div>
+</div>
+<div class="card">
+<div class="widget-title">🏛️ Explorador de los 5 Pisos de Memoria (hacé click)</div>
+<div id="mem-tiers" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+<button class="btn ghost mem-tier-btn" data-tier="0" style="justify-content:space-between;text-align:left;width:100%;border-color:#0d9488;background:#f0fdfa"><span><b>1. FFN Clave-Valor</b> (Paramétrica)</span><span style="font-size:12px;color:#0d9488">Congelada · O(1)</span></button>
+<button class="btn ghost mem-tier-btn" data-tier="1" style="justify-content:space-between;text-align:left;width:100%"><span><b>2. KV Cache / Ring</b> (Corto plazo)</span><span style="font-size:12px;color:var(--muted)">Por sesión · O(T)</span></button>
+<button class="btn ghost mem-tier-btn" data-tier="2" style="justify-content:space-between;text-align:left;width:100%"><span><b>3. PKM / PEER</b> (Dispersa masiva)</span><span style="font-size:12px;color:var(--muted)">Millones slots · O(√N)</span></button>
+<button class="btn ghost mem-tier-btn" data-tier="3" style="justify-content:space-between;text-align:left;width:100%"><span><b>4. RAG / HNSW</b> (Externa vectorial)</span><span style="font-size:12px;color:var(--muted)">Ilimitada · ~ms</span></button>
+<button class="btn ghost mem-tier-btn" data-tier="4" style="justify-content:space-between;text-align:left;width:100%"><span><b>5. Fast Weights / Titans / Cartridges</b></span><span style="font-size:12px;color:var(--muted)">Aprende al vuelo · O(1)</span></button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="RAG + HNSW vs. Memoria Diferenciable (PKM / PEER)" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Buscar en millones de recuerdos sin recorrer todo</div>
+<h2>Dos formas de encontrar 1 aguja en un pajar de 1 millón</h2>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>RAG + HNSW (Externa):</b> guardás párrafos como vectores en una base externa. <b>HNSW</b> construye un grafo en capas (como vuelos internacionales + trenes + calles locales) para hallar los 5 vecinos más cercanos en milisegundos, y pegás esos textos en el prompt.</li>
+<li><b>PKM / PEER (Interna diferenciable):</b> en vez de pegar texto en el prompt, la red tiene <code>262,144</code> (o 1 millón) de slots internos indexados por producto cartesiano de 2 sub-claves ($512 \times 512$). Busca en $O(\sqrt{N})$ y <b>el gradiente fluye por dentro</b>.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">⚡ Fast Weights, Titans y HyperCartridges (<code>red/</code>)</div>
+<p style="font-size:13.8px">¿Qué pasa si querés que el modelo <b>aprenda algo nuevo mientras te lee</b> sin llenar el KV Cache ni llamar a una base externa?</p>
+<p style="font-size:13.8px">Los <b>Fast Weights</b> (DeltaNet, Titans, TTT) actualizan una mini-matriz de memoria $S_t$ en cada token usando una regla tipo gradiente en tiempo de inferencia:</p>
+<div class="math-box" style="margin:10px 0">$$S_t = \lambda\, S_{t-1} + \eta\, (v_t - S_{t-1} k_t)\, k_t^\top$$</div>
+<div class="llm-pill" style="margin-top:10px;font-size:13px">
+<div class="tag">🔗 Exactamente tu repo <code>red/</code></div>
+Tu arquitectura desacoplada combina estos pisos: <b>Core pequeño</b> (razonamiento) + <b>PKM 262k</b> (enciclopedia L3) + <b>Episodic L2 + Null-Sink</b> (memoria de sesión) + <b>HyperCartridges</b> (módulos enchufables).
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Separar razonamiento de memoria es el futuro de la IA</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13px">
+<tr><th>Piso</th><th>Analogía PC</th><th>Cuándo se actualiza</th></tr>
+<tr><td><b>FFN / Pesos</b></td><td>ROM / Firmware</td><td>Solo en entrenamiento</td></tr>
+<tr><td><b>KV Cache</b></td><td>RAM de trabajo</td><td>Cada token (crece $O(T)$)</td></tr>
+<tr><td><b>PKM / PEER</b></td><td>Tabla hash en GPU</td><td>Entrenamiento (lectura $O(\sqrt{N})$)</td></tr>
+<tr><td><b>RAG / HNSW</b></td><td>Disco / Base externa</td><td>En cualquier momento sin entrenar</td></tr>
+<tr><td><b>Fast Weights / Titans</b></td><td>Caché L1 reescribible</td><td>Al vuelo en inferencia ($O(1)$ RAM)</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="entrenar-llm" href="/c/entrenar-llm">Siguiente: Pre-entrenar un LLM a escala →</a>
+<a class="btn ghost-dark" data-chapter-link="datos-destilacion" href="/c/datos-destilacion">← Repasar Datos y Destilación</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Taxonomía de memoria en IA" class="anim-kenburns parallax" src="/img/ch-t3-memoria.jpg"/>
+</div>
+</div>
+</section>

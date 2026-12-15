@@ -1,0 +1,96 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="autoencoders-vaes"></span> · Visión y Multimodalidad</div>
+<h1>Comprimir el mundo: Autoencoders y VAEs</h1>
+<p class="lead">Una foto de <code>1024 × 1024</code> tiene 3 millones de números, pero casi todo es cielo liso o textura repetida. ¿Cómo la apretás en un código compacto y además podés <b>inventar fotos nuevas</b>?</p>
+<p class="sub">Hoy vemos el cuello de botella del <b>Autoencoder</b>, por qué deja "agujeros rotos" en el mapa, y cómo el <b>VAE</b> (el compresor de Stable Diffusion y Flux) los arregla con una nube Gaussiana y el truco de reparametrización.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Reloj de arena de Autoencoder y VAE" class="anim-kenburns parallax" src="/img/ch-t3-vae.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El cuello de botella: comprimir sin perder lo esencial" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Autoencoder clásico</div>
+<h2>Un reloj de arena que aprende su propio formato ZIP</h2>
+<p>Un <b>Autoencoder</b> tiene dos mitades entrenadas para reconstruir su propia entrada ($\hat{x} \approx x$):</p>
+<ul style="font-size:14.2px;line-height:1.58">
+<li><b>Encoder:</b> aplasta una imagen de <code>784</code> píxeles a un vector latente $z$ chiquito de solo <code>16</code> números.</li>
+<li><b>Decoder:</b> agarra esos <code>16</code> números e intenta redibujar los <code>784</code> píxeles originales.</li>
+</ul>
+<div class="callout warn" style="margin-top:10px;font-size:13.2px">
+<div class="tag">🕳️ El problema para generar cosas nuevas</div>
+El Autoencoder común mete cada imagen donde se le canta en el espacio latente, dejando <b>agujeros vacíos</b> entre medio. Si elegís un punto al azar en un agujero, el Decoder escupe basura.
+</div>
+</div>
+<div class="card">
+<div class="widget-title">🗺️ Mapa latente: Autoencoder vs. VAE (probá el botón)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Alterná entre ambos espacios latentes y mirá qué pasa cuando muestreamos un punto nuevo en el medio.</p>
+<canvas height="225" id="cv-vae-space" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;gap:8px;margin-top:10px">
+<button class="btn primary" id="btn-vae-ae" style="padding:7px 12px;font-size:12.5px">Autoencoder (con agujeros)</button>
+<button class="btn ghost" id="btn-vae-vae" style="padding:7px 12px;font-size:12.5px">VAE (nube continua KL)</button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El VAE: mapear cada foto a una nube suave" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Variational Autoencoder (VAE)</div>
+<h2>En vez de 1 punto fijo, el Encoder predice media $\mu$ y radio $\sigma$</h2>
+<p>Para tapar los agujeros, el <b>VAE</b> cambia dos cosas súper elegantes:</p>
+<ol style="font-size:14.2px;line-height:1.6">
+<li>El Encoder no devuelve un punto $z$, sino una <b>pequeña nube Gaussiana</b> $(\mu, \sigma)$ alrededor de donde vive esa imagen.</li>
+<li>Agregamos una penalización <b>KL Divergence</b> que empuja todas las nubes a juntarse alrededor de una campana estándar $\mathcal{N}(0, 1)$, sin dejar huecos vacíos:</li>
+</ol>
+<div class="math-box" style="margin:10px 0">$$L_{\text{VAE}} = \underbrace{\|x - \hat{x}\|^2}_{\text{Reconstrucción}} + \beta\, \underbrace{D_{\text{KL}}\big(\mathcal{N}(\mu, \sigma^2)\,\|\,\mathcal{N}(0,1)\big)}_{\text{Sin agujeros}}$$</div>
+</div>
+<div class="card">
+<div class="widget-title">🎲 El truco de reparametrización (para que pase el gradiente)</div>
+<p style="font-size:13.8px">Problema: no podés derivar un dado al azar <code>sample(mu, sigma)</code>. Solución: sacá el azar afuera como un ruido puro $\epsilon \sim \mathcal{N}(0, 1)$:</p>
+<div class="math-box" style="margin:10px 0">$$z = \mu + \sigma \cdot \epsilon$$</div>
+<pre style="font-size:12px"><code class="py"># Ahora el gradiente fluye directo hacia mu y logvar!
+eps = torch.randn_like(mu)
+std = torch.exp(0.5 * logvar)
+z   = mu + std * eps
+x_hat = decoder(z)</code></pre>
+<div class="llm-pill" style="margin-top:10px;font-size:12.8px">
+<div class="tag">🎨 Por qué todos los modelos de imagen usan un VAE</div>
+Stable Diffusion, Flux y Veo no generan píxeles crudos: primero el VAE comprime <code>512×512×3</code> a un latente <code>64×64×4</code> (<b>48× más chico</b>) y recién ahí corre Diffusion / Flow Matching.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Un buen espacio latente es medio modelo generativo</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Concepto</th><th>Qué hace</th></tr>
+<tr><td><b>Autoencoder</b></td><td>Comprime $x \to z \to \hat{x}$, pero deja agujeros rotos en el mapa.</td></tr>
+<tr><td><b>VAE + KL</b></td><td>Mapea a nubes $(\mu, \sigma)$ y las ordena en una campana suave $\mathcal{N}(0, 1)$.</td></tr>
+<tr><td><b>Reparametrización</b></td><td>$z = \mu + \sigma\epsilon$ permite que <code>backward()</code> atraviese el muestreo.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="flow-matching-diffusion" href="/c/flow-matching-diffusion">Siguiente: Flow Matching y Diffusion →</a>
+<a class="btn ghost-dark" data-chapter-link="taxonomia-memoria" href="/c/taxonomia-memoria">← Repasar Taxonomía de Memoria</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Autoencoders y VAEs" class="anim-kenburns parallax" src="/img/ch-t3-vae.jpg"/>
+</div>
+</div>
+</section>

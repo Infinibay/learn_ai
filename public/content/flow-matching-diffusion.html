@@ -1,0 +1,95 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="flow-matching-diffusion"></span> · Visión y Multimodalidad</div>
+<h1>De ruido a imagen y video: Flow Matching y Diffusion</h1>
+<p class="lead">¿Cómo hace Flux, Imagen 3 o Veo para esculpir una fotografía realista partiendo de estática pura de televisor? Con el <b>campo de flechas (ODE)</b> que aprendiste en el Curso 1.</p>
+<p class="sub">Hoy vemos la receta más simple y moderna de 2025–2026: <b>Flow Matching</b> (caminos rectos $x_t$ con velocidad $v = x_1 - x_0$), muestreo de Euler, <b>CFG</b> y cómo se conecta con Diffusion clásico.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Nube de ruido fluyendo en líneas rectas hacia una forma definida" class="anim-kenburns parallax" src="/img/ch-t3-flow.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="La idea más simple del mundo: caminos rectos" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Flow Matching en 3 líneas</div>
+<h2>Interpolación lineal entre ruido puro ($x_0$) y foto real ($x_1$)</h2>
+<p>En 2020 (DDPM / Diffusion), las ecuaciones tenían calendarios de ruido complejos y caminos curvos que requerían 1,000 pasos para generar una imagen.</p>
+<p><b>Flow Matching</b> (el motor de Flux, SD3 y Veo) simplificó todo a una línea recta entre un ruido $x_0 \sim \mathcal{N}(0, I)$ y una imagen real $x_1$ en un tiempo $t \in [0, 1]$:</p>
+<div class="math-box" style="margin:10px 0">$$x_t = (1 - t)\, x_0 + t\, x_1 \qquad\Longrightarrow\qquad v^* = \frac{dx_t}{dt} = x_1 - x_0$$</div>
+<p>La red $v_\theta(x_t, t, \text{prompt})$ solo tiene que predecir <b>hacia dónde apunta la flecha de velocidad</b> $x_1 - x_0$ con un MSE común.</p>
+</div>
+<div class="card">
+<div class="widget-title">✨ Flow Matching en vivo (mové el tiempo $t$)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Arrastrá $t$ de <code>0.0</code> (ruido puro) a <code>1.0</code> (forma nítida) para ver cómo cada partícula sigue su velocidad constante.</p>
+<canvas height="220" id="cv-flow-match" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Tiempo $t$: <b id="lbl-flow-t">0.00</b></label>
+<input id="sl-flow-t" max="1" min="0" step="0.02" style="flex:1" type="range" value="0"/>
+<button class="btn ghost" id="btn-flow-play" style="padding:5px 12px;font-size:12.5px">▶ Animar</button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Generar = caminar con Euler + CFG para obedecer tu prompt" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Inferencia y Classifier-Free Guidance (CFG)</div>
+<h2>Dar 20 pasitos de Euler… ¡empujando extra hacia tu prompt!</h2>
+<p>Para generar una imagen nueva, arrancás con ruido $x_0$ y das 20 pasos de <b>Euler</b> ($dt = 1/20$): <code>x = x + dt * v_theta(x, t, prompt)</code>.</p>
+<p>Pero si usás la velocidad cruda, la imagen sale prolija pero <i>tibia</i> (ignora detalles del prompt). <b>CFG (Classifier-Free Guidance)</b> corre la red 2 veces —con prompt y sin prompt— y exagera la diferencia con un factor $w \approx 5$:</p>
+<div class="math-box" style="margin:10px 0">$$v_{\text{CFG}} = v_{\text{vacío}} + w \cdot \big(v_{\text{prompt}} - v_{\text{vacío}}\big)$$</div>
+</div>
+<div class="card">
+<div class="widget-title">💻 Entrenar y muestrear Flow Matching en PyTorch</div>
+<pre style="font-size:11.8px"><code class="py"># === ENTRENAMIENTO (4 líneas) ===
+x0 = torch.randn_like(x1)
+t  = torch.rand(B, 1, 1, 1, device=x1.device)
+xt = (1 - t) * x0 + t * x1
+loss = F.mse_loss(model(xt, t, prompt), x1 - x0)
+
+# === GENERACIÓN (20 pasos de Euler + CFG) ===
+x = torch.randn(1, 4, 64, 64)
+for i in range(20):
+    t = torch.full((1,), i / 20)
+    v = model(x, t, "") + 5.0 * (model(x, t, prompt) - model(x, t, ""))
+    x = x + (1 / 20) * v</code></pre>
+<div class="callout ok" style="margin-top:10px;font-size:12.8px">
+<div class="tag">🧩 Diffusion clásico vs. Flow Matching</div>
+Diffusion (DDPM) predice el ruido $\epsilon$ en trayectorias curvas; Flow Matching predice la velocidad $x_1 - x_0$ en líneas rectas, permitiendo generar con <b>10–25 pasos</b> en vez de 1,000.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen</div>
+<h2>Las ODEs del Curso 1 son el motor de la IA visual moderna</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Pieza</th><th>Qué hace</th></tr>
+<tr><td><b>Interpolación $x_t$</b></td><td>Mezcla lineal $(1-t)x_0 + t x_1$ entre ruido y dato real.</td></tr>
+<tr><td><b>Velocidad $v = x_1 - x_0$</b></td><td>Target exacto que aprende la red con un simple MSE.</td></tr>
+<tr><td><b>Muestreo Euler</b></td><td>Integra $x \leftarrow x + dt \cdot v_\theta$ en 20 pasos.</td></tr>
+<tr><td><b>CFG ($w$)</b></td><td>Amplifica la dirección específica del prompt sobre el fondo genérico.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="multimodal-vit-clip-omni" href="/c/multimodal-vit-clip-omni">Siguiente: Ojos, Oídos y Modelos Omni (ViT, CLIP) →</a>
+<a class="btn ghost-dark" data-chapter-link="autoencoders-vaes" href="/c/autoencoders-vaes">← Repasar Autoencoders y VAEs</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Flow Matching y Diffusion" class="anim-kenburns parallax" src="/img/ch-t3-flow.jpg"/>
+</div>
+</div>
+</section>

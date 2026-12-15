@@ -57,6 +57,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "algebra-nuestra-red": "/img/ch10f-cover.jpg",
   aprender: "/img/ch01-machine.jpg",
   atencion: "/img/part5-attn.jpg",
+  "autoencoders-vaes": "/img/ch-t3-vae.jpg",
   autorregresivo: "/img/ch20-autorregresivo.jpg",
   autovectores: "/img/ch10a-cover.jpg",
   "bayes-incertidumbre": "/img/ch-p4-bayes.jpg",
@@ -65,6 +66,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "compresion-lora": "/img/ch10d-cover.jpg",
   "condicion-estabilidad": "/img/ch10e-cover.jpg",
   convoluciones: "/img/ch-t1-conv.jpg",
+  "datos-destilacion": "/img/ch-t3-datos.jpg",
   derivada: "/img/ch02-hero.jpg",
   diagnosticar: "/img/ch27-diagnosticar.jpg",
   "divergencia-kl-infonce": "/img/ch-p4-kl-infonce.jpg",
@@ -74,6 +76,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "exp-log": "/img/ch15-explog.jpg",
   "fenomenos-llms": "/img/ch-p3-fenomenos.jpg",
   "flash-attention-memoria": "/img/ch-p5-flash.jpg",
+  "flow-matching-diffusion": "/img/ch-t3-flow.jpg",
   "fourier-frecuencias": "/img/ch-t1-fourier.jpg",
   generalizar: "/img/ch14-generalizar.jpg",
   generar: "/img/ch25-generar.jpg",
@@ -96,6 +99,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "memoria-red-entrenamiento": "/img/ch-p6-memoria.jpg",
   mlp: "/img/ch12-mlp.jpg",
   "moe-expertos": "/img/ch-p5-moe.jpg",
+  "multimodal-vit-clip-omni": "/img/ch-t3-multi.jpg",
   "multiplicar-matrices": "/img/ch08b-cover.jpg",
   neurona: "/img/part3-nn.jpg",
   normalizaciones: "/img/ch-t1-norms.jpg",
@@ -104,6 +108,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "optimizadores-1er-orden": "/img/ch-t2-opt1.jpg",
   "optimizadores-matriciales": "/img/ch-t2-optmat.jpg",
   ortogonales: "/img/ch08f-cover.jpg",
+  "posicionales-rope-yarn": "/img/ch-t3-rope.jpg",
   "post-training-rl": "/img/ch-p5-posttrain.jpg",
   probabilidad: "/img/part4-prob.jpg",
   "producto-punto": "/img/ch07-dot.jpg",
@@ -116,6 +121,7 @@ export const CHAPTER_COVERS: Record<string, string> = {
   "ssms-memoria-loops": "/img/ch-p5-ssms.jpg",
   svd: "/img/ch10-svd.jpg",
   "tablas-embeddings": "/img/ch-p5-embeddings.jpg",
+  "taxonomia-memoria": "/img/ch-t3-memoria.jpg",
   tensores: "/img/ch09-tensores.jpg",
   "tokens-embeddings": "/img/ch19-tokens.jpg",
   transformer: "/img/ch22-transformer.jpg",
@@ -545,13 +551,31 @@ export const COURSES: CourseDef[] = [
             subtitle: "Multi-head, residuales, Pre-LN/RMSNorm, SwiGLU, GQA/MLA y RoPE en float64.",
             sources: "[K] cap. 8",
           },
+          {
+            slug: "posicionales-rope-yarn",
+            title: "Cómo sabe un LLM el orden: RoPE y YaRN",
+            subtitle: "De Sinusoidal y ALiBi a relojes rotatorios (RoPE) y extensión a 1M tokens con YaRN.",
+            sources: "[K] cap. 8 · RoFormer · YaRN",
+          },
         ],
       },
       {
         slug: "parte-5b-escala-frontera",
-        title: "Sección 6 — Escala, Post-Training y Más Allá del Transformer",
-        blurb: "Entrenar a escala, servir con KV Cache/cuantización, razonar con RLVR y romper la pared O(T²).",
+        title: "Sección 6 — Escala, Datos, Memoria y Post-Training",
+        blurb: "Curar datos, destilar, servir con KV Cache, organizar la memoria y romper la pared O(T²).",
         chapters: [
+          {
+            slug: "datos-destilacion",
+            title: "Datos, Filtrado y Destilación",
+            subtitle: "Deduplicación MinHash, Knowledge Distillation con temperatura T y trazas sintéticas verificadas.",
+            sources: "FineWeb · Hinton Distillation",
+          },
+          {
+            slug: "taxonomia-memoria",
+            title: "Taxonomía completa de la Memoria en IA",
+            subtitle: "Los 5 pisos: FFN clave-valor, KV Cache, PKM/PEER, RAG+HNSW y Fast Weights / Titans / red/.",
+            sources: "PKM · Titans · red/",
+          },
           {
             slug: "entrenar-llm",
             title: "Pre-entrenar un LLM a escala",
@@ -602,6 +626,31 @@ export const COURSES: CourseDef[] = [
           },
         ],
       },
+      {
+        slug: "parte-5c-multimodal",
+        title: "Sección 7 — Visión, Video y Multimodalidad",
+        blurb: "De comprimir imágenes con VAEs y esculpir con Flow Matching hasta ViT, CLIP y modelos Omni nativos.",
+        chapters: [
+          {
+            slug: "autoencoders-vaes",
+            title: "Comprimir el mundo: Autoencoders y VAEs",
+            subtitle: "Cuello de botella, agujeros latentes, nubes Gaussianas con KL y el truco de reparametrización.",
+            sources: "Kingma & Welling · Latent Diffusion",
+          },
+          {
+            slug: "flow-matching-diffusion",
+            title: "De ruido a imagen y video: Flow Matching y Diffusion",
+            subtitle: "Caminos rectos x_t, velocidad v = x₁ − x₀, muestreo de Euler, CFG y relación con DDPM.",
+            sources: "Lipman Flow Matching · Flux · Veo",
+          },
+          {
+            slug: "multimodal-vit-clip-omni",
+            title: "Ojos, oídos y modelos Omni: ViT, CLIP y VLMs",
+            subtitle: "Patchify con Conv2d, alineación InfoNCE en CLIP/SigLIP, VLMs y Transformers Omni nativos.",
+            sources: "ViT · CLIP · Gemini Omni",
+          },
+        ],
+      },
     ],
   },
   {
@@ -616,7 +665,7 @@ export const COURSES: CourseDef[] = [
     sections: [
       {
         slug: "parte-6-investigador",
-        title: "Sección 7 — Pensar como investigador y nuestra red",
+        title: "Sección 8 — Sistemas, Investigación y Nuestra Red",
         blurb: "De leer ecuaciones de frontera a diseñar, diagnosticar y entrenar tu propia arquitectura.",
         pdf: "/pdfs/parte-06-investigador.pdf",
         chapters: [
