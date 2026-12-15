@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: medir la sorpresa en bits" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: SORPRESA / INFORMACIÓN = -log2(p) 
+
 <section class="slide" data-title="¿Cómo castigar una mala probabilidad?" id="slide-2">
 <div class="slide-inner">
 <div class="eyebrow">01 · El problema: ¿cómo castigar una mala probabilidad?</div>
@@ -48,7 +45,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: ENTROPÍA H(P) + SOBRECARGA DE H 
+
 <section class="slide" data-title="¿Cuántos bits cuesta una moneda en promedio?" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -81,7 +78,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: CROSS-ENTROPY LOSS 
+
 <section class="slide" data-title="¿Cómo castigamos las probabilidades de un modelo?" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -106,7 +103,7 @@
 </div>
 </div>
 </section>
- SLIDE 5: PERPLEXITY 
+
 <section class="slide" data-title="¿Qué significa una pérdida de 2.30 en lenguaje humano?" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -138,7 +135,7 @@ ppl_perfecto = math.exp(0.0)  # 1.0  -&gt; adivina exacto!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: BITS PER BYTE (BPB) 
+
 <section class="slide" data-title="¿Cómo comparar modelos con distinto vocabulario?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -167,7 +164,7 @@ bpb = (loss_nats / math.log(2)) * 1.0   # 1.00 bit por byte!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: LABORATORIO DE CROSS-ENTROPY Y BPB 
+
 <section class="slide" data-title="Laboratorio: Loss, BPB y Perplexity en vivo" id="slide-7">
 <div class="slide-inner split">
 <div>
@@ -198,7 +195,7 @@ bpb = (loss_nats / math.log(2)) * 1.0   # 1.00 bit por byte!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: DIVERGENCIA KL (IDEA Y FÓRMULA) 
+
 <section class="slide" data-title="¿Cómo medís el error contra una distribución suave?" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -227,7 +224,7 @@ kl = (P * (P.log() - Q.log())).sum()   # 0.193 nats
 </div>
 </div>
 </section>
- SLIDE 9: ASIMETRÍA DE KL Y USOS EN LLMS 
+
 <section class="slide" data-title="¿Por qué importa el orden en la Divergencia KL?" id="slide-9">
 <div class="slide-inner split even">
 <div>
@@ -259,7 +256,7 @@ kl = (P * (P.log() - Q.log())).sum()   # 0.193 nats
 </div>
 </div>
 </section>
- SLIDE 10: INFONCE CONTRASTIVO + LAB INTERACTIVO 
+
 <section class="slide" data-title="¿Cómo elegir el recuerdo correcto entre distractores?" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -304,7 +301,7 @@ kl = (P * (P.log() - Q.log())).sum()   # 0.193 nats
 </div>
 </div>
 </section>
- SLIDE 11: TODO JUNTO EN PYTORCH 
+
 <section class="slide" data-title="Todo junto en 15 líneas de PyTorch" id="slide-11">
 <div class="slide-inner split">
 <div>
@@ -339,7 +336,7 @@ loss_nce = F.cross_entropy((q @ torch.cat([k_pos, k_neg]).T) / 0.08, torch.arang
 </div>
 </div>
 </section>
- SLIDE 12: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Fin de Parte 4 y puente a Transformers" id="slide-12">
 <div class="slide-inner split">
 <div>
@@ -357,9 +354,9 @@ loss_nce = F.cross_entropy((q @ torch.cat([k_pos, k_neg]).T) / 0.08, torch.arang
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/divergencia-kl-infonce" data-chapter-link="divergencia-kl-infonce">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="tokens-embeddings">30</span> · Tokens y Embeddings →</a>
+<a class="btn primary" data-chapter-link="divergencia-kl-infonce" href="/c/divergencia-kl-infonce">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="tokens-embeddings">30</span> · Tokens y Embeddings →</a>
 <a class="btn ghost-dark" download="" href="/pdfs/parte-04-probabilidad.pdf" target="_blank">📄 Descargar PDF Resumen (Parte 4)</a>
-<a class="btn ghost-dark" href="/c/softmax" data-chapter-link="softmax">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="softmax">28</span></a>
+<a class="btn ghost-dark" data-chapter-link="softmax" href="/c/softmax">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="softmax">28</span></a>
 </div>
 </div>
 <div class="art-frame">

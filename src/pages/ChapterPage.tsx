@@ -290,14 +290,22 @@ export default function ChapterPage() {
           : Math.max(0, Math.min(slideEls.length - 1, saved.slide || 0));
 
         setLoading(false);
+        // Activate the initial slide IMMEDIATELY so slides always render even before deck script loads
+        applySlideState(initialIdx, 0);
 
         // Load interactive deck script for this chapter and trigger aim:ready
         injectedScript = document.createElement("script");
         injectedScript.src = `/decks/${chapter.slug}.js?v=${Date.now()}`;
         injectedScript.onload = () => {
           if (cancelled) return;
-          document.dispatchEvent(new Event("aim:ready"));
-          applySlideState(initialIdx, 0);
+          try {
+            document.dispatchEvent(new Event("aim:ready"));
+            document.dispatchEvent(
+              new CustomEvent("aim:slide", { detail: { slide: initialIdx, step: 0 } })
+            );
+          } catch (e) {
+            console.error("Deck init error:", e);
+          }
         };
         injectedScript.onerror = () => {
           if (cancelled) return;

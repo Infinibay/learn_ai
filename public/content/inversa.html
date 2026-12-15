@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: La Inversa (Ctrl+Z de una matriz)" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA — VOLVER ATRAS 
+
 <section class="slide" data-title="Primero el problema: tenés el resultado y querés el original" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -43,7 +40,7 @@ W_inv @ W   # -&gt; [[1., 0.], [0., 1.]] = I  ✅</code></pre>
 </div>
 </div>
 </section>
- SLIDE 3: EJEMPLO 2x2 CON NUMEROS ENTEROS 
+
 <section class="slide" data-title="Un ejemplo 2×2 mezclado con números enteros" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -78,7 +75,7 @@ x_recuperado = W_inv @ y      # [ 4., 10.]  ¡Exacto!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: LABORATORIO INTERACTIVO IDA Y VUELTA 
+
 <section class="slide" data-title="Laboratorio: aplicá W y después apretá Ctrl+Z (W⁻¹)" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -102,7 +99,7 @@ x_recuperado = W_inv @ y      # [ 4., 10.]  ¡Exacto!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: CUANDO NO EXISTE LA INVERSA 
+
 <section class="slide" data-title="¿Cuándo NO existe el Ctrl+Z? (det = 0)" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -128,7 +125,7 @@ torch.linalg.det(W_aplastada)   # -&gt; 0.0
 </div>
 </div>
 </section>
- SLIDE 6: DESHACER DOS PASOS SEGUIDOS 
+
 <section class="slide" data-title="Cómo deshacer dos pasos seguidos: (BA)⁻¹ = A⁻¹B⁻¹" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -154,7 +151,7 @@ torch.allclose(
 </div>
 </div>
 </section>
- SLIDE 7: FORMULA 2x2 RAPIDA 
+
 <section class="slide" data-title="¿Hace falta memorizar la fórmula de la inversa?" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -180,7 +177,7 @@ x_pro = torch.linalg.solve(W, y)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: PUENTE AL PROBLEMA QUE RESUELVE 08F 
+
 <section class="slide" data-title="El sueño de todo ingeniero de IA: una matriz con Ctrl+Z gratis" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -202,7 +199,7 @@ x_pro = torch.linalg.solve(W, y)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 9: RESUMEN Y PUENTE A 08F 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 13" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -219,8 +216,8 @@ x_pro = torch.linalg.solve(W, y)</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/ortogonales" data-chapter-link="ortogonales">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="ortogonales">13</span> · Matrices ortogonales →</a>
-<a class="btn ghost-dark" href="/c/transpuesta-identidad" data-chapter-link="transpuesta-identidad">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="transpuesta-identidad">11</span></a>
+<a class="btn primary" data-chapter-link="ortogonales" href="/c/ortogonales">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="ortogonales">13</span> · Matrices ortogonales →</a>
+<a class="btn ghost-dark" data-chapter-link="transpuesta-identidad" href="/c/transpuesta-identidad">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="transpuesta-identidad">11</span></a>
 </div>
 </div>
 <div class="art-frame">

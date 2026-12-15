@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: SVD en 3 pasos" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA — MATRICES RECTANGULARES 
+
 <section class="slide" data-title="Primero el problema: las capas reales son rectangulares" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -42,7 +39,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: LABORATORIO INTERACTIVO EN 3 ACTOS 
+
 <section class="slide" data-title="Laboratorio: mirá la SVD en 3 actos (Rotar → Estirar → Rotar)" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -67,7 +64,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: QUE SON LOS VALORES SINGULARES (SIGMA) 
+
 <section class="slide" data-title="¿Qué significan los números σ₁, σ₂, σ₃ de la matriz Σ?" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -97,7 +94,7 @@ torch.allclose(W, W_rec)       # -&gt; True!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: SVD COMO SUMA DE CAPAS DE RANGO 1 
+
 <section class="slide" data-title="Otra forma mágica de leer la SVD: suma de capas ordenadas" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -123,7 +120,7 @@ W_k = (U[:, :k] * S[:k]) @ Vh[:k, :]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: DE DONDE SALE LA SVD (CONEXION CON A^T A) 
+
 <section class="slide" data-title="¿Cómo calcula la computadora U, Σ y Vᵀ por adentro?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -142,7 +139,7 @@ torch.sqrt(vals.clamp(min=0))  # == S (en orden inverso)!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: LA PSEUDOINVERSA CON SVD 
+
 <section class="slide" data-title="Bonus práctico: el Ctrl+Z para matrices rectangulares (pinv)" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -164,7 +161,7 @@ W_pinv = torch.linalg.pinv(W)
 </div>
 </div>
 </section>
- SLIDE 8: RESUMEN Y PUENTE A 10D 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 19" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -181,8 +178,8 @@ W_pinv = torch.linalg.pinv(W)
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/compresion-lora" data-chapter-link="compresion-lora">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="compresion-lora">19</span> · Compresión y LoRA →</a>
-<a class="btn ghost-dark" href="/c/rango" data-chapter-link="rango">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="rango">17</span></a>
+<a class="btn primary" data-chapter-link="compresion-lora" href="/c/compresion-lora">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="compresion-lora">19</span> · Compresión y LoRA →</a>
+<a class="btn ghost-dark" data-chapter-link="rango" href="/c/rango">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="rango">17</span></a>
 </div>
 </div>
 <div class="art-frame">

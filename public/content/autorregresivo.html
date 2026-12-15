@@ -33,7 +33,6 @@
     }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: predecir el siguiente token" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -50,7 +49,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: REGLA DE LA CADENA DE PROBABILIDAD 
+
 <section class="slide" data-title="La regla de la cadena de probabilidad" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -79,7 +78,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: MODELOS N-GRAMA (MARKOV) Y EXPLOSIÓN |V|^n 
+
 <section class="slide" data-title="¿Y si solo contamos cuántas veces salió cada frase?" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -109,7 +108,7 @@ p = counts[("El", "gato", "duerme")] / counts[("El", "gato")]  # 3/30 = 0.10
 </div>
 </div>
 </section>
- SLIDE 4: TEACHER FORCING VS AUTORREGRESIVO 
+
 <section class="slide" data-title="Entrenamiento vs. Generación" id="slide-4">
 <div class="slide-inner">
 <div class="eyebrow">03 · Dos modos muy distintos</div>
@@ -141,7 +140,7 @@ for _ in range(5):
       </div>
 </div>
 </section>
- SLIDE 5: INTERACTIVO GENERACIÓN AUTORREGRESIVA 
+
 <section class="slide" data-title="Interactivo: generación token por token" id="slide-5">
 <div class="slide-inner split">
 <div>
@@ -165,7 +164,7 @@ for _ in range(5):
 </div>
 </div>
 </section>
- SLIDE 6: RNNS — EL PRIMER INTENTO DE MEMORIA 
+
 <section class="slide" data-title="¿Cómo leer frases de cualquier largo con una red?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -195,7 +194,7 @@ for _ in range(5):
 </div>
 </div>
 </section>
- SLIDE 7: TEOREMA DEL VANISHING / EXPLODING GRADIENT 
+
 <section class="slide" data-title="¿Por qué la memoria de una RNN se apaga o explota?" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -231,7 +230,7 @@ for _ in range(5):
 </div>
 </div>
 </section>
- SLIDE 8: RNNS CON COMPUERTAS: LSTM Y GRU 
+
 <section class="slide" data-title="¿Cómo salvar la memoria usando válvulas?" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -262,7 +261,7 @@ gru  = nn.GRU(d, m, batch_first=True)   # 25% menos pesos!
 </div>
 </div>
 </section>
- SLIDE 9: LABORATORIO DECAIMIENTO EXPONENCIAL VS ATENCIÓN 
+
 <section class="slide" data-title="Laboratorio: cuánta señal sobrevive con la distancia" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -295,7 +294,7 @@ gru  = nn.GRU(d, m, batch_first=True)   # 25% menos pesos!
 </div>
 </div>
 </section>
- SLIDE 10: MULTI-TOKEN PREDICTION (MTP) 
+
 <section class="slide" data-title="¿Y si predecimos varios tokens hacia adelante a la vez?" id="slide-10">
 <div class="slide-inner split even">
 <div>
@@ -322,7 +321,7 @@ for k, head_k in enumerate(mtp_heads, start=2):
 </div>
 </div>
 </section>
- SLIDE 11: DEGRADACIÓN INTRA-BLOQUE EN RED/ 
+
 <section class="slide" data-title="El peligro de predecir demasiados bytes sin mirar atrás" id="slide-11">
 <div class="slide-inner split even">
 <div>
@@ -346,7 +345,7 @@ for k, head_k in enumerate(mtp_heads, start=2):
 </div>
 </div>
 </section>
- SLIDE 12: EL SALTO CONCEPTUAL HACIA ATENCIÓN 
+
 <section class="slide" data-title="La gran pregunta que dio origen al Transformer" id="slide-12">
 <div class="slide-inner split even">
 <div>
@@ -374,7 +373,7 @@ salida = pesos @ contenidos         # mezcla directa (Cap. <span class="auto-cap
 </div>
 </div>
 </section>
- SLIDE 13: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 32" id="slide-13">
 <div class="slide-inner split">
 <div>
@@ -391,7 +390,7 @@ salida = pesos @ contenidos         # mezcla directa (Cap. <span class="auto-cap
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/atencion" data-chapter-link="atencion">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="atencion">32</span> (Atención desde cero) →</a>
+<a class="btn primary" data-chapter-link="atencion" href="/c/atencion">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="atencion">32</span> (Atención desde cero) →</a>
 <a class="btn ghost-dark" href="/">Mapa del Curso</a>
 </div>
 </div>

@@ -27,7 +27,6 @@
     .pill-err { background: #ffe4e6; color: #be123c; border: 1.5px solid #fda4af; }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: ¿Qué es una matriz?" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -44,7 +43,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA (SIN LA PALABRA MATRIZ) 
+
 <section class="slide" data-title="Primero el problema: 1 viaje y 3 choferes" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -82,7 +81,7 @@ p2 = 12*4 + 1*10   # = 48 + 10 = 58</code></pre>
 </div>
 </div>
 </section>
- SLIDE 3: EXISTE ESTO — APILAR LISTAS EN UNA TABLA 
+
 <section class="slide" data-title="Existe esto: apilar listas en una tabla" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -127,7 +126,7 @@ W[1, 0]  # -&gt; 8.0 (fila 1, columna 0)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: COMO LEER EL SHAPE (FILAS, COLUMNAS) 
+
 <section class="slide" data-title="Cómo leer el tamaño (filas, columnas) sin confundirte" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -157,7 +156,7 @@ W[1, 0]  # -&gt; 8.0 (fila 1, columna 0)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: ANIMACION PASO A PASO DE W @ x 
+
 <section class="slide" data-title="Multiplicar la tabla por el viaje paso a paso" id="slide-5">
 <div class="slide-inner split">
 <div>
@@ -188,7 +187,7 @@ y = W @ x                      # shape (3,) -&gt; [60., 62., 58.]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: LA REGLA DE ENCASTRE DE TAMAÑOS 
+
 <section class="slide" data-title="¿Cuándo funciona W @ x y cuándo tira error?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -216,7 +215,7 @@ y = W @ x   # -&gt; shape (3,)  OK!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: OTRA FORMA DE MIRAR LA MISMA CUENTA (COLUMNAS) 
+
 <section class="slide" data-title="Otra forma de ver la misma cuenta: mezclar columnas" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -245,7 +244,7 @@ torch.allclose(y_cols, W @ x)       # -&gt; True!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: DE 3 CHOFERES A nn.Linear EN PYTORCH 
+
 <section class="slide" data-title="De 3 choferes a tu primera capa nn.Linear" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -280,7 +279,7 @@ capa(torch.tensor([4.0, 10.0]))  # -&gt; tensor([65., 63., 68.])</code></pre>
 </div>
 </div>
 </section>
- SLIDE 9: POR QUE LAS GPUS AMAN LAS MATRICES 
+
 <section class="slide" data-title="¿Por qué las GPUs son tan rápidas con matrices?" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -298,7 +297,7 @@ capa(torch.tensor([4.0, 10.0]))  # -&gt; tensor([65., 63., 68.])</code></pre>
 </div>
 </div>
 </section>
- SLIDE 10: CIERRE Y PUENTE A 08B 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 09" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -315,8 +314,8 @@ capa(torch.tensor([4.0, 10.0]))  # -&gt; tensor([65., 63., 68.])</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/multiplicar-matrices" data-chapter-link="multiplicar-matrices">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="multiplicar-matrices">09</span> · Multiplicar dos matrices →</a>
-<a class="btn ghost-dark" href="/c/producto-punto" data-chapter-link="producto-punto">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="producto-punto">07</span></a>
+<a class="btn primary" data-chapter-link="multiplicar-matrices" href="/c/multiplicar-matrices">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="multiplicar-matrices">09</span> · Multiplicar dos matrices →</a>
+<a class="btn ghost-dark" data-chapter-link="producto-punto" href="/c/producto-punto">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="producto-punto">07</span></a>
 </div>
 </div>
 <div class="art-frame">

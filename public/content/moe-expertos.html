@@ -1,63 +1,57 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: Mixture of Experts (MoE)">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
-      <h1>Mixture of Experts (MoE)</h1>
-      <p class="lead">¿Por qué prender el <b>100% de las neuronas</b> de un modelo gigante solo para predecir la palabra <code>"el"</code>? <b>MoE</b> separa el cerebro en especialistas y enciende solo 2 por cada token.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-moe.jpg" alt="Un router ferroviario encendiendo solo 2 especialistas de 8 expertos en paralelo" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: Mixture of Experts (MoE)" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
+<h1>Mixture of Experts (MoE)</h1>
+<p class="lead">¿Por qué prender el <b>100% de las neuronas</b> de un modelo gigante solo para predecir la palabra <code>"el"</code>? <b>MoE</b> separa el cerebro en especialistas y enciende solo 2 por cada token.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Un router ferroviario encendiendo solo 2 especialistas de 8 expertos en paralelo" class="anim-kenburns parallax" src="/img/ch-p5-moe.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: ROUTER Y TOP-K -->
-<section class="slide" id="slide-2" data-title="Cómo funciona un bloque MoE: Router + Top-K especialistas">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Desacoplar capacidad de costo de cómputo</div>
-      <h2>Tenés 64 expertos (mucha memoria), pero cada token solo paga por 2!</h2>
-      <p style="font-size:15px">En vez de 1 FFN gigante densa, ponés $E$ redes FFN más chicas (los <b>expertos</b>) y una capa lineal diminuta llamada <b>Router</b> que elige los <b>Top-K</b> (ej. `K = 2`) mejores expertos para cada token:</p>
-
-      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:15.5px">
+<section class="slide" data-title="Cómo funciona un bloque MoE: Router + Top-K especialistas" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Desacoplar capacidad de costo de cómputo</div>
+<h2>Tenés 64 expertos (mucha memoria), pero cada token solo paga por 2!</h2>
+<p style="font-size:15px">En vez de 1 FFN gigante densa, ponés $E$ redes FFN más chicas (los <b>expertos</b>) y una capa lineal diminuta llamada <b>Router</b> que elige los <b>Top-K</b> (ej. `K = 2`) mejores expertos para cada token:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0;font-size:15.5px">
         $$\mathbf{y} = \sum_{e \in \text{TopK}(g(\mathbf{x}))} p_e(\mathbf{x})\,\text{Experto}_e(\mathbf{x})$$
       </div>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">⚖️ El problema clásico: colapso del Router</div>
+<div class="aha-pill" data-step="1">
+<div class="tag">⚖️ El problema clásico: colapso del Router</div>
         Sin cuidado, el Router manda el 99% de los tokens al Experto #0 (porque entrenó primero y es mejor) y los otros 63 se mueren. Solución: una <b>pérdida de balanceo de carga</b> (o sesgo auxiliar sin pérdida, estilo DeepSeek-V3) para repartir el trabajo parejo!
       </div>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Animación en vivo: cada token enciende SOLO 2 de 6 expertos</div>
-      <canvas id="moe-s2-cinema"></canvas>
-      <div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
-        <button class="btn primary" id="moe-s2-play">⏸ Pausar</button>
-        <span id="moe-s2-sub" style="font-size:12.2px;color:var(--muted);margin-left:auto"></span>
-      </div>
-      <pre style="font-size:11.8px;margin-top:8px"><code class="py">vals, idx = router(x).topk(k=2, dim=-1)  # solo 2 expertos activos!</code></pre>
-    </div>
-  </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Animación en vivo: cada token enciende SOLO 2 de 6 expertos</div>
+<canvas id="moe-s2-cinema"></canvas>
+<div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
+<button class="btn primary" id="moe-s2-play">⏸ Pausar</button>
+<span id="moe-s2-sub" style="font-size:12.2px;color:var(--muted);margin-left:auto"></span>
+</div>
+<pre style="font-size:11.8px;margin-top:8px"><code class="py">vals, idx = router(x).topk(k=2, dim=-1)  # solo 2 expertos activos!</code></pre>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: RESUMEN Y PUENTE A SSMS -->
-<section class="slide dark" id="slide-3" data-title="Resumen y puente a SSMs, Memoria y Loops">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">02 · Resumen del capítulo</div>
-      <h2>Ya entendés MoE. Siguiente: <b>SSMs (Mamba, DeltaNet), Loops y Diffusion</b></h2>
-      <div class="btn-row" style="margin-top:16px">
-        <a class="btn primary" href="/c/ssms-memoria-loops" data-chapter-link="ssms-memoria-loops">Siguiente: SSMs, Memoria y Loops →</a>
-        <a class="btn ghost-dark" href="/c/mas-alla" data-chapter-link="mas-alla">← Repasar Atención eficiente</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-moe.jpg" alt="Mixture of Experts" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="Resumen y puente a SSMs, Memoria y Loops" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Resumen del capítulo</div>
+<h2>Ya entendés MoE. Siguiente: <b>SSMs (Mamba, DeltaNet), Loops y Diffusion</b></h2>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" data-chapter-link="ssms-memoria-loops" href="/c/ssms-memoria-loops">Siguiente: SSMs, Memoria y Loops →</a>
+<a class="btn ghost-dark" data-chapter-link="mas-alla" href="/c/mas-alla">← Repasar Atención eficiente</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Mixture of Experts" class="anim-kenburns parallax" src="/img/ch-p5-moe.jpg"/>
+</div>
+</div>
 </section>

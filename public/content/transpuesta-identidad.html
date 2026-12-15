@@ -9,7 +9,6 @@
     .id-table td.diag { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: Transpuesta e Identidad" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -26,7 +25,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA — DIMENSIONES QUE NO ENCASTRAN 
+
 <section class="slide" data-title="Primero el problema: dos tablas con el mismo shape no encastran" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -51,7 +50,7 @@ scores = Q @ K.T        # (3, 2) @ (2, 3) -&gt; (3, 3) ✅</code></pre>
 </div>
 </div>
 </section>
- SLIDE 3: EXISTE ESTO — LA TRANSPUESTA INTERACTIVA 
+
 <section class="slide" data-title="Dar vuelta filas por columnas: la Transpuesta" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -70,7 +69,7 @@ scores = Q @ K.T        # (3, 2) @ (2, 3) -&gt; (3, 3) ✅</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: POR QUE EN PAPERS EL PRODUCTO PUNTO SE ESCRIBE a^T b 
+
 <section class="slide" data-title="¿Por qué los papers escriben aᵀb en vez de a · b?" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -93,7 +92,7 @@ a.T @ b                                # (1, 1) -&gt; [[29.]]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: PROPIEDAD (AB)^T = B^T A^T 
+
 <section class="slide" data-title="¿Qué pasa si transponés un producto? (AB)ᵀ = BᵀAᵀ" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -121,7 +120,7 @@ torch.allclose(izq, der)   # -&gt; True!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: SEGUNDO CONCEPTO — LA MATRIZ QUE NO HACE NADA 
+
 <section class="slide" data-title="¿Cuál es el número 1 en el mundo de las matrices?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -148,7 +147,7 @@ I @ x   # -&gt; tensor([4., 10.])  ¡Idéntico!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: IDENTIDAD CON MATRICES Y CONEXIONES RESIDUALES 
+
 <section class="slide" data-title="¿Para qué sirve en IA una matriz que no hace nada?" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -176,7 +175,7 @@ torch.allclose(y1, y2)   # -&gt; True!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: BONUS — MATRICES SIMETRICAS 
+
 <section class="slide" data-title="Un caso especial famoso: cuando W = Wᵀ" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -199,7 +198,7 @@ torch.allclose(S, S.T)       # -&gt; True siempre!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 9: RESUMEN Y PUENTE A 08E 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 12" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -216,8 +215,8 @@ torch.allclose(S, S.T)       # -&gt; True siempre!</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/inversa" data-chapter-link="inversa">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="inversa">12</span> · La Inversa (Ctrl+Z) →</a>
-<a class="btn ghost-dark" href="/c/matrices-espacio" data-chapter-link="matrices-espacio">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span></a>
+<a class="btn primary" data-chapter-link="inversa" href="/c/inversa">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="inversa">12</span> · La Inversa (Ctrl+Z) →</a>
+<a class="btn ghost-dark" data-chapter-link="matrices-espacio" href="/c/matrices-espacio">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="matrices-espacio">10</span></a>
 </div>
 </div>
 <div class="art-frame">

@@ -1,68 +1,63 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: El grafo de cómputo y tu propio Autograd">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo 07 · Parte 1 — Cálculo para aprender</div>
-      <h1>El grafo de cómputo y tu propio Autograd</h1>
-      <p class="lead">Ya entendiste la Regla de la Cadena con monedas. Ahora vamos a ver <b>cómo PyTorch la automatiza para cualquier fórmula</b> usando cajitas conectadas y cómo escribir tu propio mini-PyTorch en 25 líneas de Python.</p>
-      <p style="color:var(--muted);font-size:15px">Cuando termines este capítulo, <code>loss.backward()</code> dejará de ser magia negra para siempre.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p1-autograd.jpg" alt="Grafo de cómputo con señales azules hacia adelante y gradientes corales volviendo hacia atrás" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: El grafo de cómputo y tu propio Autograd" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo 07 · Parte 1 — Cálculo para aprender</div>
+<h1>El grafo de cómputo y tu propio Autograd</h1>
+<p class="lead">Ya entendiste la Regla de la Cadena con monedas. Ahora vamos a ver <b>cómo PyTorch la automatiza para cualquier fórmula</b> usando cajitas conectadas y cómo escribir tu propio mini-PyTorch en 25 líneas de Python.</p>
+<p style="color:var(--muted);font-size:15px">Cuando termines este capítulo, <code>loss.backward()</code> dejará de ser magia negra para siempre.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Grafo de cómputo con señales azules hacia adelante y gradientes corales volviendo hacia atrás" class="anim-kenburns parallax" src="/img/ch-p1-autograd.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: DE MONEDAS A CAJITAS CONECTADAS -->
-<section class="slide" id="slide-2" data-title="De la cadena de monedas a cajitas conectadas">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · La arquitectura de PyTorch</div>
-      <h2>Cada operación (<code>+</code>, <code>−</code>, <code>×</code>, <code>²</code>) es una cajita que sabe 2 cosas</h2>
-      <p style="font-size:15px">Cuando escribís <code>L = (w * x + b - y) ** 2</code>, PyTorch arma en memoria una red de cajitas conectadas llamada <b>grafo de cómputo</b>:</p>
-      <ol style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 20px">
-        <li><b>Pasada hacia adelante (Forward):</b> cada cajita calcula su resultado y lo guarda en memoria.</li>
-        <li><b>Pasada hacia atrás (Backward):</b> el error entra desde el final con culpa <code>1.0</code>, y cada cajita multiplica la culpa que le llega por su <b>mini-regla local</b> y la pasa hacia atrás!</li>
-      </ol>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Las 4 mini-reglas locales (¡es todo lo que necesita una cajita!):</div>
-      <table class="neat" style="font-size:13px">
-        <tr><th>Cajita</th><th>Metáfora</th><th>Cómo reparte la culpa que llega (<code>g</code>)</th></tr>
-        <tr><td><code>a + b</code></td><td>Dos bolsillos</td><td>Copia <code>g</code> igual a <code>a</code> y a <code>b</code>.</td></tr>
-        <tr><td><code>a − b</code></td><td>Ingresos − gastos</td><td>Pasa <code>+g</code> a <code>a</code> y <code>−g</code> a <code>b</code>.</td></tr>
-        <tr><td><code>a * b</code></td><td>Euros × tasa</td><td>Pasa <code>g * b</code> a <code>a</code>, y <code>g * a</code> a <code>b</code>.</td></tr>
-        <tr><td><code>err ** 2</code></td><td>Error al cuadrado</td><td>Pasa <code>g * (2 * err)</code> hacia atrás.</td></tr>
-      </table>
-    </div>
-  </div>
+<section class="slide" data-title="De la cadena de monedas a cajitas conectadas" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · La arquitectura de PyTorch</div>
+<h2>Cada operación (<code>+</code>, <code>−</code>, <code>×</code>, <code>²</code>) es una cajita que sabe 2 cosas</h2>
+<p style="font-size:15px">Cuando escribís <code>L = (w * x + b - y) ** 2</code>, PyTorch arma en memoria una red de cajitas conectadas llamada <b>grafo de cómputo</b>:</p>
+<ol style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 20px">
+<li><b>Pasada hacia adelante (Forward):</b> cada cajita calcula su resultado y lo guarda en memoria.</li>
+<li><b>Pasada hacia atrás (Backward):</b> el error entra desde el final con culpa <code>1.0</code>, y cada cajita multiplica la culpa que le llega por su <b>mini-regla local</b> y la pasa hacia atrás!</li>
+</ol>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Las 4 mini-reglas locales (¡es todo lo que necesita una cajita!):</div>
+<table class="neat" style="font-size:13px">
+<tr><th>Cajita</th><th>Metáfora</th><th>Cómo reparte la culpa que llega (<code>g</code>)</th></tr>
+<tr><td><code>a + b</code></td><td>Dos bolsillos</td><td>Copia <code>g</code> igual a <code>a</code> y a <code>b</code>.</td></tr>
+<tr><td><code>a − b</code></td><td>Ingresos − gastos</td><td>Pasa <code>+g</code> a <code>a</code> y <code>−g</code> a <code>b</code>.</td></tr>
+<tr><td><code>a * b</code></td><td>Euros × tasa</td><td>Pasa <code>g * b</code> a <code>a</code>, y <code>g * a</code> a <code>b</code>.</td></tr>
+<tr><td><code>err ** 2</code></td><td>Error al cuadrado</td><td>Pasa <code>g * (2 * err)</code> hacia atrás.</td></tr>
+</table>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: EJEMPLO COMPLETO CON NUMEROS CHIQUITOS -->
-<section class="slide" id="slide-3" data-title="Ejemplo completo paso a paso: Uber hacia adelante y hacia atrás">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Paso a paso con el viaje en Uber</div>
-      <h2>Mirá viajar la culpa desde <code>L = 4</code> hasta <code>w</code> y <code>b</code></h2>
-      <p style="font-size:14.8px">Usamos <code>w=1, x=3, b=2, y=7</code>:</p>
-      <ul style="font-size:14.2px;line-height:1.75;margin:6px 0 10px 18px">
-        <li><b>Forward (→):</b> <code>w*x = 3</code> → <code>ŷ = 3+2 = 5</code> → <code>err = 5−7 = −2</code> → <code>L = (−2)² = 4</code>.</li>
-        <li><b>Backward (←):</b> arrancamos con culpa <code>1.0</code> en <code>L</code>:
-          <br>1) Cajita <code>err²</code>: <code>1 × (2 × −2) = <b>−4</b></code> llega a <code>err</code>.
-          <br>2) Cajita <code>ŷ − y</code>: pasa <code><b>−4</b></code> a <code>ŷ</code>.
-          <br>3) Cajita <code>(w*x) + b</code>: copia <code><b>−4</b></code> a <code>b</code> (¡listo <code>dL/db = −4</code>!) y <code><b>−4</b></code> a <code>w*x</code>.
-          <br>4) Cajita <code>w * x</code>: multiplica por <code>x=3</code> → <code>−4 × 3 = <b>−12</b></code> llega a <code>w</code>!
+<section class="slide" data-title="Ejemplo completo paso a paso: Uber hacia adelante y hacia atrás" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Paso a paso con el viaje en Uber</div>
+<h2>Mirá viajar la culpa desde <code>L = 4</code> hasta <code>w</code> y <code>b</code></h2>
+<p style="font-size:14.8px">Usamos <code>w=1, x=3, b=2, y=7</code>:</p>
+<ul style="font-size:14.2px;line-height:1.75;margin:6px 0 10px 18px">
+<li><b>Forward (→):</b> <code>w*x = 3</code> → <code>ŷ = 3+2 = 5</code> → <code>err = 5−7 = −2</code> → <code>L = (−2)² = 4</code>.</li>
+<li><b>Backward (←):</b> arrancamos con culpa <code>1.0</code> en <code>L</code>:
+          <br/>1) Cajita <code>err²</code>: <code>1 × (2 × −2) = <b>−4</b></code> llega a <code>err</code>.
+          <br/>2) Cajita <code>ŷ − y</code>: pasa <code><b>−4</b></code> a <code>ŷ</code>.
+          <br/>3) Cajita <code>(w*x) + b</code>: copia <code><b>−4</b></code> a <code>b</code> (¡listo <code>dL/db = −4</code>!) y <code><b>−4</b></code> a <code>w*x</code>.
+          <br/>4) Cajita <code>w * x</code>: multiplica por <code>x=3</code> → <code>−4 × 3 = <b>−12</b></code> llega a <code>w</code>!
         </li>
-      </ul>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación de que da exacto en PyTorch:</div>
-      <pre style="font-size:12.5px"><code class="py">import torch
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Comprobación de que da exacto en PyTorch:</div>
+<pre style="font-size:12.5px"><code class="py">import torch
 w = torch.tensor(1.0, requires_grad=True)
 b = torch.tensor(2.0, requires_grad=True)
 x, y = 3.0, 7.0
@@ -72,28 +67,25 @@ err   = y_hat - y          # -2.0
 L     = err ** 2           # 4.0
 L.backward()
 
-print(w.grad.item())       # -> -12.0 ✅
-print(b.grad.item())       # ->  -4.0 ✅</code></pre>
-    </div>
-  </div>
+print(w.grad.item())       # -&gt; -12.0 ✅
+print(b.grad.item())       # -&gt;  -4.0 ✅</code></pre>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: TU PROPIO MINI-AUTOGRAD EN 25 LINEAS -->
-<section class="slide" id="slide-4" data-title="Tu propio Autograd (clase Value) en 25 líneas de Python">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">03 · Código real desde cero</div>
-      <h2>Todo el corazón de PyTorch entra en 25 líneas de Python puro</h2>
-      <p style="font-size:15px">Inspirado en <i>micrograd</i> de Andrej Karpathy: creamos una clase <code>Value</code> que guarda el número (<code>data</code>), su culpa acumulada (<code>grad</code>) y una mini-función <code>_backward</code> con su regla local.</p>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">🤯 ¡Por qué se usa <code>+=</code> en vez de <code>=</code>!</div>
+<section class="slide" data-title="Tu propio Autograd (clase Value) en 25 líneas de Python" id="slide-4">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">03 · Código real desde cero</div>
+<h2>Todo el corazón de PyTorch entra en 25 líneas de Python puro</h2>
+<p style="font-size:15px">Inspirado en <i>micrograd</i> de Andrej Karpathy: creamos una clase <code>Value</code> que guarda el número (<code>data</code>), su culpa acumulada (<code>grad</code>) y una mini-función <code>_backward</code> con su regla local.</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">🤯 ¡Por qué se usa <code>+=</code> en vez de <code>=</code>!</div>
         Si una misma variable participa en dos ramas del grafo, sus culpas se <b>suman</b>. Por eso siempre acumulamos con <code>+=</code> (y por eso en PyTorch hay que llamar a <code>optimizer.zero_grad()</code> antes de cada paso!).
       </div>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:11.8px"><code class="py">class Value:
+</div>
+<div class="studio-card">
+<pre style="font-size:11.8px"><code class="py">class Value:
     def __init__(self, data, prev=()):
         self.data, self.grad = data, 0.0
         self._prev, self._backward = set(prev), lambda: None
@@ -113,22 +105,20 @@ print(b.grad.item())       # ->  -4.0 ✅</code></pre>
             other.grad += self.data  * out.grad
         out._backward = _bw
         return out</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 5: ORDEN TOPOLOGICO Y BACKWARD -->
-<section class="slide" id="slide-5" data-title="Cómo recorre el grafo hacia atrás: orden topológico">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">04 · El último engranaje</div>
-      <h2>Primero ordenás las cajitas de atrás para adelante, y disparás <code>_backward()</code></h2>
-      <p style="font-size:15px">No podés calcular la culpa de una cajita hasta que <b>todas las cajitas que dependen de ella</b> ya le hayan mandado su parte.</p>
-      <p style="font-size:15px">Un simple recorrido DFS ordena el grafo (<i>orden topológico</i>), ponés <code>L.grad = 1.0</code>, y recorrés la lista al revés llamando a <code>nodo._backward()</code>!</p>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.2px"><code class="py">def backward(self):
+<section class="slide" data-title="Cómo recorre el grafo hacia atrás: orden topológico" id="slide-5">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">04 · El último engranaje</div>
+<h2>Primero ordenás las cajitas de atrás para adelante, y disparás <code>_backward()</code></h2>
+<p style="font-size:15px">No podés calcular la culpa de una cajita hasta que <b>todas las cajitas que dependen de ella</b> ya le hayan mandado su parte.</p>
+<p style="font-size:15px">Un simple recorrido DFS ordena el grafo (<i>orden topológico</i>), ponés <code>L.grad = 1.0</code>, y recorrés la lista al revés llamando a <code>nodo._backward()</code>!</p>
+</div>
+<div class="studio-card">
+<pre style="font-size:12.2px"><code class="py">def backward(self):
     topo, seen = [], set()
     def build(v):
         if v not in seen:
@@ -141,30 +131,27 @@ print(b.grad.item())       # ->  -4.0 ✅</code></pre>
     self.grad = 1.0
     for node in reversed(topo):
         node._backward()</code></pre>
-      <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.6px">
-        <div class="tag">🚀 De 25 líneas a PyTorch real</div>
+<div class="aha-pill" data-step="1" style="margin-top:10px;font-size:13.6px">
+<div class="tag">🚀 De 25 líneas a PyTorch real</div>
         PyTorch hace <b>exactamente este mismo algoritmo</b>, solo que en C++/CUDA sobre tensores gigantes en vez de números sueltos!
       </div>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 6: RESUMEN Y PUENTE A VRAM -->
-<section class="slide dark" id="slide-6" data-title="Resumen y puente a Sobrevivir a la VRAM">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">05 · Resumen del capítulo</div>
-      <h2>Ya sabés cómo funciona <code>loss.backward()</code> por adentro… ¡y ahora vas a entender por qué llena tu GPU!</h2>
-      <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vemos el costo oculto del grafo de cómputo: <b>la memoria VRAM</b>, y los 2 trucos que usan todos los LLMs (<code>.detach()</code> y <b>Gradient Checkpointing</b>).</p>
-
-      <div class="btn-row" style="margin-top:16px">
-        <a class="btn primary" href="/c/vram-checkpointing" data-chapter-link="vram-checkpointing">Siguiente: Sobrevivir a la VRAM →</a>
-        <a class="btn ghost-dark" href="/c/cadena-autograd" data-chapter-link="cadena-autograd">← Repasar Regla de la Cadena</a>
-      </div>
-    </div>
-
-    <div class="art-frame">
-      <img src="/img/ch-p1-autograd.jpg" alt="Grafo de cómputo forward y backward" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="Resumen y puente a Sobrevivir a la VRAM" id="slide-6">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">05 · Resumen del capítulo</div>
+<h2>Ya sabés cómo funciona <code>loss.backward()</code> por adentro… ¡y ahora vas a entender por qué llena tu GPU!</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vemos el costo oculto del grafo de cómputo: <b>la memoria VRAM</b>, y los 2 trucos que usan todos los LLMs (<code>.detach()</code> y <b>Gradient Checkpointing</b>).</p>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" data-chapter-link="vram-checkpointing" href="/c/vram-checkpointing">Siguiente: Sobrevivir a la VRAM →</a>
+<a class="btn ghost-dark" data-chapter-link="cadena-autograd" href="/c/cadena-autograd">← Repasar Regla de la Cadena</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Grafo de cómputo forward y backward" class="anim-kenburns parallax" src="/img/ch-p1-autograd.jpg"/>
+</div>
+</div>
 </section>

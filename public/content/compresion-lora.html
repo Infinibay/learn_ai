@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: Compresión y LoRA" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA — COMPRIMIR UNA MATRIZ 
+
 <section class="slide" data-title="Primero el problema: guardar solo las capas que importan" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -41,7 +38,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: EL PROBLEMA DE FINE-TUNEAR UN LLM 
+
 <section class="slide" data-title="El problema en LLMs: fine-tunear 70B pesos no entra en tu GPU" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -65,7 +62,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: EXISTE ESTO — LORA (W0 + B @ A) 
+
 <section class="slide" data-title="Existe esto: LoRA (Low-Rank Adaptation)" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -96,7 +93,7 @@ class LoRALinear(nn.Module):
 </div>
 </div>
 </section>
- SLIDE 5: POR QUE B ARRANCA EN CERO Y A EN RUIDO 
+
 <section class="slide" data-title="El truco sutil: ¿por qué B arranca en 0 y A en ruido?" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -118,7 +115,7 @@ class LoRALinear(nn.Module):
 </div>
 </div>
 </section>
- SLIDE 6: FUSION GRATIS EN INFERENCIA 
+
 <section class="slide" data-title="El regalo final de LoRA: cero latencia extra al terminar" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -143,7 +140,7 @@ with torch.no_grad():
 </div>
 </div>
 </section>
- SLIDE 7: CALCULADORA INTERACTIVA DE AHORRO LORA 
+
 <section class="slide" data-title="Calculadora: ¿cuántos parámetros te ahorra LoRA?" id="slide-7">
 <div class="slide-inner split">
 <div>
@@ -163,7 +160,7 @@ with torch.no_grad():
 </div>
 </div>
 </section>
- SLIDE 8: RESUMEN Y PUENTE A 10E 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 20" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -180,8 +177,8 @@ with torch.no_grad():
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/condicion-estabilidad" data-chapter-link="condicion-estabilidad">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="condicion-estabilidad">20</span> · Condición κ y estabilidad →</a>
-<a class="btn ghost-dark" href="/c/svd" data-chapter-link="svd">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="svd">18</span></a>
+<a class="btn primary" data-chapter-link="condicion-estabilidad" href="/c/condicion-estabilidad">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="condicion-estabilidad">20</span> · Condición κ y estabilidad →</a>
+<a class="btn ghost-dark" data-chapter-link="svd" href="/c/svd">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="svd">18</span></a>
 </div>
 </div>
 <div class="art-frame">

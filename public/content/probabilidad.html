@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: probabilidad sin urnas ni bolillas" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: DISTRIBUCIÓN = ARRAY QUE SUMA 1 
+
 <section class="slide" data-title="Una distribución es un array que suma 1.0" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -44,7 +41,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: PROBABILIDAD CONDICIONAL P(A | B) 
+
 <section class="slide" data-title="¿Cómo cambia la probabilidad con el contexto?" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -68,7 +65,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: REGLA DE LA CADENA 
+
 <section class="slide" data-title="De 1 palabra a una frase entera: así genera texto un LLM" id="slide-4">
 <div class="slide-inner">
 <div class="eyebrow">03 · De 1 palabra a un libro entero</div>
@@ -97,7 +94,7 @@
 </div>
 </div>
 </section>
- SLIDE 5: VALOR ESPERADO E[X] 
+
 <section class="slide" data-title="El promedio ponderado según cada probabilidad" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -119,7 +116,7 @@
 </div>
 </div>
 </section>
- SLIDE 6: MEDIA, VARIANZA Y DESVÍO ESTÁNDAR 
+
 <section class="slide" data-title="¿Cómo medir qué tan desparramados están los datos?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -146,7 +143,7 @@ std = var.sqrt()                  # 25.0  (desvío σ)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: SUMA DE VARIANZAS INDEPENDIENTES 
+
 <section class="slide" data-title="¿Cómo crece la dispersión al sumar variables?" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -171,7 +168,7 @@ print(y.var().item())                   # ≈ 1.00 (100 * 0.01)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: LABORATORIO GAUSSIANA Y CDF PHI(z) 
+
 <section class="slide" data-title="Laboratorio: la campana que aparece al sumar efectos" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -207,7 +204,7 @@ print(y.var().item())                   # ≈ 1.00 (100 * 0.01)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 9: TEOREMA DE BAYES 
+
 <section class="slide" data-title="¿Cómo actualizar una probabilidad con evidencia nueva?" id="slide-9">
 <div class="slide-inner split even">
 <div>
@@ -234,7 +231,7 @@ print(y.var().item())                   # ≈ 1.00 (100 * 0.01)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 10: INCERTIDUMBRE ALEATORIA VS EPISTÉMICA 
+
 <section class="slide" data-title="¿Qué dudas se curan con más datos y cuáles no?" id="slide-10">
 <div class="slide-inner">
 <div class="eyebrow">09 · Primero el problema: no todas las dudas son iguales</div>
@@ -255,7 +252,7 @@ print(y.var().item())                   # ≈ 1.00 (100 * 0.01)</code></pre>
       </div>
 </div>
 </section>
- SLIDE 11: REPONDERACIÓN DE CORPUS N^alpha 
+
 <section class="slide" data-title="Mezclar un dataset gigante con uno chico y valioso" id="slide-11">
 <div class="slide-inner split even">
 <div>
@@ -283,7 +280,7 @@ print(y.var().item())                   # ≈ 1.00 (100 * 0.01)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 12: PARADA GEOMÉTRICA PONDERNET + LAB INTERACTIVO 
+
 <section class="slide" data-title="Pensar pocos pasos en lo fácil y más en lo difícil" id="slide-12">
 <div class="slide-inner split">
 <div>
@@ -319,7 +316,7 @@ print(y.var().item())                   # ≈ 1.00 (100 * 0.01)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 13: EN PYTORCH 
+
 <section class="slide" data-title="Probabilidad en PyTorch: randn, multinomial y N^0.5" id="slide-13">
 <div class="slide-inner split">
 <div>
@@ -353,7 +350,7 @@ src_probs = sizes.pow(0.5) / sizes.pow(0.5).sum()         # [0.091, 0.909]</code
 </div>
 </div>
 </section>
- SLIDE 14: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 28" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -371,8 +368,8 @@ src_probs = sizes.pow(0.5) / sizes.pow(0.5).sum()         # [0.091, 0.909]</code
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/bayes-incertidumbre" data-chapter-link="bayes-incertidumbre">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="softmax">28</span> · Puntajes a probabilidades →</a>
-<a class="btn ghost-dark" href="/c/exp-log" data-chapter-link="exp-log">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="exp-log">26</span></a>
+<a class="btn primary" data-chapter-link="bayes-incertidumbre" href="/c/bayes-incertidumbre">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="softmax">28</span> · Puntajes a probabilidades →</a>
+<a class="btn ghost-dark" data-chapter-link="exp-log" href="/c/exp-log">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="exp-log">26</span></a>
 </div>
 </div>
 <div class="art-frame">

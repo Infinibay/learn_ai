@@ -1,79 +1,72 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: KV Cache, PagedAttention y Cuantización">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
-      <h1>KV Cache, PagedAttention y Cuantización</h1>
-      <p class="lead">Entrenar un LLM es solo la mitad de la historia. Servirlo a millones de usuarios en tiempo real sin derretir GPUs depende de 3 ingenierías geniales: <b>KV Cache</b>, <b>PagedAttention</b> y <b>Cuantización</b>.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-kvcache.jpg" alt="Bloques ordenados de KV Cache encastrando sin desperdicio y un bloque de 32 bits comprimiéndose en cuatro cubitos de 4 bits" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: KV Cache, PagedAttention y Cuantización" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
+<h1>KV Cache, PagedAttention y Cuantización</h1>
+<p class="lead">Entrenar un LLM es solo la mitad de la historia. Servirlo a millones de usuarios en tiempo real sin derretir GPUs depende de 3 ingenierías geniales: <b>KV Cache</b>, <b>PagedAttention</b> y <b>Cuantización</b>.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Bloques ordenados de KV Cache encastrando sin desperdicio y un bloque de 32 bits comprimiéndose en cuatro cubitos de 4 bits" class="anim-kenburns parallax" src="/img/ch-p5-kvcache.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: KV CACHE — NO RECALCULAR EL PASADO -->
-<section class="slide" id="slide-2" data-title="Primero el problema: recalcular todo el prompt en cada token nuevo">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · El truco de la generación rápida</div>
-      <h2>Cuando generás la palabra #501, las Keys y Values de las 500 anteriores <b>no cambiaron</b>!</h2>
-      <p style="font-size:15px">Sin caché, cada palabra nueva obliga a recalcular atención sobre las 500 anteriores desde cero ($O(T^2)$ por paso → lentísimo).</p>
-      <p style="font-size:15px">Con <b>KV Cache</b>, guardás en VRAM los tensores $\mathbf{K}$ y $\mathbf{V}$ ya calculados. Para la palabra #501, solo proyectás <b>1 token</b> ($\mathbf{q}_{501}, \mathbf{k}_{501}, \mathbf{v}_{501}$), lo pegás al final del caché y listo!</p>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">🧱 PagedAttention (vLLM)</div>
+<section class="slide" data-title="Primero el problema: recalcular todo el prompt en cada token nuevo" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · El truco de la generación rápida</div>
+<h2>Cuando generás la palabra #501, las Keys y Values de las 500 anteriores <b>no cambiaron</b>!</h2>
+<p style="font-size:15px">Sin caché, cada palabra nueva obliga a recalcular atención sobre las 500 anteriores desde cero ($O(T^2)$ por paso → lentísimo).</p>
+<p style="font-size:15px">Con <b>KV Cache</b>, guardás en VRAM los tensores $\mathbf{K}$ y $\mathbf{V}$ ya calculados. Para la palabra #501, solo proyectás <b>1 token</b> ($\mathbf{q}_{501}, \mathbf{k}_{501}, \mathbf{v}_{501}$), lo pegás al final del caché y listo!</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">🧱 PagedAttention (vLLM)</div>
         Como cada usuario escribe chats de distinto largo, reservar un bloque contiguo gigante desperdicia hasta el 70% de la VRAM. <b>PagedAttention</b> parte el KV Cache en <b>páginas fijas</b> (igual que la memoria virtual de Linux!) y logra <b>~96% de aprovechamiento</b>.
       </div>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.3px"><code class="py"># Generación paso a paso con KV Cache:
+</div>
+<div class="studio-card">
+<pre style="font-size:12.3px"><code class="py"># Generación paso a paso con KV Cache:
 k_new, v_new = proj_k(x_last), proj_v(x_last)  # solo 1 token!
 k_cache = torch.cat([k_cache, k_new], dim=2)
 v_cache = torch.cat([v_cache, v_new], dim=2)
 out = F.scaled_dot_product_attention(q_new, k_cache, v_cache)</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: CUANTIZACION INT8 / INT4 / FP4 -->
-<section class="slide" id="slide-3" data-title="Cuantización: meter un modelo de 70B en una sola GPU">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Comprimir los pesos sin romper la inteligencia</div>
-      <h2>Pasar de 16 bits a 4 bits reduce el tamaño del modelo <b>4 veces</b></h2>
-      <p style="font-size:15px">Un modelo de 70B parámetros en <code>BF16</code> (2 bytes/peso) pesa <b>140 GB</b> — no entra ni en una A100 de 80 GB.</p>
-      <p style="font-size:15px">Con <b>cuantización por bloques</b> (AWQ, GPTQ, GGUF Q4_K_M), cada grupo de 64 pesos guarda 1 escala `s` y redondea cada peso a un entero de <b>4 bits</b> (16 niveles posibles): ¡el modelo baja de <b>140 GB a ~35 GB</b> casi sin perder calidad!</p>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.4px"><code class="py"># Cuantización simétrica a INT8 en 3 líneas:
+<section class="slide" data-title="Cuantización: meter un modelo de 70B en una sola GPU" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Comprimir los pesos sin romper la inteligencia</div>
+<h2>Pasar de 16 bits a 4 bits reduce el tamaño del modelo <b>4 veces</b></h2>
+<p style="font-size:15px">Un modelo de 70B parámetros en <code>BF16</code> (2 bytes/peso) pesa <b>140 GB</b> — no entra ni en una A100 de 80 GB.</p>
+<p style="font-size:15px">Con <b>cuantización por bloques</b> (AWQ, GPTQ, GGUF Q4_K_M), cada grupo de 64 pesos guarda 1 escala `s` y redondea cada peso a un entero de <b>4 bits</b> (16 niveles posibles): ¡el modelo baja de <b>140 GB a ~35 GB</b> casi sin perder calidad!</p>
+</div>
+<div class="studio-card">
+<pre style="font-size:12.4px"><code class="py"># Cuantización simétrica a INT8 en 3 líneas:
 scale = w.abs().max() / 127.0
 w_int8 = (w / scale).round().clamp(-127, 127).to(torch.int8)
 
 # Al multiplicar, des-cuantizamos:
 w_aprox = w_int8.float() * scale   # error diminuto!</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: RESUMEN Y PUENTE A POST-TRAINING -->
-<section class="slide dark" id="slide-4" data-title="Resumen y puente a Post-Training y RL">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">03 · Resumen del capítulo</div>
-      <h2>Ya sabés entrenar y servir un LLM base. Ahora: ¿cómo se vuelve un <b>asistente que razona</b>?</h2>
-      <div class="btn-row" style="margin-top:16px">
-        <a class="btn primary" href="/c/post-training-rl" data-chapter-link="post-training-rl">Siguiente: Post-Training (SFT, DPO, GRPO, RLVR) →</a>
-        <a class="btn ghost-dark" href="/c/entrenar-llm" data-chapter-link="entrenar-llm">← Repasar Pre-entrenamiento</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-kvcache.jpg" alt="KV Cache y cuantización" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="Resumen y puente a Post-Training y RL" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen del capítulo</div>
+<h2>Ya sabés entrenar y servir un LLM base. Ahora: ¿cómo se vuelve un <b>asistente que razona</b>?</h2>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" data-chapter-link="post-training-rl" href="/c/post-training-rl">Siguiente: Post-Training (SFT, DPO, GRPO, RLVR) →</a>
+<a class="btn ghost-dark" data-chapter-link="entrenar-llm" href="/c/entrenar-llm">← Repasar Pre-entrenamiento</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="KV Cache y cuantización" class="anim-kenburns parallax" src="/img/ch-p5-kvcache.jpg"/>
+</div>
+</div>
 </section>

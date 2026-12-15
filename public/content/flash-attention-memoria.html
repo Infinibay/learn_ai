@@ -1,83 +1,76 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: FlashAttention y Memoria Rápida (PKM)">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
-      <h1>FlashAttention y Memoria Rápida (PKM)</h1>
-      <p class="lead">La atención estándar construye una matriz gigante de <code>T × T</code> en la memoria lenta de la GPU (HBM). Para un contexto de 100.000 tokens, <b>esa sola matriz explota cualquier GPU del planeta</b>.</p>
-      <p style="color:var(--muted);font-size:15px">Hoy vemos cómo <b>FlashAttention</b> calcula exactamente lo mismo en bloques diminutos sin gastar VRAM, y cómo <b>Product-Key Memory (PKM)</b> busca entre 262.144 recuerdos al instante.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-flash.jpg" alt="Bloques pequeños fluyendo desde la memoria lenta HBM hacia la caché ultrarrápida SRAM en el chip" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: FlashAttention y Memoria Rápida (PKM)" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
+<h1>FlashAttention y Memoria Rápida (PKM)</h1>
+<p class="lead">La atención estándar construye una matriz gigante de <code>T × T</code> en la memoria lenta de la GPU (HBM). Para un contexto de 100.000 tokens, <b>esa sola matriz explota cualquier GPU del planeta</b>.</p>
+<p style="color:var(--muted);font-size:15px">Hoy vemos cómo <b>FlashAttention</b> calcula exactamente lo mismo en bloques diminutos sin gastar VRAM, y cómo <b>Product-Key Memory (PKM)</b> busca entre 262.144 recuerdos al instante.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Bloques pequeños fluyendo desde la memoria lenta HBM hacia la caché ultrarrápida SRAM en el chip" class="anim-kenburns parallax" src="/img/ch-p5-flash.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: FLASHATTENTION — EL SECRETO DE LA SRAM -->
-<section class="slide" id="slide-2" data-title="FlashAttention: calcular Softmax por bloques sin guardar T × T">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Hardware + Matemática</div>
-      <h2>El cuello de botella no es multiplicar: es ir y volver a la VRAM lenta (HBM)</h2>
-      <p style="font-size:15px">Una GPU tiene dos memorias: la <b>HBM</b> (grande, 80 GB, pero lenta) y la <b>SRAM</b> dentro del chip (chiquita, 20 MB, pero <b>10× más rápida</b>).</p>
-      <p style="font-size:15px"><b>FlashAttention</b> corta $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ en baldosas chiquitas que caben en SRAM, calcula un <b>Softmax incremental (Online Softmax)</b> llevando el máximo parcial $m$ y la suma parcial $\ell$, y <b>NUNCA escribe la matriz $T \times T$ en VRAM</b>!</p>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">⚡ Exactamente el mismo resultado, 10× menos VRAM</div>
+<section class="slide" data-title="FlashAttention: calcular Softmax por bloques sin guardar T × T" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Hardware + Matemática</div>
+<h2>El cuello de botella no es multiplicar: es ir y volver a la VRAM lenta (HBM)</h2>
+<p style="font-size:15px">Una GPU tiene dos memorias: la <b>HBM</b> (grande, 80 GB, pero lenta) y la <b>SRAM</b> dentro del chip (chiquita, 20 MB, pero <b>10× más rápida</b>).</p>
+<p style="font-size:15px"><b>FlashAttention</b> corta $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ en baldosas chiquitas que caben en SRAM, calcula un <b>Softmax incremental (Online Softmax)</b> llevando el máximo parcial $m$ y la suma parcial $\ell$, y <b>NUNCA escribe la matriz $T \times T$ en VRAM</b>!</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">⚡ Exactamente el mismo resultado, 10× menos VRAM</div>
         No es una aproximación: da el <b>mismo resultado matemático exacto</b> que atención estándar, bajando la memoria de $O(T^2)$ a $O(T)$ y corriendo 2×–4× más rápido!
       </div>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Animación en vivo: baldosas viajando de HBM lenta → SRAM ultrarrápida</div>
-      <canvas id="flash-s2-cinema"></canvas>
-      <div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
-        <button class="btn primary" id="flash-s2-play">⏸ Pausar</button>
-        <span id="flash-s2-sub" style="font-size:12.2px;color:var(--muted);margin-left:auto"></span>
-      </div>
-      <pre style="font-size:12px;margin-top:8px"><code class="py">out = F.scaled_dot_product_attention(q, k, v, is_causal=True)</code></pre>
-    </div>
-  </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Animación en vivo: baldosas viajando de HBM lenta → SRAM ultrarrápida</div>
+<canvas id="flash-s2-cinema"></canvas>
+<div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
+<button class="btn primary" id="flash-s2-play">⏸ Pausar</button>
+<span id="flash-s2-sub" style="font-size:12.2px;color:var(--muted);margin-left:auto"></span>
+</div>
+<pre style="font-size:12px;margin-top:8px"><code class="py">out = F.scaled_dot_product_attention(q, k, v, is_causal=True)</code></pre>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: VENTANA DESLIZANTE Y PRODUCT-KEY MEMORY (PKM) -->
-<section class="slide" id="slide-3" data-title="Ventana deslizante O(T·W) y Product-Key Memory (PKM)">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Dos trucos para escalar el contexto y la memoria</div>
-      <h2>No hace falta comparar todo contra todo</h2>
-      <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
-        <li><b>Ventana deslizante (Sliding Window):</b> cada token mira solo los últimos $W$ vecinos (ej. `W = 4096`). Costo $O(T \cdot W)$ lineal en $T$, y tras $L$ capas el campo receptivo alcanza $L \cdot W$!</li>
-        <li><b>Product-Key Memory (PKM, usado en <code>red/</code>):</b> ¿cómo buscás en <b>262.144 slots</b> ($512 \times 512$) sin hacer 262.144 productos punto? Partís la clave en 2 mitades de `512` (`512 + 512 = 1.024` cuentas!), tomás el Top-K de cada mitad y combinás solo los mejores pares!</li>
-      </ul>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">El milagro de PKM ($512 \times 512 = 262.144$):</div>
-      <div class="aha-pill">
-        <div class="tag">🚀 256× menos cómputo</div>
+<section class="slide" data-title="Ventana deslizante O(T·W) y Product-Key Memory (PKM)" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Dos trucos para escalar el contexto y la memoria</div>
+<h2>No hace falta comparar todo contra todo</h2>
+<ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+<li><b>Ventana deslizante (Sliding Window):</b> cada token mira solo los últimos $W$ vecinos (ej. `W = 4096`). Costo $O(T \cdot W)$ lineal en $T$, y tras $L$ capas el campo receptivo alcanza $L \cdot W$!</li>
+<li><b>Product-Key Memory (PKM, usado en <code>red/</code>):</b> ¿cómo buscás en <b>262.144 slots</b> ($512 \times 512$) sin hacer 262.144 productos punto? Partís la clave en 2 mitades de `512` (`512 + 512 = 1.024` cuentas!), tomás el Top-K de cada mitad y combinás solo los mejores pares!</li>
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">El milagro de PKM ($512 \times 512 = 262.144$):</div>
+<div class="aha-pill">
+<div class="tag">🚀 256× menos cómputo</div>
         Comparar contra `262.144` claves cuesta 262k productos punto. Comparar dos mitades de `512` cuesta solo <b>1.024</b> productos punto!
       </div>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: RESUMEN Y PUENTE AL TRANSFORMER -->
-<section class="slide dark" id="slide-4" data-title="Resumen y puente al Transformer completo">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">03 · Resumen del capítulo</div>
-      <h2>Ya dominás Atención rápida. Ahora armamos el <b>Transformer completo</b></h2>
-      <div class="btn-row" style="margin-top:16px">
-        <a class="btn primary" href="/c/transformer" data-chapter-link="transformer">Siguiente: El Transformer completo →</a>
-        <a class="btn ghost-dark" href="/c/atencion" data-chapter-link="atencion">← Repasar Atención</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-flash.jpg" alt="FlashAttention en SRAM" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="Resumen y puente al Transformer completo" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen del capítulo</div>
+<h2>Ya dominás Atención rápida. Ahora armamos el <b>Transformer completo</b></h2>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" data-chapter-link="transformer" href="/c/transformer">Siguiente: El Transformer completo →</a>
+<a class="btn ghost-dark" data-chapter-link="atencion" href="/c/atencion">← Repasar Atención</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="FlashAttention en SRAM" class="anim-kenburns parallax" src="/img/ch-p5-flash.jpg"/>
+</div>
+</div>
 </section>

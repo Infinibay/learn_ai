@@ -1,80 +1,74 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: SSMs, Memoria, Loops y Diffusion">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
-      <h1>SSMs, Memoria, Loops y Diffusion</h1>
-      <p class="lead">¿Y si el futuro no fuera solo atención? Hoy exploramos la frontera 2025–2026: <b>Mamba</b>, <b>DeltaNet</b>, <b>Titans</b>, <b>modelos con loops de razonamiento</b>, <b>Test-Time Training</b> y <b>Diffusion de texto</b>.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-ssms.jpg" alt="Cinta de espacio de estados fluyendo por compuertas de memoria y un bucle de razonamiento" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: SSMs, Memoria, Loops y Diffusion" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
+<h1>SSMs, Memoria, Loops y Diffusion</h1>
+<p class="lead">¿Y si el futuro no fuera solo atención? Hoy exploramos la frontera 2025–2026: <b>Mamba</b>, <b>DeltaNet</b>, <b>Titans</b>, <b>modelos con loops de razonamiento</b>, <b>Test-Time Training</b> y <b>Diffusion de texto</b>.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Cinta de espacio de estados fluyendo por compuertas de memoria y un bucle de razonamiento" class="anim-kenburns parallax" src="/img/ch-p5-ssms.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: MAMBA, DELTANET Y TITANS -->
-<section class="slide" id="slide-2" data-title="Memoria comprimida O(1): Mamba, DeltaNet y Titans">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Modelos de espacio de estados (SSMs)</div>
-      <h2>En vez de un KV Cache que crece infinito, actualizás un <b>estado fijo</b></h2>
-      <ul style="font-size:14.5px;line-height:1.8;margin:8px 0 12px 18px">
-        <li><b>Mamba (Selective SSM):</b> una recurrencia lineal entrenable en paralelo en GPU donde la compuerta de olvido depende del token actual (si el token es importante, lo guarda; si es relleno, lo ignora).</li>
-        <li><b>DeltaNet (regla delta):</b> en vez de solo sumar $\mathbf{S}_t = \mathbf{S}_{t-1} + \mathbf{v}_t\mathbf{k}_t^\top$ (que mezcla basura), primero <b>borra el valor viejo</b> asociado a esa clave y escribe el nuevo!</li>
-        <li><b>Titans / Test-Time Training (TTT):</b> ¡el estado oculto es una <b>mini-red neuronal</b> que se actualiza con pasos de gradiente mientras lee tu prompt, guardando solo lo que la sorprende!</li>
-      </ul>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">La regla Delta en 1 ecuación (sobrescribir sin ensuciar):</div>
-      <div class="formula-stage" style="padding:12px;font-size:14.5px">
+<section class="slide" data-title="Memoria comprimida O(1): Mamba, DeltaNet y Titans" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Modelos de espacio de estados (SSMs)</div>
+<h2>En vez de un KV Cache que crece infinito, actualizás un <b>estado fijo</b></h2>
+<ul style="font-size:14.5px;line-height:1.8;margin:8px 0 12px 18px">
+<li><b>Mamba (Selective SSM):</b> una recurrencia lineal entrenable en paralelo en GPU donde la compuerta de olvido depende del token actual (si el token es importante, lo guarda; si es relleno, lo ignora).</li>
+<li><b>DeltaNet (regla delta):</b> en vez de solo sumar $\mathbf{S}_t = \mathbf{S}_{t-1} + \mathbf{v}_t\mathbf{k}_t^\top$ (que mezcla basura), primero <b>borra el valor viejo</b> asociado a esa clave y escribe el nuevo!</li>
+<li><b>Titans / Test-Time Training (TTT):</b> ¡el estado oculto es una <b>mini-red neuronal</b> que se actualiza con pasos de gradiente mientras lee tu prompt, guardando solo lo que la sorprende!</li>
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">La regla Delta en 1 ecuación (sobrescribir sin ensuciar):</div>
+<div class="formula-stage" style="padding:12px;font-size:14.5px">
         $$\mathbf{S}_t = \mathbf{S}_{t-1} + \beta_t\big(\mathbf{v}_t - \mathbf{S}_{t-1}\mathbf{k}_t\big)\mathbf{k}_t^\top$$
       </div>
-      <p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Si $\mathbf{S}_{t-1}\mathbf{k}_t$ ya coincidía con $\mathbf{v}_t$, el error es `0` y no toca nada. Si cambió, corrige exactamente esa clave!</p>
-    </div>
-  </div>
+<p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">Si $\mathbf{S}_{t-1}\mathbf{k}_t$ ya coincidía con $\mathbf{v}_t$, el error es `0` y no toca nada. Si cambió, corrige exactamente esa clave!</p>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: LOOPS DE RAZONAMIENTO Y DIFFUSION DE TEXTO -->
-<section class="slide" id="slide-3" data-title="Modelos con Loops (reusar capas) y Diffusion de texto">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Pensar más vueltas y generar en paralelo</div>
-      <h2>Dos ideas que rompen la regla de "1 pasada = 1 token"</h2>
-      <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
-        <li><b>Looped Transformers (usado en <code>red/</code>):</b> en vez de 80 capas distintas, usás un núcleo compacto que <b>da varias vueltas sobre sí mismo</b> (controlado por PonderNet) para pensar más profundo en problemas difíciles!</li>
-        <li><b>Diffusion Language Models:</b> en vez de escribir de izquierda a derecha 1 palabra por vez, arrancás con una frase llena de <code>[MASK]</code> y vas revelando y refinando <b>múltiples palabras en paralelo</b> en pocos pasos!</li>
-      </ul>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Resumen de familias modernas:</div>
-      <table class="neat" style="font-size:12.8px">
-        <tr><th>Familia</th><th>Memoria por token</th><th>Fuerte en</th></tr>
-        <tr><td>Transformer + GQA/MLA</td><td>$O(T)$ (KV Cache)</td><td>Recuperación exacta a larga distancia</td></tr>
-        <tr><td>Mamba / DeltaNet</td><td>$O(1)$ fija</td><td>Contextos millonarios a velocidad constante</td></tr>
-        <tr><td>Híbridos (Atención + SSM + MoE)</td><td>Lo mejor de ambos</td><td>Frontera 2025–2026!</td></tr>
-      </table>
-    </div>
-  </div>
+<section class="slide" data-title="Modelos con Loops (reusar capas) y Diffusion de texto" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Pensar más vueltas y generar en paralelo</div>
+<h2>Dos ideas que rompen la regla de "1 pasada = 1 token"</h2>
+<ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+<li><b>Looped Transformers (usado en <code>red/</code>):</b> en vez de 80 capas distintas, usás un núcleo compacto que <b>da varias vueltas sobre sí mismo</b> (controlado por PonderNet) para pensar más profundo en problemas difíciles!</li>
+<li><b>Diffusion Language Models:</b> en vez de escribir de izquierda a derecha 1 palabra por vez, arrancás con una frase llena de <code>[MASK]</code> y vas revelando y refinando <b>múltiples palabras en paralelo</b> en pocos pasos!</li>
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Resumen de familias modernas:</div>
+<table class="neat" style="font-size:12.8px">
+<tr><th>Familia</th><th>Memoria por token</th><th>Fuerte en</th></tr>
+<tr><td>Transformer + GQA/MLA</td><td>$O(T)$ (KV Cache)</td><td>Recuperación exacta a larga distancia</td></tr>
+<tr><td>Mamba / DeltaNet</td><td>$O(1)$ fija</td><td>Contextos millonarios a velocidad constante</td></tr>
+<tr><td>Híbridos (Atención + SSM + MoE)</td><td>Lo mejor de ambos</td><td>Frontera 2025–2026!</td></tr>
+</table>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: RESUMEN Y PUENTE A GENERAR -->
-<section class="slide dark" id="slide-4" data-title="Resumen y puente a Generación de texto">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">03 · Resumen del capítulo</div>
-      <h2>Ya conocés las arquitecturas de frontera. Siguiente: <b>¿cómo elige las palabras al hablar?</b></h2>
-      <div class="btn-row" style="margin-top:16px">
-        <a class="btn primary" href="/c/generar" data-chapter-link="generar">Siguiente: Decoding (Temperatura, Top-p, Min-P) →</a>
-        <a class="btn ghost-dark" href="/c/moe-expertos" data-chapter-link="moe-expertos">← Repasar MoE</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-ssms.jpg" alt="SSMs y loops de razonamiento" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="Resumen y puente a Generación de texto" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen del capítulo</div>
+<h2>Ya conocés las arquitecturas de frontera. Siguiente: <b>¿cómo elige las palabras al hablar?</b></h2>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" data-chapter-link="generar" href="/c/generar">Siguiente: Decoding (Temperatura, Top-p, Min-P) →</a>
+<a class="btn ghost-dark" data-chapter-link="moe-expertos" href="/c/moe-expertos">← Repasar MoE</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="SSMs y loops de razonamiento" class="anim-kenburns parallax" src="/img/ch-p5-ssms.jpg"/>
+</div>
+</div>
 </section>

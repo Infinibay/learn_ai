@@ -1,88 +1,81 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: Divergencia KL e InfoNCE">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 4 — Probabilidad e información</div>
-      <h1>Divergencia KL e InfoNCE</h1>
-      <p class="lead">Ya sabés castigar a un modelo cuando la respuesta correcta es 1 sola palabra (Cross-Entropy). Pero, <b>¿cómo comparás dos distribuciones completas entre sí, o cómo entrenás a un modelo para elegir el recuerdo correcto entre 1.000 distractores?</b></p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p4-kl-infonce.jpg" alt="Dos distribuciones superpuestas midiendo su brecha y un imán atrayendo el recuerdo correcto" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: Divergencia KL e InfoNCE" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 4 — Probabilidad e información</div>
+<h1>Divergencia KL e InfoNCE</h1>
+<p class="lead">Ya sabés castigar a un modelo cuando la respuesta correcta es 1 sola palabra (Cross-Entropy). Pero, <b>¿cómo comparás dos distribuciones completas entre sí, o cómo entrenás a un modelo para elegir el recuerdo correcto entre 1.000 distractores?</b></p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Dos distribuciones superpuestas midiendo su brecha y un imán atrayendo el recuerdo correcto" class="anim-kenburns parallax" src="/img/ch-p4-kl-infonce.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: DIVERGENCIA KL -->
-<section class="slide" id="slide-2" data-title="Divergencia KL: medir cuánto se aleja un modelo de otro">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Comparar dos distribuciones completas</div>
-      <h2>KL = cuántos bits extra pagás por usar el modelo $Q$ en vez de la realidad $P$</h2>
-      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:15.5px">
+<section class="slide" data-title="Divergencia KL: medir cuánto se aleja un modelo de otro" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Comparar dos distribuciones completas</div>
+<h2>KL = cuántos bits extra pagás por usar el modelo $Q$ en vez de la realidad $P$</h2>
+<div class="formula-stage" style="padding:12px;margin:10px 0;font-size:15.5px">
         $$D_{\text{KL}}(P \,\|\, Q) = \sum_x P(x)\,\log\frac{P(x)}{Q(x)} \;\ge\; 0$$
       </div>
-      <div data-step="1" class="aha-pill">
-        <div class="tag">⚠️ ¡No es simétrica! $D_{\text{KL}}(P\|Q) \neq D_{\text{KL}}(Q\|P)$</div>
+<div class="aha-pill" data-step="1">
+<div class="tag">⚠️ ¡No es simétrica! $D_{\text{KL}}(P\|Q) \neq D_{\text{KL}}(Q\|P)$</div>
         En <b>RLHF / GRPO</b> (Parte 5), se usa una penalización KL contra el modelo base congelado para que el LLM aprenda a razonar mejor <b>sin olvidarse de hablar bien español</b>!
       </div>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.4px"><code class="py">import torch, torch.nn.functional as F
+</div>
+<div class="studio-card">
+<pre style="font-size:12.4px"><code class="py">import torch, torch.nn.functional as F
 
 p = torch.tensor([0.7, 0.2, 0.1])   # distribución objetivo
 q = torch.tensor([0.5, 0.3, 0.2])   # predicción del modelo
 
 kl = (p * (p.log() - q.log())).sum()
 # En PyTorch: F.kl_div(q.log(), p, reduction="sum")</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: INFONCE — APRENDIZAJE CONTRASTIVO -->
-<section class="slide" id="slide-3" data-title="InfoNCE: atraer el recuerdo correcto y empujar los distractores">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Cómo se entrenan embeddings y memorias externas</div>
-      <h2>InfoNCE es solo Cross-Entropy sobre similitudes coseno</h2>
-      <p style="font-size:15px">Tenés una consulta $\mathbf{q}$, <b>1 recuerdo verdadero</b> ($\mathbf{k}^+$) y <b>$N$ distractores falsos</b> ($\mathbf{k}_j^-$). Calculás la similitud coseno con todos, dividís por temperatura $\tau$, y aplicás Cross-Entropy pidiendo que gane $\mathbf{k}^+$:</p>
-
-      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:14.5px">
+<section class="slide" data-title="InfoNCE: atraer el recuerdo correcto y empujar los distractores" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Cómo se entrenan embeddings y memorias externas</div>
+<h2>InfoNCE es solo Cross-Entropy sobre similitudes coseno</h2>
+<p style="font-size:15px">Tenés una consulta $\mathbf{q}$, <b>1 recuerdo verdadero</b> ($\mathbf{k}^+$) y <b>$N$ distractores falsos</b> ($\mathbf{k}_j^-$). Calculás la similitud coseno con todos, dividís por temperatura $\tau$, y aplicás Cross-Entropy pidiendo que gane $\mathbf{k}^+$:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0;font-size:14.5px">
         $$\mathcal{L}_{\text{InfoNCE}} = -\log \frac{\exp(\text{sim}(\mathbf{q}, \mathbf{k}^+)/\tau)}{\exp(\text{sim}(\mathbf{q}, \mathbf{k}^+)/\tau) + \sum_j \exp(\text{sim}(\mathbf{q}, \mathbf{k}_j^-)/\tau)}$$
       </div>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.4px"><code class="py"># ¡Todo InfoNCE en 3 líneas reales de PyTorch!
+</div>
+<div class="studio-card">
+<pre style="font-size:12.4px"><code class="py"># ¡Todo InfoNCE en 3 líneas reales de PyTorch!
 # scores[i, j] = cos_sim(query_i, key_j) / tau
 labels = torch.arange(B, device=scores.device)  # la diagonal es k+
 loss = F.cross_entropy(scores, labels)          # atrae k+, empuja k-!</code></pre>
-      <div data-step="1" class="aha-pill" style="margin-top:10px;font-size:13.6px">
-        <div class="tag">🧲 Dónde vive esto</div>
+<div class="aha-pill" data-step="1" style="margin-top:10px;font-size:13.6px">
+<div class="tag">🧲 Dónde vive esto</div>
         En CLIP (texto + imágenes), buscadores vectoriales, y en el banco episódico de nuestra propia red en <code>red/</code>!
       </div>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: FIN DE PARTE 4 + PDF RESUMEN -->
-<section class="slide dark" id="slide-4" data-title="¡Parte 4 completada! PDF Resumen y salto a LLMs">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">03 · Fin de la Parte 4 — Probabilidad e información</div>
-      <h2>¡Ya dominás toda la matemática base! Bienvenido a la <b>Parte 5: Modelos de lenguaje</b></h2>
-      <p style="color:#cbd5e1;font-size:15.5px">A partir del próximo capítulo juntamos Cálculo + Álgebra Lineal + Redes + Probabilidad para construir un <b>LLM moderno desde cero</b>, empezando por cómo convertimos texto en números.</p>
-      <div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
-        <a class="btn primary" href="/c/tokens-embeddings" data-chapter-link="tokens-embeddings">Siguiente: Parte 5 · Tokenizadores →</a>
-        <a class="btn ghost-dark" href="/pdfs/parte-04-probabilidad.pdf" target="_blank">📄 Descargar PDF Resumen Parte 4</a>
-        <a class="btn ghost-dark" href="/c/entropia" data-chapter-link="entropia">← Repasar Entropía</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p4-kl-infonce.jpg" alt="Divergencia KL e InfoNCE" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="¡Parte 4 completada! PDF Resumen y salto a LLMs" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Fin de la Parte 4 — Probabilidad e información</div>
+<h2>¡Ya dominás toda la matemática base! Bienvenido a la <b>Parte 5: Modelos de lenguaje</b></h2>
+<p style="color:#cbd5e1;font-size:15.5px">A partir del próximo capítulo juntamos Cálculo + Álgebra Lineal + Redes + Probabilidad para construir un <b>LLM moderno desde cero</b>, empezando por cómo convertimos texto en números.</p>
+<div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
+<a class="btn primary" data-chapter-link="tokens-embeddings" href="/c/tokens-embeddings">Siguiente: Parte 5 · Tokenizadores →</a>
+<a class="btn ghost-dark" href="/pdfs/parte-04-probabilidad.pdf" target="_blank">📄 Descargar PDF Resumen Parte 4</a>
+<a class="btn ghost-dark" data-chapter-link="entropia" href="/c/entropia">← Repasar Entropía</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Divergencia KL e InfoNCE" class="anim-kenburns parallax" src="/img/ch-p4-kl-infonce.jpg"/>
+</div>
+</div>
 </section>

@@ -1,107 +1,97 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: Bayes, incertidumbre y PonderNet">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 4 — Probabilidad e información</div>
-      <h1>Bayes, incertidumbre y PonderNet</h1>
-      <p class="lead">Tener una probabilidad inicial es fácil. Lo interesante en IA es <b>cómo actualizar tus creencias cuando llega evidencia nueva</b>, distinguir qué dudas se curan con más datos y cómo decidir <b>cuántos pasos pensar</b>.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p4-bayes.jpg" alt="Curva previa ancha transformándose con un haz de evidencia en una curva posterior alta y precisa" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: Bayes, incertidumbre y PonderNet" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 4 — Probabilidad e información</div>
+<h1>Bayes, incertidumbre y PonderNet</h1>
+<p class="lead">Tener una probabilidad inicial es fácil. Lo interesante en IA es <b>cómo actualizar tus creencias cuando llega evidencia nueva</b>, distinguir qué dudas se curan con más datos y cómo decidir <b>cuántos pasos pensar</b>.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Curva previa ancha transformándose con un haz de evidencia en una curva posterior alta y precisa" class="anim-kenburns parallax" src="/img/ch-p4-bayes.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: TEOREMA DE BAYES SIN MIEDO -->
-<section class="slide" id="slide-2" data-title="¿Cómo actualizar una probabilidad cuando llega evidencia nueva?">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Teorema de Bayes en lenguaje humano</div>
-      <h2>Creencia nueva $\propto$ Creencia previa $\times$ Qué tan bien explica los datos</h2>
-      <p style="font-size:15px">Imaginate que sospechás que una moneda está cargada (creencia previa $P(H)$). La tirás 10 veces y salen 9 caras (evidencia $D$). El <b>Teorema de Bayes</b> te dice exactamente cómo actualizar tu confianza:</p>
-
-      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:16px">
+<section class="slide" data-title="¿Cómo actualizar una probabilidad cuando llega evidencia nueva?" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Teorema de Bayes en lenguaje humano</div>
+<h2>Creencia nueva $\propto$ Creencia previa $\times$ Qué tan bien explica los datos</h2>
+<p style="font-size:15px">Imaginate que sospechás que una moneda está cargada (creencia previa $P(H)$). La tirás 10 veces y salen 9 caras (evidencia $D$). El <b>Teorema de Bayes</b> te dice exactamente cómo actualizar tu confianza:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0;font-size:16px">
         $$P(H \mid D) = \frac{P(D \mid H)\,P(H)}{P(D)}$$
       </div>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">📖 Traductor directo</div>
-        <b>Prior</b> ($P(H)$) = lo que creías antes · <b>Likelihood</b> ($P(D \mid H)$) = qué tan probable era ver esos datos si $H$ fuera cierta · <b>Posterior</b> ($P(H \mid D)$) = tu nueva probabilidad actualizada.
+<div class="aha-pill" data-step="1">
+<div class="tag">📖 Traductor directo</div>
+<b>Prior</b> ($P(H)$) = lo que creías antes · <b>Likelihood</b> ($P(D \mid H)$) = qué tan probable era ver esos datos si $H$ fuera cierta · <b>Posterior</b> ($P(H \mid D)$) = tu nueva probabilidad actualizada.
       </div>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">¿Por qué Weight Decay (L2) es en realidad Bayes?</div>
-      <p style="font-size:14.2px">Ponerle una penalización L2 a los pesos equivale exactamente a decirle al modelo tu <b>creencia previa (Prior)</b>: <i>"antes de ver los datos, creo que los pesos deberían ser números chicos cerca de 0"</i>!</p>
-    </div>
-  </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">¿Por qué Weight Decay (L2) es en realidad Bayes?</div>
+<p style="font-size:14.2px">Ponerle una penalización L2 a los pesos equivale exactamente a decirle al modelo tu <b>creencia previa (Prior)</b>: <i>"antes de ver los datos, creo que los pesos deberían ser números chicos cerca de 0"</i>!</p>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: DOS TIPOS DE INCERTIDUMBRE -->
-<section class="slide" id="slide-3" data-title="¿Qué dudas se curan con más datos y cuáles no?">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Incertidumbre epistémica vs. aleatoria</div>
-      <h2>No toda duda se resuelve entrenando con más texto</h2>
-      <ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
-        <li><b>Incertidumbre epistémica (falta de conocimiento):</b> el modelo no sabe quién ganó un partido porque nunca leyó esa noticia. <b>Sí se cura con más datos o memoria externa!</b></li>
-        <li><b>Incertidumbre aleatoria (azar puro):</b> si te preguntan <i>"tiré un dado justo, ¿qué salió?"</i>, aunque entrenes con todo internet, nunca podrás pasar de 1/6 de acierto.</li>
-      </ul>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Cómo mezclar un dataset gigante con uno chico y valioso ($N^\alpha$):</div>
-      <pre style="font-size:12.3px"><code class="py"># Reponderación por temperatura alpha (ej. alpha = 0.5):
+<section class="slide" data-title="¿Qué dudas se curan con más datos y cuáles no?" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Incertidumbre epistémica vs. aleatoria</div>
+<h2>No toda duda se resuelve entrenando con más texto</h2>
+<ul style="font-size:14.6px;line-height:1.8;margin:8px 0 12px 18px">
+<li><b>Incertidumbre epistémica (falta de conocimiento):</b> el modelo no sabe quién ganó un partido porque nunca leyó esa noticia. <b>Sí se cura con más datos o memoria externa!</b></li>
+<li><b>Incertidumbre aleatoria (azar puro):</b> si te preguntan <i>"tiré un dado justo, ¿qué salió?"</i>, aunque entrenes con todo internet, nunca podrás pasar de 1/6 de acierto.</li>
+</ul>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Cómo mezclar un dataset gigante con uno chico y valioso ($N^\alpha$):</div>
+<pre style="font-size:12.3px"><code class="py"># Reponderación por temperatura alpha (ej. alpha = 0.5):
 # Dataset A: 10.000M tokens (web), Dataset B: 100M tokens (código)
 # Sin reponderar (alpha=1.0): código aparece solo 1% de las veces.
 # Con alpha = 0.5 (raíz cuadrada): √10000 = 100 vs √100 = 10
-# -> ¡código sube del 1% al 9.1% de presencia!</code></pre>
-    </div>
-  </div>
+# -&gt; ¡código sube del 1% al 9.1% de presencia!</code></pre>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: PONDERNET — PENSAR MAS EN LO DIFICIL -->
-<section class="slide" id="slide-4" data-title="PonderNet: pensar pocos pasos en lo fácil y más en lo difícil">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">03 · Tiempo de cómputo adaptativo (usado en nuestra red)</div>
-      <h2>En cada vuelta, el modelo decide la probabilidad $\lambda_t$ de frenar ya</h2>
-      <p style="font-size:15px">¿Por qué gastar 8 vueltas de razonamiento para predecir la palabra <code>"el"</code>, pero también 8 para resolver una ecuación? <b>PonderNet</b> modela el paso de frenado como una <b>distribución geométrica</b>:</p>
-      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:15px">
+<section class="slide" data-title="PonderNet: pensar pocos pasos en lo fácil y más en lo difícil" id="slide-4">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">03 · Tiempo de cómputo adaptativo (usado en nuestra red)</div>
+<h2>En cada vuelta, el modelo decide la probabilidad $\lambda_t$ de frenar ya</h2>
+<p style="font-size:15px">¿Por qué gastar 8 vueltas de razonamiento para predecir la palabra <code>"el"</code>, pero también 8 para resolver una ecuación? <b>PonderNet</b> modela el paso de frenado como una <b>distribución geométrica</b>:</p>
+<div class="formula-stage" style="padding:12px;margin:10px 0;font-size:15px">
         $$p_t = \lambda_t \prod_{j=1}^{t-1}(1 - \lambda_j)$$
       </div>
-      <p style="font-size:14px;color:var(--muted)">Si la pregunta es fácil, $\lambda_1 \approx 0.9$ y frena al toque. Si es difícil, $\lambda_1 \approx 0.1$ y sigue dando vueltas!</p>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.3px"><code class="py"># En PyTorch: probabilidad de frenar en cada paso t
+<p style="font-size:14px;color:var(--muted)">Si la pregunta es fácil, $\lambda_1 \approx 0.9$ y frena al toque. Si es difícil, $\lambda_1 \approx 0.1$ y sigue dando vueltas!</p>
+</div>
+<div class="studio-card">
+<pre style="font-size:12.3px"><code class="py"># En PyTorch: probabilidad de frenar en cada paso t
 surv = 1.0
 probs = []
 for lam in lambdas:        # lam = sigmoid(halt_head(h))
     p_t = surv * lam
     probs.append(p_t)
     surv = surv * (1.0 - lam)</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 5: RESUMEN Y PUENTE A SOFTMAX -->
-<section class="slide dark" id="slide-5" data-title="Resumen y puente a Softmax">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">04 · Resumen del capítulo</div>
-      <h2>Ahora pasamos de puntajes crudos a probabilidades reales: <b>Softmax</b></h2>
-      <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vemos cómo una red neuronal transforma cualquier lista de números negativos y positivos en probabilidades limpias que suman `1.0`.</p>
-      <div class="btn-row" style="margin-top:16px">
-        <a class="btn primary" href="/c/softmax" data-chapter-link="softmax">Siguiente: Softmax →</a>
-        <a class="btn ghost-dark" href="/c/probabilidad" data-chapter-link="probabilidad">← Repasar Probabilidad</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p4-bayes.jpg" alt="Bayes e incertidumbre" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="Resumen y puente a Softmax" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Resumen del capítulo</div>
+<h2>Ahora pasamos de puntajes crudos a probabilidades reales: <b>Softmax</b></h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vemos cómo una red neuronal transforma cualquier lista de números negativos y positivos en probabilidades limpias que suman `1.0`.</p>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" data-chapter-link="softmax" href="/c/softmax">Siguiente: Softmax →</a>
+<a class="btn ghost-dark" data-chapter-link="probabilidad" href="/c/probabilidad">← Repasar Probabilidad</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Bayes e incertidumbre" class="anim-kenburns parallax" src="/img/ch-p4-bayes.jpg"/>
+</div>
+</div>
 </section>

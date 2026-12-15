@@ -39,7 +39,6 @@
     }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: El Transformer completo" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -56,7 +55,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: MULTI-HEAD ATTENTION 
+
 <section class="slide" data-title="¿Por qué una sola mirada no alcanza?" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -84,7 +83,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: COMPRESIÓN DE KV-CACHE (MHA -> GQA -> MQA) 
+
 <section class="slide" data-title="¿Por qué recordar palabras anteriores llena la GPU?" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -108,7 +107,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: MLA (DEEPSEEK) 
+
 <section class="slide" data-title="¿Se puede comprimir la memoria en un solo vector?" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -132,7 +131,7 @@
 </div>
 </div>
 </section>
- SLIDE 5: CONEXIONES RESIDUALES 
+
 <section class="slide" data-title="¿Por qué los gradientes mueren al apilar 50 capas?" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -160,7 +159,7 @@
 </div>
 </div>
 </section>
- SLIDE 6: LAYERNORM Y RMSNORM 
+
 <section class="slide" data-title="¿Qué pasa cuando sumás 80 bloques seguidos?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -190,7 +189,7 @@
 </div>
 </div>
 </section>
- SLIDE 7: SOBRE QUÉ EJE NORMALIZAR 
+
 <section class="slide" data-title="¿Promediar entre ejemplos o dentro de cada palabra?" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -209,7 +208,7 @@
 </div>
 </div>
 </section>
- SLIDE 8: DÓNDE PONER LA NORMALIZACIÓN (POST-LN VS PRE-LN) 
+
 <section class="slide" data-title="¿Normalizar antes o después de la suma residual?" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -232,7 +231,7 @@
 </div>
 </div>
 </section>
- SLIDE 9: MLP / SWIGLU 
+
 <section class="slide" data-title="¿Dónde piensa y recuerda hechos cada palabra?" id="slide-9">
 <div class="slide-inner split even">
 <div>
@@ -261,7 +260,7 @@
 </div>
 </div>
 </section>
- SLIDE 10: EL PROBLEMA DEL ORDEN Y ROPE 
+
 <section class="slide" data-title="¿Por qué Atención no distingue el orden de las palabras?" id="slide-10">
 <div class="slide-inner split even">
 <div>
@@ -290,7 +289,7 @@
 </div>
 </div>
 </section>
- SLIDE 11: INTERACTIVO LABORATORIO ROPE 
+
 <section class="slide" data-title="Laboratorio: rotaciones RoPE y distancia relativa" id="slide-11">
 <div class="slide-inner split">
 <div>
@@ -327,7 +326,7 @@
 </div>
 </div>
 </section>
- SLIDE 12: ROPE MULTI-FRECUENCIA 
+
 <section class="slide" data-title="¿Qué pasa si el reloj da toda la vuelta y se repite?" id="slide-12">
 <div class="slide-inner split even">
 <div>
@@ -349,7 +348,7 @@
 </div>
 </div>
 </section>
- SLIDE 13: FASE MODULAR FLOAT64 
+
 <section class="slide" data-title="¿Por qué fallan los ángulos con millones de tokens?" id="slide-13">
 <div class="slide-inner split even">
 <div>
@@ -374,7 +373,7 @@ sin = torch.sin(angles).to(dtype)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 14: ANATOMÍA DEL BLOQUE TRANSFORMER 
+
 <section class="slide" data-title="Anatomía de un bloque Transformer moderno" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -406,7 +405,7 @@ sin = torch.sin(angles).to(dtype)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 15: EL BLOQUE COMPLETO EN 15 LÍNEAS DE PYTORCH 
+
 <section class="slide" data-title="El bloque Transformer en 15 líneas de PyTorch" id="slide-15">
 <div class="slide-inner split">
 <div>
@@ -425,7 +424,7 @@ sin = torch.sin(angles).to(dtype)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 16: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 34" id="slide-16">
 <div class="slide-inner split">
 <div>
@@ -443,7 +442,7 @@ sin = torch.sin(angles).to(dtype)</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/entrenar-llm" data-chapter-link="entrenar-llm">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span> (Entrenar un LLM) →</a>
+<a class="btn primary" data-chapter-link="entrenar-llm" href="/c/entrenar-llm">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span> (Entrenar un LLM) →</a>
 <a class="btn ghost-dark" href="/">Mapa del Curso</a>
 </div>
 </div>

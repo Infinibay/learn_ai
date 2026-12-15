@@ -60,7 +60,6 @@
     }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: abrimos el capó de nuestra red" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -77,7 +76,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: TESIS DE RED/ + PUENTE CAPS 23-24 + PARAMETROS EXACTOS 
+
 <section class="slide" data-title="¿Por qué separar el razonamiento de la memoria?" id="slide-2">
 <div class="slide-inner split">
 <div>
@@ -106,7 +105,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: MAPA INTERACTIVO COMPLETO 
+
 <section class="slide" data-title="Mapa interactivo de nuestra red en red/" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -152,7 +151,7 @@
 <div class="inspector-card" id="c28-inspector"></div>
 </div>
 </section>
- SLIDE 4: ZOOM 1A — BYTE CODEC Y VENTANA LOCAL W=256 
+
 <section class="slide" data-title="¿Cómo leer 100 KB byte a byte sin explotar la VRAM?" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -179,7 +178,7 @@ new_kv = (k_all[:, :, -(W - 1):], v_all[:, :, -(W - 1):])</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: ZOOM 1B — ROPE MODULAR EN FLOAT64 
+
 <section class="slide" data-title="¿Por qué fallan las posiciones en archivos de 1 MB?" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -206,7 +205,7 @@ sin = freqs.sin().to(dtype)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: ZOOM 1C — WORD SEGMENTER DFA + BYTE DECODER 
+
 <section class="slide" data-title="¿Cómo agrupar bytes en palabras sin ver el futuro?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -244,7 +243,7 @@ logits = self.lm_head(self.out_norm(h_dec))  # [B, L_c, 257]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: ZOOM 2 — MULTI-LOOP MOE + FIXED DEPTH SCALE + PONDERNET 
+
 <section class="slide" data-title="¿Cómo dar más vueltas de razonamiento sin romper lo aprendido?" id="slide-7">
 <div class="slide-inner split">
 <div>
@@ -283,7 +282,7 @@ logits = self.lm_head(self.out_norm(h_dec))  # [B, L_c, 257]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: ZOOM 3A — FACTORIZED PKM BANK 
+
 <section class="slide" data-title="¿Cómo buscar en 262,144 slots sin multiplicar 262,144 veces?" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -318,7 +317,7 @@ delta = self.res_scale * self.out_norm(self.output_proj(F.silu(gate) * read_val)
 </div>
 </div>
 </section>
- SLIDE 9: ZOOM 3B — EPISODIC L2 BANK & READER 
+
 <section class="slide" data-title="¿Cómo leer memoria externa sin inyectar ruido?" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -344,7 +343,7 @@ delta = self.res_scale * self.out_norm(self.output_proj(F.silu(gate) * read_val)
 </div>
 </div>
 </section>
- SLIDE 10: ZOOM 4A — HYPERCARTRIDGE MODEL: ÁTOMOS RANGO-2, K-MEANS Y AMNESIA 
+
 <section class="slide" data-title="¿Y si compilamos cada hecho en una mini-neurona?" id="slide-10">
 <div class="slide-inner split even">
 <div>
@@ -375,7 +374,7 @@ delta = self.res_scale * self.out_norm(self.output_proj(F.silu(gate) * read_val)
 </div>
 </div>
 </section>
- SLIDE 11: ZOOM 4B — BLANQUEO BOCHNER RFF Y COMPUERTA RELU² 
+
 <section class="slide" data-title="¿Cómo separar hechos reales de distractores con coseno 0.85?" id="slide-11">
 <div class="slide-inner split">
 <div>
@@ -410,7 +409,7 @@ fire = F.relu(joint_sc - theta_eff).pow(2)       # ReLU^2 umbral 0.45</code></pr
 </div>
 </div>
 </section>
- SLIDE 12: ZOOM 5 — OPTIMIZADOR HYBRIDMUONADAMW 
+
 <section class="slide" data-title="¿Por qué cada tipo de peso necesita su propio optimizador?" id="slide-12">
 <div class="slide-inner split even">
 <div>
@@ -444,7 +443,7 @@ scale = 0.2 * math.sqrt(max(m, n))  # paso uniforme en todas las direcciones</co
 </div>
 </div>
 </section>
- SLIDE 13: ZOOM 6 — EL LAZO DE ENTRENAMIENTO REAL 
+
 <section class="slide" data-title="Cómo se entrena nuestra red en 2× RTX A5000" id="slide-13">
 <div class="slide-inner split even">
 <div>
@@ -481,7 +480,7 @@ if shard_name.startswith("code_"):
 </div>
 </div>
 </section>
- SLIDE 14: ZOOM 7 — LINAJE V3 -> V4 Y MODO B0-ONLY 
+
 <section class="slide" data-title="¿Por qué emitir 1 byte por paso mejoró la precisión sin reentrenar?" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -509,7 +508,7 @@ if shard_name.startswith("code_"):
 </div>
 </div>
 </section>
- SLIDE 15: CÓMO PENSAR TUS PRÓXIMOS EXPERIMENTOS 
+
 <section class="slide" data-title="Cómo diseñar tus propios experimentos desde hoy" id="slide-15">
 <div class="slide-inner">
 <div class="eyebrow">14 · Tu turno como investigador</div>
@@ -543,7 +542,7 @@ if shard_name.startswith("code_"):
       </div>
 </div>
 </section>
- SLIDE 16: CIERRE CINEMÁTICO FINAL DEL CURSO 
+
 <section class="slide dark" data-title="¡Curso completo! De una perilla a tu propia red" id="slide-16">
 <div class="slide-inner split">
 <div>
@@ -564,7 +563,7 @@ if shard_name.startswith("code_"):
 <div class="btn-row" style="margin-top:11px">
 <a class="btn primary" href="/">🏆 Volver al Mapa del Curso</a>
 <a class="btn ghost-dark" download="" href="/pdfs/parte-06-investigador.pdf" target="_blank">📄 Descargar PDF Resumen (Parte 6)</a>
-<a class="btn ghost-dark" href="/c/diagnosticar" data-chapter-link="diagnosticar">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="diagnosticar">38</span></a>
+<a class="btn ghost-dark" data-chapter-link="diagnosticar" href="/c/diagnosticar">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="diagnosticar">38</span></a>
 </div>
 </div>
 <div class="art-frame">

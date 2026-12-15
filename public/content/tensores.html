@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: tensores, shapes y batches" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: ESCALAR, VECTOR, MATRIZ, TENSOR 
+
 <section class="slide" data-title="¿Qué es un tensor? Solo arrays anidados (0D a 3D+)" id="slide-2">
 <div class="slide-inner split">
 <div>
@@ -44,7 +41,7 @@ t.shape  # -&gt; (2, 3, 4)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 3: POR QUÉ TODO ES (B, T, D) 
+
 <section class="slide" data-title="¿Cómo le pasás muchas frases a la vez a una GPU?" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -79,7 +76,7 @@ t.shape  # -&gt; (2, 3, 4)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: EXPLORADOR INTERACTIVO DE (B, T, D) Y MEMORIA 
+
 <section class="slide" data-title="Laboratorio: explorador de (B, T, D) y memoria VRAM" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -118,7 +115,7 @@ t.shape  # -&gt; (2, 3, 4)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: REBANAR Y REORDENAR EJES 
+
 <section class="slide" data-title="¿Cómo rebanás y reordenás ejes sin copiar memoria?" id="slide-5">
 <div class="slide-inner">
 <div class="eyebrow">04 · Leer código PyTorch sin dudar</div>
@@ -153,7 +150,7 @@ q_flat = q.contiguous().view(4, -1)  # o bien: q.reshape(4, -1)</code></pre>
       </div>
 </div>
 </section>
- SLIDE 6: BROADCASTING INTUICIÓN EN 2D 
+
 <section class="slide" data-title="¿Cómo suma PyTorch una tabla con una sola fila?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -176,7 +173,7 @@ q_flat = q.contiguous().view(4, -1)  # o bien: q.reshape(4, -1)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: POR QUÉ SE ALINEA A LA DERECHA 
+
 <section class="slide" data-title="¿Por qué PyTorch alinea las shapes por la derecha?" id="slide-7">
 <div class="slide-inner split">
 <div>
@@ -205,7 +202,7 @@ OK:  ( 8, 512, 768 )   # suma el mismo b a TODAS las palabras!
 </div>
 </div>
 </section>
- SLIDE 8: REGLA DE ORO DEL MATMUL (@) 
+
 <section class="slide" data-title="¿Cómo multiplicás bloques 3D y 4D con @?" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -239,7 +236,7 @@ Y = X @ W                      # -&gt; (8, 512, 3072) ✓</code></pre>
 </div>
 </div>
 </section>
- SLIDE 9: SI @ YA HACE TODO, PARA QUÉ EXISTE torch.bmm 
+
 <section class="slide" data-title="Si @ ya hace todo, ¿para qué existe torch.bmm?" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -320,7 +317,7 @@ torch.bmm(viajes, tarifas)       # -&gt; 💥 RuntimeError (3 != 1)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 10: EINSUM DESDE CERO EN 1D Y 2D 
+
 <section class="slide" data-title="Un truco para no perderte con los ejes: ponerles nombre" id="slide-10">
 <div class="slide-inner split even">
 <div>
@@ -355,7 +352,7 @@ torch.einsum("ik,kj-&gt;ij", A, B)    # -&gt; shape (2, 4) ✓</code></pre>
 </div>
 </div>
 </section>
- SLIDE 11: AHORA SÍ — EL PROBLEMA 4D RESUELTO EN 1 LÍNEA 
+
 <section class="slide" data-title="Cómo einsum resuelve un tensor 4D sin 3 transpose()" id="slide-11">
 <div class="slide-inner split even">
 <div>
@@ -393,7 +390,7 @@ for b in range(2):
 </div>
 </div>
 </section>
- SLIDE 12: TENSORES 3D DE EXPERTOS (E, D, H) EN RED/ 
+
 <section class="slide" data-title="¿Cómo corrés 16 sub-redes a la vez sin un for lento?" id="slide-12">
 <div class="slide-inner split even">
 <div>
@@ -428,7 +425,7 @@ out  = torch.einsum("bmkp,bmkpd-&gt;bmd", fire, val)   # -&gt; (2, 16, 256)</cod
 </div>
 </div>
 </section>
- SLIDE 9: VERIFICADOR INTERACTIVO DE SHAPES 
+
 <section class="slide" data-title="Laboratorio: verificador de shapes en PyTorch" id="slide-13">
 <div class="slide-inner split">
 <div>
@@ -473,7 +470,7 @@ out  = torch.einsum("bmkp,bmkpd-&gt;bmd", fire, val)   # -&gt; (2, 16, 256)</cod
 </div>
 </div>
 </section>
- SLIDE 10: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 16" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -491,8 +488,8 @@ out  = torch.einsum("bmkp,bmkpd-&gt;bmd", fire, val)   # -&gt; (2, 16, 256)</cod
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/autovectores" data-chapter-link="autovectores">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span> — Lo que hay dentro de una matriz →</a>
-<a class="btn ghost-dark" href="/c/proyecciones" data-chapter-link="proyecciones">← Cap. <span class="auto-cap-num" data-cap-slug="proyecciones">14</span></a>
+<a class="btn primary" data-chapter-link="autovectores" href="/c/autovectores">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span> — Lo que hay dentro de una matriz →</a>
+<a class="btn ghost-dark" data-chapter-link="proyecciones" href="/c/proyecciones">← Cap. <span class="auto-cap-num" data-cap-slug="proyecciones">14</span></a>
 <a class="btn ghost-dark" href="/">Mapa</a>
 </div>
 </div>

@@ -96,7 +96,6 @@
     }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: texto como números" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -113,7 +112,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: LAS REDES NO LEEN LETRAS, LEEN IDS 
+
 <section class="slide" data-title="Paso 1: de texto a IDs enteros" id="slide-2">
 <div class="slide-inner">
 <div class="eyebrow">01 · Tokenización</div>
@@ -142,7 +141,7 @@
       </div>
 </div>
 </section>
- SLIDE 3: BYTES VS BPE EN DETALLE 
+
 <section class="slide" data-title="Bytes (0..255) vs. Subwords (BPE)" id="slide-3">
 <div class="slide-inner split even">
 <div class="card" style="border-color:rgba(37,99,235,0.3)">
@@ -169,7 +168,7 @@ bpe.encode("desafortunadamente")
 </div>
 </div>
 </section>
- SLIDE 4: BPE PASO A PASO Y FRAGILIDAD EN BORDES 
+
 <section class="slide" data-title="¿Cómo elegir 50.000 piezas sin hacerlo a mano?" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -203,7 +202,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: LABORATORIO TOKENIZADOR EN VIVO 
+
 <section class="slide" data-title="Laboratorio: Tokenizador en vivo" id="slide-5">
 <div class="slide-inner">
 <div class="eyebrow">03 · Probalo en vivo</div>
@@ -237,7 +236,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: CODIFICACIÓN DE FUENTE, FERTILIDAD Y BPB 
+
 <section class="slide" data-title="¿Cómo comparar dos modelos con distinto vocabulario?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -267,7 +266,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: POR QUÉ LOS IDS SUELTOS NO ALCANZAN 
+
 <section class="slide" data-title="¿Por qué un ID entero no sirve directo?" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -294,7 +293,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: DE BOW / TF-IDF A WORD2VEC Y CONTEXTUALES 
+
 <section class="slide" data-title="Tres generaciones para representar palabras" id="slide-8">
 <div class="slide-inner">
 <div class="eyebrow">06 · Cómo se resolvió en 3 generaciones</div>
@@ -323,7 +322,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
       </div>
 </div>
 </section>
- SLIDE 9: LA TABLA DE EMBEDDINGS NO ES MAGIA 
+
 <section class="slide" data-title="¿Cómo se convierte un ID en su vector de coordenadas?" id="slide-9">
 <div class="slide-inner split even">
 <div>
@@ -350,7 +349,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
 </div>
 </div>
 </section>
- SLIDE 10: INTERACTIVO TABLA DE EMBEDDINGS + MAPA 2D 
+
 <section class="slide" data-title="Interactivo: mirá adentro de la tabla" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -367,7 +366,7 @@ bpe.encode("    return") # indentación = múltiples tokens sueltos</code></pre>
 </div>
 </div>
 </section>
- SLIDE 11: SEGMENTACIÓN PURE-BYTE EN PARALELO 
+
 <section class="slide" data-title="¿Cómo agrupar bytes en palabras en paralelo?" id="slide-11">
 <div class="slide-inner split even">
 <div>
@@ -395,7 +394,7 @@ while stride &lt; L_c:
 </div>
 </div>
 </section>
- SLIDE 12: POOLING CAUSAL BYTE -> PALABRA 
+
 <section class="slide" data-title="¿Cómo resumir los bytes de cada palabra en 1 vector?" id="slide-12">
 <div class="slide-inner split even">
 <div>
@@ -421,7 +420,7 @@ s = torch.sigmoid(score_proj(h_bytes)) + 1e-4
 </div>
 </div>
 </section>
- SLIDE 13: DE TEXTO CRUDO A TENSOR (B, T, D) 
+
 <section class="slide" data-title="De texto crudo a tensor (B, T, D)" id="slide-13">
 <div class="slide-inner split">
 <div>
@@ -453,7 +452,7 @@ lm_head.weight = emb.weight         # weight tying (E^T)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 14: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 31" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -470,7 +469,7 @@ lm_head.weight = emb.weight         # weight tying (E^T)</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/tablas-embeddings" data-chapter-link="tablas-embeddings">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="autorregresivo">31</span> (Predecir el siguiente token) →</a>
+<a class="btn primary" data-chapter-link="tablas-embeddings" href="/c/tablas-embeddings">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="autorregresivo">31</span> (Predecir el siguiente token) →</a>
 <a class="btn ghost-dark" href="/">Mapa del Curso</a>
 </div>
 </div>

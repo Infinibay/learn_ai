@@ -1,75 +1,68 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: Límites e Interpretabilidad (Alucinaciones, Calibración y SAEs)">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
-      <h1>Límites e Interpretabilidad: Alucinaciones, Calibración y SAEs</h1>
-      <p class="lead">¿Por qué un LLM brillante inventa una fecha falsa con total seguridad? ¿Cómo medimos si su confianza es honesta? ¿Y cómo abrimos la caja negra para ver qué concepto activa cada neurona?</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-limites.jpg" alt="Un prisma separando un haz neuronal en seis rayos limpios de conceptos individuales" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: Límites e Interpretabilidad (Alucinaciones, Calibración y SAEs)" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 5 — Modelos de lenguaje</div>
+<h1>Límites e Interpretabilidad: Alucinaciones, Calibración y SAEs</h1>
+<p class="lead">¿Por qué un LLM brillante inventa una fecha falsa con total seguridad? ¿Cómo medimos si su confianza es honesta? ¿Y cómo abrimos la caja negra para ver qué concepto activa cada neurona?</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Un prisma separando un haz neuronal en seis rayos limpios de conceptos individuales" class="anim-kenburns parallax" src="/img/ch-p5-limites.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: ALUCINACIONES (MONOFACTS) Y CALIBRACION -->
-<section class="slide" id="slide-2" data-title="¿Por qué alucinan los LLMs y cómo medir su honestidad (ECE)?">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Por qué inventan hechos raros</div>
-      <h2>Si un hecho apareció 1 sola vez en todo internet (<i>Monofact</i>), es matemáticamente imposible distinguirlo de ruido</h2>
-      <p style="font-size:15px">Un LLM entrenado con Cross-Entropy siempre es premiado por adivinar antes que decir <i>"No sé"</i>. Para hechos únicos que vio una sola vez, la teoría estadística demuestra un piso inevitable de alucinación — la solución real es <b>memoria externa / búsqueda (RAG) + abstención</b>!</p>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">📏 Calibración (ECE) y Predicción Conformal</div>
+<section class="slide" data-title="¿Por qué alucinan los LLMs y cómo medir su honestidad (ECE)?" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Por qué inventan hechos raros</div>
+<h2>Si un hecho apareció 1 sola vez en todo internet (<i>Monofact</i>), es matemáticamente imposible distinguirlo de ruido</h2>
+<p style="font-size:15px">Un LLM entrenado con Cross-Entropy siempre es premiado por adivinar antes que decir <i>"No sé"</i>. Para hechos únicos que vio una sola vez, la teoría estadística demuestra un piso inevitable de alucinación — la solución real es <b>memoria externa / búsqueda (RAG) + abstención</b>!</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">📏 Calibración (ECE) y Predicción Conformal</div>
         Un modelo está <b>bien calibrado</b> si, cuando dice estar 80% seguro, acierta el 80% de las veces. Y con <b>Predicción Conformal</b> podés dar conjuntos de respuesta con garantía matemática real de acierto (ej. ≥ 95%).
       </div>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">In-Context Learning (ICL): aprender del prompt sin tocar pesos</div>
-      <p style="font-size:14.2px">Cuando le das 3 ejemplos en el prompt, las capas de atención ejecutan internamente un mini-paso de descenso de gradiente implícito sobre el contexto — ¡por eso adapta su comportamiento al instante sin actualizar un solo parámetro!</p>
-    </div>
-  </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">In-Context Learning (ICL): aprender del prompt sin tocar pesos</div>
+<p style="font-size:14.2px">Cuando le das 3 ejemplos en el prompt, las capas de atención ejecutan internamente un mini-paso de descenso de gradiente implícito sobre el contexto — ¡por eso adapta su comportamiento al instante sin actualizar un solo parámetro!</p>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: INTERPRETABILIDAD Y SAEs -->
-<section class="slide" id="slide-3" data-title="Abrir la caja negra: Sparse Autoencoders (SAEs)">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Interpretabilidad mecanística</div>
-      <h2>¿Por qué 1 neurona se enciende con gatos, Python y fechas a la vez?</h2>
-      <p style="font-size:15px">Por la <b>superposición</b> (Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span>): el modelo empaqueta 100.000 conceptos en solo 4.096 dimensiones, así que cada neurona individual queda mezclada (<i>polisemántica</i>).</p>
-      <p style="font-size:15px">Un <b>Sparse Autoencoder (SAE)</b> proyecta esos 4.096 números a un diccionario mucho más ancho (ej. 65.536 rasgos) obligando a que <b>solo se prendan ~20 a la vez</b> (dispersión L1 / TopK) — ¡y de golpe aparecen neuronas puras para "Puente Golden Gate", "bugs de Python" o "sarcasmo"!</p>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.3px"><code class="py"># Un Sparse Autoencoder (SAE) entero en 4 líneas:
-f = torch.relu(W_enc(x - b_dec))   # (D -> 16*D), casi todo ceros!
+<section class="slide" data-title="Abrir la caja negra: Sparse Autoencoders (SAEs)" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Interpretabilidad mecanística</div>
+<h2>¿Por qué 1 neurona se enciende con gatos, Python y fechas a la vez?</h2>
+<p style="font-size:15px">Por la <b>superposición</b> (Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span>): el modelo empaqueta 100.000 conceptos en solo 4.096 dimensiones, así que cada neurona individual queda mezclada (<i>polisemántica</i>).</p>
+<p style="font-size:15px">Un <b>Sparse Autoencoder (SAE)</b> proyecta esos 4.096 números a un diccionario mucho más ancho (ej. 65.536 rasgos) obligando a que <b>solo se prendan ~20 a la vez</b> (dispersión L1 / TopK) — ¡y de golpe aparecen neuronas puras para "Puente Golden Gate", "bugs de Python" o "sarcasmo"!</p>
+</div>
+<div class="studio-card">
+<pre style="font-size:12.3px"><code class="py"># Un Sparse Autoencoder (SAE) entero en 4 líneas:
+f = torch.relu(W_enc(x - b_dec))   # (D -&gt; 16*D), casi todo ceros!
 x_hat = W_dec(f) + b_dec           # reconstruye x
 loss = (x - x_hat).pow(2).mean() + lam * f.abs().mean()</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: FIN DE PARTE 5 + PDF RESUMEN -->
-<section class="slide dark" id="slide-4" data-title="¡Parte 5 completada! PDF Resumen y puente a Pensar como Investigador">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">03 · Fin de la Parte 5 — Modelos de lenguaje</div>
-      <h2>¡Completaste todo el stack de LLMs modernos! Última parada: <b>Parte 6 — Pensar como investigador</b></h2>
-      <p style="color:#cbd5e1;font-size:15.5px">En los últimos 4 capítulos aplicamos todo para leer papers sin trabarte, diagnosticar entrenamientos reales y abrir el capó entero de tu proyecto <code>red/</code>.</p>
-      <div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
-        <a class="btn primary" href="/c/leer-papers" data-chapter-link="leer-papers">Siguiente: Parte 6 · Leer un paper de ML →</a>
-        <a class="btn ghost-dark" href="/pdfs/parte-05-llms.pdf" target="_blank">📄 Descargar PDF Resumen Parte 5</a>
-        <a class="btn ghost-dark" href="/c/generar" data-chapter-link="generar">← Repasar Decoding</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p5-limites.jpg" alt="Prisma de Sparse Autoencoder" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="¡Parte 5 completada! PDF Resumen y puente a Pensar como Investigador" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Fin de la Parte 5 — Modelos de lenguaje</div>
+<h2>¡Completaste todo el stack de LLMs modernos! Última parada: <b>Parte 6 — Pensar como investigador</b></h2>
+<p style="color:#cbd5e1;font-size:15.5px">En los últimos 4 capítulos aplicamos todo para leer papers sin trabarte, diagnosticar entrenamientos reales y abrir el capó entero de tu proyecto <code>red/</code>.</p>
+<div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
+<a class="btn primary" data-chapter-link="leer-papers" href="/c/leer-papers">Siguiente: Parte 6 · Leer un paper de ML →</a>
+<a class="btn ghost-dark" href="/pdfs/parte-05-llms.pdf" target="_blank">📄 Descargar PDF Resumen Parte 5</a>
+<a class="btn ghost-dark" data-chapter-link="generar" href="/c/generar">← Repasar Decoding</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Prisma de Sparse Autoencoder" class="anim-kenburns parallax" src="/img/ch-p5-limites.jpg"/>
+</div>
+</div>
 </section>

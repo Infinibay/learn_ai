@@ -47,7 +47,6 @@
     .mask-no  { background: #ffe4e6; color: #9f1239; border: 1px solid rgba(225,29,72,0.25); }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: Atención desde cero" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -64,7 +63,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: EL DICCIONARIO DIFUSO (Q, K, V) 
+
 <section class="slide" data-title="¿Cómo sabe una palabra a quién mirar en la frase?" id="slide-2">
 <div class="slide-inner">
 <div class="eyebrow">01 · El problema de mezclar contexto</div>
@@ -96,7 +95,7 @@
       </div>
 </div>
 </section>
- SLIDE 3: LA FÓRMULA FAMOSA 
+
 <section class="slide" data-title="La fórmula de Attention Is All You Need" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -127,7 +126,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: POR QUÉ DIVIDIMOS POR SQRT(d_k) 
+
 <section class="slide" data-title="¿Por qué dividimos por √d_k?" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -165,7 +164,7 @@
 </div>
 </div>
 </section>
- SLIDE 5: LA MÁSCARA CAUSAL 
+
 <section class="slide" data-title="Máscara causal: prohibido mirar el futuro" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -218,7 +217,7 @@ weights = F.softmax(scores, dim=-1)  # futuro -&gt; 0.00!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: INTERACTIVE ATTENTION PLAYGROUND 
+
 <section class="slide" data-title="Playground: mirá los arcos de atención" id="slide-6">
 <div class="slide-inner">
 <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:8px">
@@ -235,7 +234,7 @@ weights = F.softmax(scores, dim=-1)  # futuro -&gt; 0.00!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: COMPLEJIDAD O(T^2) 
+
 <section class="slide" data-title="El precio de mirar todo: O(T²)" id="slide-7">
 <div class="slide-inner">
 <div class="eyebrow">06 · El trade-off de la atención</div>
@@ -264,7 +263,7 @@ weights = F.softmax(scores, dim=-1)  # futuro -&gt; 0.00!</code></pre>
       </div>
 </div>
 </section>
- SLIDE 8: EL PROBLEMA DE HBM Y ONLINE SOFTMAX (PASO A PASO CON NÚMEROS) 
+
 <section class="slide" data-title="¿Cómo calcular Softmax por bloques sin gastar VRAM?" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -293,7 +292,7 @@ weights = F.softmax(scores, dim=-1)  # futuro -&gt; 0.00!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8B: FLASHATTENTION (FÓRMULA Y PYTORCH) 
+
 <section class="slide" data-title="FlashAttention: fórmula y código en SRAM" id="slide-9">
 <div class="slide-inner split even">
 <div>
@@ -320,7 +319,7 @@ weights = F.softmax(scores, dim=-1)  # futuro -&gt; 0.00!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 10: ATENCIÓN COMO KERNEL (NADARAYA-WATSON) 
+
 <section class="slide" data-title="¿Por qué Atención funciona en texto, imágenes y proteínas?" id="slide-10">
 <div class="slide-inner split even">
 <div>
@@ -346,7 +345,7 @@ weights = F.softmax(scores, dim=-1)  # futuro -&gt; 0.00!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 11: MEMORIA DE HOPFIELD CONTINUA 
+
 <section class="slide" data-title="¿Cuántos recuerdos caben en una matriz de atención?" id="slide-11">
 <div class="slide-inner split even">
 <div>
@@ -372,7 +371,7 @@ xi_new = R @ pesos                           # ¡idéntico a Atención (K=V=R)!<
 </div>
 </div>
 </section>
- SLIDE 12: SLIDING WINDOW LOCAL ATTENTION (O(T * W)) 
+
 <section class="slide" data-title="¿Y si cada palabra mira solo a sus vecinos cercanos?" id="slide-12">
 <div class="slide-inner split even">
 <div>
@@ -398,7 +397,7 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
 </div>
 </div>
 </section>
- SLIDE 13: PRODUCT-KEY MEMORY (PKM) + HIPÉRBOLA DE DIRICHLET 
+
 <section class="slide" data-title="¿Cómo buscar entre 262.144 recuerdos pagando solo 512?" id="slide-13">
 <div class="slide-inner split">
 <div>
@@ -428,7 +427,7 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
 </div>
 </div>
 </section>
- SLIDE 14: SELF-ATTENTION COMPLETO EN PYTORCH 
+
 <section class="slide" data-title="Self-Attention completo en 12 líneas de PyTorch" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -459,7 +458,7 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
 </div>
 </div>
 </section>
- SLIDE 15: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 33" id="slide-15">
 <div class="slide-inner split">
 <div>
@@ -476,7 +475,7 @@ k_blk = k_pad.unfold(2, 2 * W - 1, W)   # ventanas de tamaño 2W-1
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/flash-attention-memoria" data-chapter-link="flash-attention-memoria">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span> (El Transformer completo) →</a>
+<a class="btn primary" data-chapter-link="flash-attention-memoria" href="/c/flash-attention-memoria">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="transformer">33</span> (El Transformer completo) →</a>
 <a class="btn ghost-dark" href="/">Mapa del Curso</a>
 </div>
 </div>

@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: listas de números con geometría" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: EL PROBLEMA — DE 1 NÚMERO A MUCHOS RASGOS 
+
 <section class="slide" data-title="El problema: datos reales con muchos rasgos" id="slide-2">
 <div class="slide-inner">
 <div class="eyebrow">01 · Primero el problema</div>
@@ -46,7 +43,7 @@
       </div>
 </div>
 </section>
- SLIDE 3: NOTACIÓN DE PAPERS 
+
 <section class="slide" data-title="¿Cómo se escribe una lista de números en un paper?" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -74,7 +71,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: SANDBOX INTERACTIVO SUMA, RESTA Y ESCALAR 
+
 <section class="slide" data-title="Sumar, restar y estirar flechas" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -110,7 +107,7 @@
 </div>
 </div>
 </section>
- SLIDE 5: LONGITUD / NORMA L2 
+
 <section class="slide" data-title="¿Cuánto mide una flecha en línea recta?" id="slide-5">
 <div class="slide-inner split">
 <div>
@@ -137,7 +134,7 @@ largo = torch.linalg.vector_norm(x, ord=2)  # -&gt; 5.0</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: VECTOR UNITARIO 
+
 <section class="slide" data-title="¿Cómo nos quedamos solo con la dirección?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -171,7 +168,7 @@ F.normalize(b, dim=0)  # -&gt; tensor([0.6, 0.8])  (¡idéntico!)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: FAMILIA DE NORMAS L_p 
+
 <section class="slide" data-title="Otras formas de medir tamaño de un vector" id="slide-7">
 <div class="slide-inner split">
 <div>
@@ -210,7 +207,7 @@ F.normalize(b, dim=0)  # -&gt; tensor([0.6, 0.8])  (¡idéntico!)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: EL PROBLEMA DE LA DIMENSIÓN -> RMS 
+
 <section class="slide" data-title="¿Por qué una flecha con más casillas se infla sola?" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -242,7 +239,7 @@ rms = torch.sqrt(torch.mean(x ** 2))  # -&gt; 1.0 siempre!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 9: EMBEDDINGS (PRIMERO: CADA PALABRA ES UN VECTOR) 
+
 <section class="slide" data-title="¿Cómo lee palabras una red que solo entiende números?" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -262,7 +259,7 @@ rms = torch.sqrt(torch.mean(x ** 2))  # -&gt; 1.0 siempre!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 10: ALTA DIMENSIÓN (SUPERPOSICIÓN — SUAVE E INTUITIVO) 
+
 <section class="slide" data-title="¿Cómo entran 50.000 palabras en 4.096 ejes?" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -295,7 +292,7 @@ rms = torch.sqrt(torch.mean(x ** 2))  # -&gt; 1.0 siempre!</code></pre>
 </div>
 </div>
 </section>
- SLIDE 11: PYTHON PURO VS NUMPY Y PYTORCH 
+
 <section class="slide" data-title="Código real: Python puro vs. NumPy y PyTorch" id="slide-11">
 <div class="slide-inner split even">
 <div>
@@ -336,7 +333,7 @@ dist  = torch.linalg.vector_norm(u - v)  # distancia u &lt;-&gt; v</code></pre>
 </div>
 </div>
 </section>
- SLIDE 12: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 7" id="slide-12">
 <div class="slide-inner split">
 <div>
@@ -354,7 +351,7 @@ dist  = torch.linalg.vector_norm(u - v)  # distancia u &lt;-&gt; v</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/producto-punto" data-chapter-link="producto-punto">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="producto-punto">07</span> · Producto punto →</a>
+<a class="btn primary" data-chapter-link="producto-punto" href="/c/producto-punto">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="producto-punto">07</span> · Producto punto →</a>
 <a class="btn ghost-dark" href="/">Mapa del Curso</a>
 </div>
 </div>

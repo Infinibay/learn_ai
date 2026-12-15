@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: el secreto detrás de loss.backward()" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: EL PROBLEMA DE ESCALA 
+
 <section class="slide" data-title="Por qué sacudir perillas de a una no escala" id="slide-2">
 <div class="slide-inner">
 <div class="eyebrow">01 · El cuello de botella</div>
@@ -42,7 +39,7 @@
       </div>
 </div>
 </section>
- SLIDE 3: METÁFORA COTIDIANA (DÓLARES -> REALES -> PESOS) + ENGRANAJES 
+
 <section class="slide" data-title="Intuición obvia: cambio de monedas y engranajes" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -90,7 +87,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: PASO 1 — VER LA CADENA SIN FÓRMULAS (EMPUJÓN +0.01) 
+
 <section class="slide" data-title="Paso 1: empujar w y ver caer el dominó" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -113,7 +110,7 @@
 </div>
 </div>
 </section>
- SLIDE 5: PASO 2 — DE DÓNDE SALEN EL 3 Y EL -4 
+
 <section class="slide" data-title="Paso 2: ¿de dónde salieron el 3 y el −4?" id="slide-5">
 <div class="slide-inner">
 <div class="eyebrow">04 · Paso 2 de 3 — Cada engranaje por separado</div>
@@ -139,7 +136,7 @@
       </div>
 </div>
 </section>
- SLIDE 6: PASO 3 — ASÍ SE ESCRIBE EN LOS PAPERS (REGLA DE LA CADENA) 
+
 <section class="slide" data-title="Paso 3: la regla de la cadena en los papers" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -165,7 +162,7 @@
 </div>
 </div>
 </section>
- SLIDE 7 (NUEVA): POR QUÉ IR HACIA ATRÁS SACA TODOS LOS GRADIENTES EN 1 PASADA 
+
 <section class="slide" data-title="El truco mágico: monedas hacia adelante vs. hacia atrás" id="slide-7">
 <div class="slide-inner split">
 <div>
@@ -192,7 +189,7 @@
 </div>
 </div>
 </section>
- SLIDE 8: EL GRAFO DE CÓMPUTO CON MONEDAS 
+
 <section class="slide" data-title="El grafo de cómputo: Forward y Backward" id="slide-8">
 <div class="slide-inner">
 <div class="eyebrow">07 · La estructura de datos detrás de PyTorch</div>
@@ -227,7 +224,7 @@
       </div>
 </div>
 </section>
- SLIDE 9: LABORATORIO INTERACTIVO DEL GRAFO DE CÓMPUTO 
+
 <section class="slide" data-title="Laboratorio: Forward y Backward en vivo" id="slide-9">
 <div class="slide-inner">
 <div class="eyebrow">08 · Simulador de Autograd (nuestro Uber)</div>
@@ -273,7 +270,7 @@
 </div>
 </div>
 </section>
- SLIDE 7: MINI-AUTOGRAD EN ~25 LÍNEAS DE PYTHON 
+
 <section class="slide" data-title="Tu propio Autograd en 25 líneas de Python" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -327,7 +324,7 @@
 </div>
 </div>
 </section>
- SLIDE 8: CONEXIÓN EXACTA CON PYTORCH 
+
 <section class="slide" data-title="De nuestro Value a PyTorch real" id="slide-11">
 <div class="slide-inner">
 <div class="eyebrow">07 · En tu código de todos los días</div>
@@ -368,7 +365,7 @@ with torch.no_grad():  # sin grabar este paso en el grafo
       </div>
 </div>
 </section>
- SLIDE 12: EL PROBLEMA DE LA MEMORIA EN BACKWARD() 
+
 <section class="slide" data-title="El problema: por qué backward() llena la VRAM" id="slide-12">
 <div class="slide-inner split">
 <div>
@@ -393,7 +390,7 @@ with torch.no_grad():  # sin grabar este paso en el grafo
 </div>
 </div>
 </section>
- SLIDE 13: TRUCO 1 — .DETACH() Y TRUNCATED BPTT 
+
 <section class="slide" data-title="Truco 1: cortar el historial con .detach()" id="slide-13">
 <div class="slide-inner split">
 <div>
@@ -419,7 +416,7 @@ for paso in range(10):         # 10 vueltas en total
 </div>
 </div>
 </section>
- SLIDE 14: TRUCO 2 — GRADIENT CHECKPOINTING 
+
 <section class="slide" data-title="Truco 2: Savegames (Gradient Checkpointing)" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -447,7 +444,7 @@ for paso in range(10):         # 10 vueltas en total
 </div>
 </div>
 </section>
- SLIDE 15: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente a la Parte 2" id="slide-15">
 <div class="slide-inner split">
 <div>
@@ -464,7 +461,7 @@ for paso in range(10):         # 10 vueltas en total
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/grafo-autograd" data-chapter-link="grafo-autograd">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span> · Vectores →</a>
+<a class="btn primary" data-chapter-link="grafo-autograd" href="/c/grafo-autograd">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="vectores">06</span> · Vectores →</a>
 <a class="btn ghost-dark" download="" href="/pdfs/parte-01-calculo.pdf" target="_blank">📄 Descargar PDF Resumen (Parte 1)</a>
 <a class="btn ghost-dark" href="/">Mapa del Curso</a>
 </div>

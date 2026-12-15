@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: de puntajes crudos a probabilidades" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: EL PROBLEMA DE LOS LOGITS CRUDOS 
+
 <section class="slide" data-title="De puntajes crudos a probabilidades que sumen 1" id="slide-2">
 <div class="slide-inner">
 <div class="eyebrow">01 · El problema: salida cruda de la red</div>
@@ -43,7 +40,7 @@ probs = [0.728,    0.162,    0.036,     0.073]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 3: LA FÓRMULA DE SOFTMAX 
+
 <section class="slide" data-title="La fórmula de Softmax símbolo por símbolo" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -70,7 +67,7 @@ probs = [0.728,    0.162,    0.036,     0.073]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: EL PROBLEMA DE LA CREATIVIDAD -> TEMPERATURA TAU 
+
 <section class="slide" data-title="Más seguro o más creativo sin reentrenar" id="slide-4">
 <div class="slide-inner">
 <div class="eyebrow">03 · La perilla de creatividad</div>
@@ -104,7 +101,7 @@ probs = [0.728,    0.162,    0.036,     0.073]</code></pre>
       </div>
 </div>
 </section>
- SLIDE 5: ESTUDIO INTERACTIVO SOFTMAX + TEMPERATURA 
+
 <section class="slide" data-title="Estudio interactivo: Softmax + Temperatura τ" id="slide-5">
 <div class="slide-inner split">
 <div>
@@ -157,7 +154,7 @@ probs = [0.728,    0.162,    0.036,     0.073]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: ESTABILIDAD z - max(z) Y LOGSUMEXP 
+
 <section class="slide" data-title="¿Qué pasa si un logit vale 1000.0?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -189,7 +186,7 @@ exps = [math.exp(z - m) for z in logits]  # [1.0, 0.368] (¡cero overflow!)
 </div>
 </div>
 </section>
- SLIDE 7: GUMBEL-MAX Y GUMBEL-SOFTMAX 
+
 <section class="slide" data-title="Sortear una opción rompe backward(): cómo arreglarlo" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -219,7 +216,7 @@ exps = [math.exp(z - m) for z in logits]  # [1.0, 0.368] (¡cero overflow!)
 </div>
 </div>
 </section>
- SLIDE 8: ATTENTION SINK Y NULL-SINK + LAB INTERACTIVO 
+
 <section class="slide" data-title="¿Qué pasa cuando ninguna opción sirve?" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -263,7 +260,7 @@ exps = [math.exp(z - m) for z in logits]  # [1.0, 0.368] (¡cero overflow!)
 </div>
 </div>
 </section>
- SLIDE 9: SOFTMAX EN PYTORCH 
+
 <section class="slide" data-title="Softmax en PyTorch: inferencia, Gumbel y Null-Sink" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -296,7 +293,7 @@ evidence = 1.0 - p_null[0]                         # ~0.031 -&gt; cierra compuer
 </div>
 </div>
 </section>
- SLIDE 10: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 29" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -314,8 +311,8 @@ evidence = 1.0 - p_null[0]                         # ~0.031 -&gt; cierra compuer
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/entropia" data-chapter-link="entropia">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="entropia">29</span> · Entropía y Bits →</a>
-<a class="btn ghost-dark" href="/c/probabilidad" data-chapter-link="probabilidad">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="probabilidad">27</span></a>
+<a class="btn primary" data-chapter-link="entropia" href="/c/entropia">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="entropia">29</span> · Entropía y Bits →</a>
+<a class="btn ghost-dark" data-chapter-link="probabilidad" href="/c/probabilidad">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="probabilidad">27</span></a>
 </div>
 </div>
 <div class="art-frame">

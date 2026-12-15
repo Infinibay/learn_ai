@@ -1,67 +1,61 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: Learning Rate Schedules (Warmup, Cosine y WSD)">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo · Parte 3 — Redes neuronales</div>
-      <h1>Learning Rate Schedules: Warmup, Cosine y WSD</h1>
-      <p class="lead">Elegir un <code>lr</code> fijo para todo el entrenamiento es como manejar un auto siempre en 3ª marcha: <b>al principio patina y al final no puede estacionar fino</b>.</p>
-      <p style="color:var(--muted);font-size:15px">Hoy vemos cómo cambia la velocidad de aprendizaje a lo largo del entrenamiento en un LLM moderno.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p3-schedules.jpg" alt="Curvas de learning rate: rampa de warmup, bajada suave de coseno y meseta WSD con cooldown final" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: Learning Rate Schedules (Warmup, Cosine y WSD)" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo · Parte 3 — Redes neuronales</div>
+<h1>Learning Rate Schedules: Warmup, Cosine y WSD</h1>
+<p class="lead">Elegir un <code>lr</code> fijo para todo el entrenamiento es como manejar un auto siempre en 3ª marcha: <b>al principio patina y al final no puede estacionar fino</b>.</p>
+<p style="color:var(--muted);font-size:15px">Hoy vemos cómo cambia la velocidad de aprendizaje a lo largo del entrenamiento en un LLM moderno.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Curvas de learning rate: rampa de warmup, bajada suave de coseno y meseta WSD con cooldown final" class="anim-kenburns parallax" src="/img/ch-p3-schedules.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: PRIMERO EL PROBLEMA — POR QUE UN LR FIJO FALLA -->
-<section class="slide" id="slide-2" data-title="Primero el problema: ¿por qué un lr fijo nunca alcanza?">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Primero el problema</div>
-      <h2>El entrenamiento tiene 3 etapas completamente distintas</h2>
-      <ul style="font-size:14.8px;line-height:1.8;margin:8px 0 12px 18px">
-        <li><b>Inicio (pasos 0–500):</b> los pesos son ruido aleatorio y los gradientes son gigantes y caóticos → si entrás con <code>lr</code> alto, <b>explota</b>!</li>
-        <li><b>Medio (exploración):</b> el terreno se estabilizó → querés un <code>lr</code> alto para cruzar valles rápidos y no quedarte estancado.</li>
-        <li><b>Final (estacionar):</b> ya estás cerca del fondo del valle → si seguís con <code>lr</code> alto, rebotás alrededor del mínimo y nunca bajás la última décima de loss!</li>
-      </ul>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">💡 Existe ESTO: un <i>Schedule</i> (calendario de velocidad)</div>
+<section class="slide" data-title="Primero el problema: ¿por qué un lr fijo nunca alcanza?" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>El entrenamiento tiene 3 etapas completamente distintas</h2>
+<ul style="font-size:14.8px;line-height:1.8;margin:8px 0 12px 18px">
+<li><b>Inicio (pasos 0–500):</b> los pesos son ruido aleatorio y los gradientes son gigantes y caóticos → si entrás con <code>lr</code> alto, <b>explota</b>!</li>
+<li><b>Medio (exploración):</b> el terreno se estabilizó → querés un <code>lr</code> alto para cruzar valles rápidos y no quedarte estancado.</li>
+<li><b>Final (estacionar):</b> ya estás cerca del fondo del valle → si seguís con <code>lr</code> alto, rebotás alrededor del mínimo y nunca bajás la última décima de loss!</li>
+</ul>
+<div class="aha-pill" data-step="1">
+<div class="tag">💡 Existe ESTO: un <i>Schedule</i> (calendario de velocidad)</div>
         Subir despacito al principio (<b>Warmup</b>), viajar rápido en el medio, y bajar suavemente hacia cero al final (<b>Decay / Cooldown</b>).
       </div>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Los 2 calendarios reyes de los LLMs modernos:</div>
-      <table class="neat" style="font-size:13.2px">
-        <tr><th>Schedule</th><th>Cómo funciona</th><th>Ventaja</th></tr>
-        <tr><td><b>Warmup + Cosine</b></td><td>Sube lineal y baja con curva suave de coseno.</td><td>Clásico súper confiable (GPT-3, Llama).</td></tr>
-        <tr><td><b>WSD</b> (Warmup-Stable-Decay)</td><td>Sube, queda <b>plano</b> el tiempo que quieras, y frena al final.</td><td>Podés seguir entrenando sin definir el total de pasos de antemano!</td></tr>
-      </table>
-    </div>
-  </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Los 2 calendarios reyes de los LLMs modernos:</div>
+<table class="neat" style="font-size:13.2px">
+<tr><th>Schedule</th><th>Cómo funciona</th><th>Ventaja</th></tr>
+<tr><td><b>Warmup + Cosine</b></td><td>Sube lineal y baja con curva suave de coseno.</td><td>Clásico súper confiable (GPT-3, Llama).</td></tr>
+<tr><td><b>WSD</b> (Warmup-Stable-Decay)</td><td>Sube, queda <b>plano</b> el tiempo que quieras, y frena al final.</td><td>Podés seguir entrenando sin definir el total de pasos de antemano!</td></tr>
+</table>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: CODIGO REAL EN PYTORCH -->
-<section class="slide" id="slide-3" data-title="Cómo se implementa Warmup + Cosine y WSD en PyTorch">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · En tu código real</div>
-      <h2>En PyTorch son 10 líneas con <code>LambdaLR</code></h2>
-      <p style="font-size:15px">En vez de tocar el <code>lr</code> a mano, definís una función que recibe el paso actual <code>step</code> y devuelve el multiplicador entre <code>0.0</code> y <code>1.0</code>.</p>
-      <p style="font-size:15px">Fijate qué limpio es <b>WSD</b> (que además usamos en nuestra propia red <code>red/</code>): durante el 80–90% del entrenamiento mantenés el <code>lr</code> constante, y en el último 10–20% hacés el <b>cooldown</b> lineal hacia <code>0</code> — ¡ahí es donde la curva de loss pega un bajón hermoso!</p>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.2px"><code class="py">import math, torch
+<section class="slide" data-title="Cómo se implementa Warmup + Cosine y WSD en PyTorch" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · En tu código real</div>
+<h2>En PyTorch son 10 líneas con <code>LambdaLR</code></h2>
+<p style="font-size:15px">En vez de tocar el <code>lr</code> a mano, definís una función que recibe el paso actual <code>step</code> y devuelve el multiplicador entre <code>0.0</code> y <code>1.0</code>.</p>
+<p style="font-size:15px">Fijate qué limpio es <b>WSD</b> (que además usamos en nuestra propia red <code>red/</code>): durante el 80–90% del entrenamiento mantenés el <code>lr</code> constante, y en el último 10–20% hacés el <b>cooldown</b> lineal hacia <code>0</code> — ¡ahí es donde la curva de loss pega un bajón hermoso!</p>
+</div>
+<div class="studio-card">
+<pre style="font-size:12.2px"><code class="py">import math, torch
 
 def wsd_multiplier(step, warmup, total, decay_steps):
-    if step < warmup:
+    if step &lt; warmup:
         return (step + 1) / warmup                  # 1) Warmup
-    if step < total - decay_steps:
+    if step &lt; total - decay_steps:
         return 1.0                                  # 2) Stable
     rem = max(0, total - step)
     return rem / decay_steps                        # 3) Cooldown
@@ -69,25 +63,23 @@ def wsd_multiplier(step, warmup, total, decay_steps):
 sched = torch.optim.lr_scheduler.LambdaLR(
     opt, lr_lambda=lambda s: wsd_multiplier(s, 500, 10000, 1500)
 )</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: RESUMEN Y PUENTE A GENERALIZAR -->
-<section class="slide dark" id="slide-4" data-title="Resumen y puente a Generalización">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">03 · Resumen del capítulo</div>
-      <h2>Ya sabés entrenar rápido y estable. Ahora: ¿entendió o solo memorizó?</h2>
-      <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vemos la diferencia más importante de todo Machine Learning: <b>memorizar los datos de práctica vs. generalizar a datos nuevos</b>.</p>
-
-      <div class="btn-row" style="margin-top:16px">
-        <a class="btn primary" href="/c/generalizar" data-chapter-link="generalizar">Siguiente: Generalizar y no memorizar →</a>
-        <a class="btn ghost-dark" href="/c/entrenar-bien" data-chapter-link="entrenar-bien">← Repasar Optimizadores</a>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p3-schedules.jpg" alt="Curvas de learning rate schedules" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="Resumen y puente a Generalización" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Resumen del capítulo</div>
+<h2>Ya sabés entrenar rápido y estable. Ahora: ¿entendió o solo memorizó?</h2>
+<p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vemos la diferencia más importante de todo Machine Learning: <b>memorizar los datos de práctica vs. generalizar a datos nuevos</b>.</p>
+<div class="btn-row" style="margin-top:16px">
+<a class="btn primary" data-chapter-link="generalizar" href="/c/generalizar">Siguiente: Generalizar y no memorizar →</a>
+<a class="btn ghost-dark" data-chapter-link="entrenar-bien" href="/c/entrenar-bien">← Repasar Optimizadores</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Curvas de learning rate schedules" class="anim-kenburns parallax" src="/img/ch-p3-schedules.jpg"/>
+</div>
+</div>
 </section>

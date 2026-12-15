@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: romper las paredes del Transformer" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: EL COSTO CUADRÁTICO 
+
 <section class="slide" data-title="La pared cuadrática de la atención: O(T²)" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -44,7 +41,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: INTERACTIVE O(T^2) VS O(T) 
+
 <section class="slide" data-title="Laboratorio: Atención O(T²) vs. Lineal O(T)" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -74,7 +71,7 @@
 </div>
 </div>
 </section>
- SLIDE 4: DISTINTOS MECANISMOS DE ATENCIÓN (SÍNTESIS + LAB INTERACTIVO) 
+
 <section class="slide" data-title="¿Qué variantes existen para hacer Atención más eficiente?" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -103,7 +100,7 @@
 </div>
 </div>
 </section>
- SLIDE 5: LINEAR ATTENTION & SSD EN DETALLE 
+
 <section class="slide" data-title="¿Cómo esquivar la matriz T×T cambiando los paréntesis?" id="slide-5">
 <div class="slide-inner split">
 <div>
@@ -138,7 +135,7 @@
 </div>
 </div>
 </section>
- SLIDE 6: MIXTURE OF EXPERTS (MoE) 
+
 <section class="slide" data-title="¿Por qué prender el 100% de las neuronas para decir 'el'?" id="slide-6">
 <div class="slide-inner split">
 <div>
@@ -179,7 +176,7 @@
 </div>
 </div>
 </section>
- SLIDE 7: LAB MoE + AUX-LOSS VS AUX-LOSS-FREE + F.GROUPED_MM 
+
 <section class="slide" data-title="¿Cómo evitar que el Router mande todo a un solo experto?" id="slide-7">
 <div class="slide-inner split">
 <div>
@@ -215,7 +212,7 @@
 </div>
 </div>
 </section>
- SLIDE 8: minGRU Y SCAN ASOCIATIVO PARALELO 
+
 <section class="slide" data-title="¿Cómo entrenar una red recurrente en paralelo en GPU?" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -255,7 +252,7 @@
 </div>
 </div>
 </section>
- SLIDE 9: DE DECAIMIENTO 1D ZOH A MAMBA SELECTIVO 
+
 <section class="slide" data-title="¿Cómo decidir qué recordar y qué olvidar según cada palabra?" id="slide-9">
 <div class="slide-inner split">
 <div>
@@ -293,7 +290,7 @@
 </div>
 </div>
 </section>
- SLIDE 10: DELTANET (REGLA DELTA ANTI-INTERFERENCIA) 
+
 <section class="slide" data-title="¿Cómo sobrescribir un dato viejo sin mezclar basura?" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -327,7 +324,7 @@
 </div>
 </div>
 </section>
- SLIDE 11: TITANS (MEMORIA NEURAL POR SORPRESA) 
+
 <section class="slide" data-title="¿Y si la memoria fuera una mini-red que solo guarda lo inesperado?" id="slide-11">
 <div class="slide-inner split">
 <div>
@@ -355,7 +352,7 @@
 </div>
 </div>
 </section>
- SLIDE 12: TAXONOMÍA DE CAPAS DE MEMORIA (PUENTE DIRECTO A CAP. 28) 
+
 <section class="slide" data-title="¿Cómo se reparte la memoria en un LLM moderno?" id="slide-12">
 <div class="slide-inner">
 <div class="eyebrow">11 · El mapa de la memoria en LLMs</div>
@@ -384,7 +381,7 @@
       </div>
 </div>
 </section>
- SLIDE 13: LOOPED REASONING (PESOS COMPARTIDOS) 
+
 <section class="slide" data-title="¿Y si el mismo bloque pensara varias vueltas para preguntas difíciles?" id="slide-13">
 <div class="slide-inner split">
 <div>
@@ -417,7 +414,7 @@ for k in range(K):
 </div>
 </div>
 </section>
- SLIDE 14: PONDERNET (PARADA ADAPTATIVA DIFERENCIABLE) 
+
 <section class="slide" data-title="¿Cómo aprende el modelo en qué vuelta frenar?" id="slide-14">
 <div class="slide-inner split">
 <div>
@@ -462,7 +459,7 @@ for k in range(K):
 </div>
 </div>
 </section>
- SLIDE 15: TEST-TIME TRAINING (TTT) 
+
 <section class="slide" data-title="¿Y si el estado oculto se entrenara mientras lee el prompt?" id="slide-15">
 <div class="slide-inner split">
 <div>
@@ -494,7 +491,7 @@ for k in range(K):
 </div>
 </div>
 </section>
- SLIDE 16: DISCRETE & BLOCK DIFFUSION LLMs 
+
 <section class="slide" data-title="¿Cómo generar varias palabras en paralelo?" id="slide-16">
 <div class="slide-inner split">
 <div>
@@ -529,7 +526,7 @@ for k in range(K):
 </div>
 </div>
 </section>
- SLIDE 17: CÓDIGO EN PYTORCH (GROUPED_MM + MINGRU + DELTANET) 
+
 <section class="slide" data-title="Implementación en PyTorch: F.grouped_mm, minGRU y DeltaNet" id="slide-17">
 <div class="slide-inner split even">
 <div>
@@ -569,7 +566,7 @@ def deltanet_step(q_t, k_t, v_t, beta_t, S):
 </div>
 </div>
 </section>
- SLIDE 18: TABLA COMPARATIVA DE FAMILIAS 
+
 <section class="slide" data-title="Comparativa de familias post-Transformer" id="slide-18">
 <div class="slide-inner">
 <div class="eyebrow">17 · El panorama completo</div>
@@ -648,7 +645,7 @@ def deltanet_step(q_t, k_t, v_t, beta_t, S):
       </div>
 </div>
 </section>
- SLIDE 19: CIERRE CINEMÁTICO 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 36" id="slide-19">
 <div class="slide-inner split">
 <div>
@@ -666,8 +663,8 @@ def deltanet_step(q_t, k_t, v_t, beta_t, S):
 </table>
 </div>
 <div class="btn-row" style="margin-top:10px">
-<a class="btn primary" href="/c/moe-expertos" data-chapter-link="moe-expertos">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="generar">36</span> · Generar texto y sus límites →</a>
-<a class="btn ghost-dark" href="/c/entrenar-llm" data-chapter-link="entrenar-llm">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span></a>
+<a class="btn primary" data-chapter-link="moe-expertos" href="/c/moe-expertos">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="generar">36</span> · Generar texto y sus límites →</a>
+<a class="btn ghost-dark" data-chapter-link="entrenar-llm" href="/c/entrenar-llm">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="entrenar-llm">34</span></a>
 </div>
 </div>
 <div class="art-frame">

@@ -1,92 +1,82 @@
-<!-- SLIDE 1: PORTADA -->
-<section class="slide" id="slide-1" data-title="Portada: Sobrevivir a la VRAM (.detach y Checkpointing)">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">Capítulo 08 · Parte 1 — Cálculo para aprender</div>
-      <h1>Sobrevivir a la VRAM: <code>.detach()</code> y Checkpointing</h1>
-      <p class="lead">Ya sabés que <code>backward()</code> es súper rápido. Pero tiene una factura oculta: <b>para poder volver hacia atrás, PyTorch tiene que guardar en memoria RAM de la GPU todos los resultados intermedios del camino</b>.</p>
-      <p style="color:var(--muted);font-size:15px">Hoy vemos por qué explota la VRAM y los 2 trucos reales para entrenarlo igual.</p>
-      <div class="btn-row">
-        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
-      </div>
-    </div>
-    <div class="art-frame">
-      <img src="/img/ch-p1-vram.jpg" alt="Camino de 10 niveles con banderas de savegame cada 3 pasos y unas tijeras cortando el historial" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide" data-title="Portada: Sobrevivir a la VRAM (.detach y Checkpointing)" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo 08 · Parte 1 — Cálculo para aprender</div>
+<h1>Sobrevivir a la VRAM: <code>.detach()</code> y Checkpointing</h1>
+<p class="lead">Ya sabés que <code>backward()</code> es súper rápido. Pero tiene una factura oculta: <b>para poder volver hacia atrás, PyTorch tiene que guardar en memoria RAM de la GPU todos los resultados intermedios del camino</b>.</p>
+<p style="color:var(--muted);font-size:15px">Hoy vemos por qué explota la VRAM y los 2 trucos reales para entrenarlo igual.</p>
+<div class="btn-row">
+<button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Camino de 10 niveles con banderas de savegame cada 3 pasos y unas tijeras cortando el historial" class="anim-kenburns parallax" src="/img/ch-p1-vram.jpg"/>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 2: PRIMERO EL PROBLEMA — 100 CAPAS = 100 GB -->
-<section class="slide" id="slide-2" data-title="Primero el problema: por qué backward() llena 100 GB de VRAM">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">01 · Primero el problema</div>
-      <h2>¿Por qué 100 capas de 1 GB necesitan 100 GB de GPU?</h2>
-      <p style="font-size:15px">Acordate de la cajita de multiplicar <code>a * b</code> del capítulo anterior: cuando vuelve el gradiente hacia atrás, necesita <b>el valor exacto que tenía <code>a</code> y <code>b</code> durante el Forward</b>!</p>
-      <p style="font-size:15px">Si tu red tiene <b>100 capas</b> y cada capa produce <b>1 GB</b> de números intermedios (<i>activaciones</i>), PyTorch tiene que mantener los <b>100 GB enteros en VRAM</b> hasta que termine <code>loss.backward()</code>.</p>
-
-      <div data-step="1" class="aha-pill" style="background:#fff1f2;border-color:#fda4af">
-        <div class="tag" style="color:#be123c">💥 ¡CUDA Out Of Memory!</div>
+<section class="slide" data-title="Primero el problema: por qué backward() llena 100 GB de VRAM" id="slide-2">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>¿Por qué 100 capas de 1 GB necesitan 100 GB de GPU?</h2>
+<p style="font-size:15px">Acordate de la cajita de multiplicar <code>a * b</code> del capítulo anterior: cuando vuelve el gradiente hacia atrás, necesita <b>el valor exacto que tenía <code>a</code> y <code>b</code> durante el Forward</b>!</p>
+<p style="font-size:15px">Si tu red tiene <b>100 capas</b> y cada capa produce <b>1 GB</b> de números intermedios (<i>activaciones</i>), PyTorch tiene que mantener los <b>100 GB enteros en VRAM</b> hasta que termine <code>loss.backward()</code>.</p>
+<div class="aha-pill" data-step="1" style="background:#fff1f2;border-color:#fda4af">
+<div class="tag" style="color:#be123c">💥 ¡CUDA Out Of Memory!</div>
         Tu GPU tiene <b>24 GB</b>. En la capa 25 explota el entrenamiento, aunque los pesos del modelo solo pesen 4 GB!
       </div>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Presupuesto de memoria durante un paso de entrenamiento:</div>
-      <table class="neat" style="font-size:13.2px">
-        <tr><th>Qué ocupa la VRAM</th><th>Tamaño típico</th></tr>
-        <tr><td>Pesos del modelo</td><td>4 GB</td></tr>
-        <tr><td><b>Activaciones guardadas (100 capas × 1 GB)</b></td><td><b>100 GB 💥</b></td></tr>
-        <tr><td>Lo que tenés en tu GPU</td><td>24 GB</td></tr>
-      </table>
-    </div>
-  </div>
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Presupuesto de memoria durante un paso de entrenamiento:</div>
+<table class="neat" style="font-size:13.2px">
+<tr><th>Qué ocupa la VRAM</th><th>Tamaño típico</th></tr>
+<tr><td>Pesos del modelo</td><td>4 GB</td></tr>
+<tr><td><b>Activaciones guardadas (100 capas × 1 GB)</b></td><td><b>100 GB 💥</b></td></tr>
+<tr><td>Lo que tenés en tu GPU</td><td>24 GB</td></tr>
+</table>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 3: TRUCO 1 — EL TIJERETAZO .detach() -->
-<section class="slide" id="slide-3" data-title="Truco 1: el tijeretazo .detach() (cortar el historial)">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">02 · Truco 1 — Cuando no querés retropropagar hasta el infinito</div>
-      <h2><code>.detach()</code> copia el número puro y corta el hilo hacia atrás</h2>
-      <p style="font-size:15px">Imaginá una red que procesa un texto larguísimo en bloques (o un loop en tu red). Si guardás el historial de los últimos 500 bloques, el grafo crece sin fin y revienta la GPU.</p>
-      <p style="font-size:15px">Si cada <b><code>k = 4</code> bloques</b> llamás a <code>estado = estado.detach()</code>, le metés un <b>tijeretazo al historial</b>: el número sigue intacto para seguir adelante, pero PyTorch ya puede borrar de VRAM todo el grafo viejo!</p>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">✂️ Cómo se llama en los papers</div>
+<section class="slide" data-title="Truco 1: el tijeretazo .detach() (cortar el historial)" id="slide-3">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">02 · Truco 1 — Cuando no querés retropropagar hasta el infinito</div>
+<h2><code>.detach()</code> copia el número puro y corta el hilo hacia atrás</h2>
+<p style="font-size:15px">Imaginá una red que procesa un texto larguísimo en bloques (o un loop en tu red). Si guardás el historial de los últimos 500 bloques, el grafo crece sin fin y revienta la GPU.</p>
+<p style="font-size:15px">Si cada <b><code>k = 4</code> bloques</b> llamás a <code>estado = estado.detach()</code>, le metés un <b>tijeretazo al historial</b>: el número sigue intacto para seguir adelante, pero PyTorch ya puede borrar de VRAM todo el grafo viejo!</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">✂️ Cómo se llama en los papers</div>
         Cortar el grafo cada <code>k</code> pasos se llama <b>Truncated BPTT</b> (retropropagación truncada). También usás <code>.detach()</code> cuando solo querés imprimir un número o actualizar un blanco fijo sin entrenar esa rama.
       </div>
-    </div>
-
-    <div class="studio-card">
-      <pre style="font-size:12.4px"><code class="py"># Cada k = 4 pasos, cortamos el historial con .detach():
+</div>
+<div class="studio-card">
+<pre style="font-size:12.4px"><code class="py"># Cada k = 4 pasos, cortamos el historial con .detach():
 for paso, bloque in enumerate(stream):
     estado, loss = modelo(estado, bloque)
     if (paso + 1) % 4 == 0:
         loss.backward()        # solo retropropaga 4 bloques!
         estado = estado.detach()  # ✂️ corta el historial viejo!</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 4: TRUCO 2 — SAVEGAMES (GRADIENT CHECKPOINTING) -->
-<section class="slide" id="slide-4" data-title="Truco 2: Savegames de videojuego (Gradient Checkpointing)">
-  <div class="slide-inner split even">
-    <div>
-      <div class="eyebrow">03 · Truco 2 — Sin perder ni un milímetro de precisión</div>
-      <h2>¿Y si necesitás el gradiente exacto de las 100 capas? ¡Usá <b>savegames</b>!</h2>
-      <p style="font-size:15px">Pensalo como un videojuego de <b>100 niveles</b>: en vez de grabar un video completo de los 100 niveles (100 GB), solo guardás un <b>savegame (checkpoint) cada 10 niveles</b> (10 GB).</p>
-      <p style="font-size:15px">Cuando <code>backward()</code> necesita los datos del nivel 95, simplemente <b>carga el savegame del nivel 90 y re-juega los 10 niveles</b> (10 GB temporales). En cuanto termina ese bloque, los borra y carga el savegame del nivel 80!</p>
-
-      <div data-step="1" class="aha-pill">
-        <div class="tag">🎮 Matemática mágica: 100 GB → 20 GB!</div>
+<section class="slide" data-title="Truco 2: Savegames de videojuego (Gradient Checkpointing)" id="slide-4">
+<div class="slide-inner split even">
+<div>
+<div class="eyebrow">03 · Truco 2 — Sin perder ni un milímetro de precisión</div>
+<h2>¿Y si necesitás el gradiente exacto de las 100 capas? ¡Usá <b>savegames</b>!</h2>
+<p style="font-size:15px">Pensalo como un videojuego de <b>100 niveles</b>: en vez de grabar un video completo de los 100 niveles (100 GB), solo guardás un <b>savegame (checkpoint) cada 10 niveles</b> (10 GB).</p>
+<p style="font-size:15px">Cuando <code>backward()</code> necesita los datos del nivel 95, simplemente <b>carga el savegame del nivel 90 y re-juega los 10 niveles</b> (10 GB temporales). En cuanto termina ese bloque, los borra y carga el savegame del nivel 80!</p>
+<div class="aha-pill" data-step="1">
+<div class="tag">🎮 Matemática mágica: 100 GB → 20 GB!</div>
         10 savegames (10 GB) + 1 bloque activo de 10 capas (10 GB) = <b>20 GB totales</b> (¡ahora SÍ entra en tu GPU de 24 GB!), pagando solo ~30% extra de cómputo!
       </div>
-    </div>
-
-    <div class="studio-card">
-      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">En PyTorch real es <b>1 sola línea</b>:</div>
-      <pre style="font-size:12.3px"><code class="py">from torch.utils.checkpoint import checkpoint
+</div>
+<div class="studio-card">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">En PyTorch real es <b>1 sola línea</b>:</div>
+<pre style="font-size:12.3px"><code class="py">from torch.utils.checkpoint import checkpoint
 
 # En vez de:
 #   x = bloque(x)
@@ -95,27 +85,24 @@ x = checkpoint(bloque, x, use_reentrant=False)
 
 # Resultado: mismo gradiente EXACTAMENTE igual al 100%,
 # pero usando √N de memoria VRAM en vez de N!</code></pre>
-    </div>
-  </div>
+</div>
+</div>
 </section>
 
-<!-- SLIDE 5: CIERRE DE TODA LA PARTE 1 + PDF RESUMEN -->
-<section class="slide dark" id="slide-5" data-title="¡Parte 1 completada! PDF Resumen y puente a Parte 2">
-  <div class="slide-inner split">
-    <div>
-      <div class="eyebrow">04 · Fin de la Parte 1 — Cálculo para aprender</div>
-      <h2>¡Completaste todo el Cálculo de la IA! Siguiente: Álgebra Lineal</h2>
-      <p style="color:#cbd5e1;font-size:15.5px">Ya dominás derivadas, descenso de gradiente 1D y 2D, Jacobiano, Hessiano, puntos de silla, regla de la cadena, tu propio Autograd y cómo sobrevivir a la VRAM. En la <b>Parte 2</b> pasamos de números sueltos a vectores, matrices y tensores.</p>
-
-      <div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
-        <a class="btn primary" href="/c/vectores" data-chapter-link="vectores">Siguiente: Parte 2 · Vectores →</a>
-        <a class="btn ghost-dark" href="/pdfs/parte-01-calculo.pdf" target="_blank">📄 Descargar PDF Resumen Parte 1</a>
-        <a class="btn ghost-dark" href="/c/grafo-autograd" data-chapter-link="grafo-autograd">← Repasar Autograd</a>
-      </div>
-    </div>
-
-    <div class="art-frame">
-      <img src="/img/ch-p1-vram.jpg" alt="Savegames y tijeretazo en GPU" class="anim-kenburns parallax">
-    </div>
-  </div>
+<section class="slide dark" data-title="¡Parte 1 completada! PDF Resumen y puente a Parte 2" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Fin de la Parte 1 — Cálculo para aprender</div>
+<h2>¡Completaste todo el Cálculo de la IA! Siguiente: Álgebra Lineal</h2>
+<p style="color:#cbd5e1;font-size:15.5px">Ya dominás derivadas, descenso de gradiente 1D y 2D, Jacobiano, Hessiano, puntos de silla, regla de la cadena, tu propio Autograd y cómo sobrevivir a la VRAM. En la <b>Parte 2</b> pasamos de números sueltos a vectores, matrices y tensores.</p>
+<div class="btn-row" style="margin-top:18px;flex-wrap:wrap">
+<a class="btn primary" data-chapter-link="vectores" href="/c/vectores">Siguiente: Parte 2 · Vectores →</a>
+<a class="btn ghost-dark" href="/pdfs/parte-01-calculo.pdf" target="_blank">📄 Descargar PDF Resumen Parte 1</a>
+<a class="btn ghost-dark" data-chapter-link="grafo-autograd" href="/c/grafo-autograd">← Repasar Autograd</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Savegames y tijeretazo en GPU" class="anim-kenburns parallax" src="/img/ch-p1-vram.jpg"/>
+</div>
+</div>
 </section>

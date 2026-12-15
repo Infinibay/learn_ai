@@ -1,6 +1,3 @@
-
-
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: Direcciones que no giran" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -17,7 +14,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA — MULTIPLICAR 10 VECES SEGUIDAS 
+
 <section class="slide" data-title="Primero el problema: aplicar la misma matriz 10 veces seguidas" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -44,7 +41,7 @@ W @ torch.tensor([0.0, 1.0])   # -&gt; [0.0, 0.5]</code></pre>
 </div>
 </div>
 </section>
- SLIDE 3: EJEMPLO 2x2 NO DIAGONAL HECHO A MANO 
+
 <section class="slide" data-title="¿Y si la matriz mezcla X e Y? Probemos con [[2, 1], [1, 2]]" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -75,7 +72,7 @@ W @ v2   # -&gt; [1., -1.]  ==  1.0 * v2   (λ2 = 1)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: LABORATORIO INTERACTIVO — ENCONTRAR LOS AUTOVECTORES 
+
 <section class="slide" data-title="Laboratorio: girá una flecha hasta que se alinee con su salida" id="slide-4">
 <div class="slide-inner split">
 <div>
@@ -102,7 +99,7 @@ W @ v2   # -&gt; [1., -1.]  ==  1.0 * v2   (λ2 = 1)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: QUE PASA EN 10 CAPAS (W^10 v = lambda^10 v) 
+
 <section class="slide" data-title="El truco de las potencias: W¹⁰ v = λ¹⁰ v" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -132,7 +129,7 @@ W10 @ torch.tensor([1.0, -1.0])   # -&gt; [    1.,     -1.] (= 1^10!)</code></pr
 </div>
 </div>
 </section>
- SLIDE 6: AUTOVALORES EN PYTORCH Y MATRICES SIMETRICAS 
+
 <section class="slide" data-title="Cómo sacar autovectores en PyTorch sin hacer cuentas a mano" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -158,7 +155,7 @@ torch.dot(vecs[:, 0], vecs[:, 1]).round()  # -&gt; 0.0 ✅</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: CONEXION CON EL HESSIANO (CAP. 04) 
+
 <section class="slide" data-title="¿Te acordás del Hessiano del Cap. 04? Sus autovalores son las curvaturas" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -180,7 +177,7 @@ torch.dot(vecs[:, 0], vecs[:, 1]).round()  # -&gt; 0.0 ✅</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: RESUMEN Y PUENTE A 10B 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 17" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -197,8 +194,8 @@ torch.dot(vecs[:, 0], vecs[:, 1]).round()  # -&gt; 0.0 ✅</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/rango" data-chapter-link="rango">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="rango">17</span> · Rango y redundancia →</a>
-<a class="btn ghost-dark" href="/c/tensores" data-chapter-link="tensores">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="tensores">15</span></a>
+<a class="btn primary" data-chapter-link="rango" href="/c/rango">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="rango">17</span> · Rango y redundancia →</a>
+<a class="btn ghost-dark" data-chapter-link="tensores" href="/c/tensores">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="tensores">15</span></a>
 </div>
 </div>
 <div class="art-frame">

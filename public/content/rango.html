@@ -5,7 +5,6 @@
     .rk-table td.redun { background: #fff1f2; border-color: #fda4af; color: #be123c; }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: Rango y redundancia" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -22,7 +21,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA — COLUMNAS COPIADAS 
+
 <section class="slide" data-title="Primero el problema: una tabla llena de copias repetidas" id="slide-2">
 <div class="slide-inner split even">
 <div>
@@ -54,7 +53,7 @@ torch.linalg.matrix_rank(W)   # -&gt; tensor(1)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 3: LABORATORIO INTERACTIVO — RANGO 3 vs 2 vs 1 
+
 <section class="slide" data-title="Laboratorio: compará rango 3, rango 2 y rango 1" id="slide-3">
 <div class="slide-inner split">
 <div>
@@ -75,7 +74,7 @@ torch.linalg.matrix_rank(W)   # -&gt; tensor(1)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: EL TRUCO DEL PRODUCTO EXTERNO (RANGO 1) 
+
 <section class="slide" data-title="El súper poder del rango 1: guardar 1 millón de números en 2.000" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -101,7 +100,7 @@ torch.linalg.matrix_rank(W)   # -&gt; 1</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: RANGO r = SUMA DE r CAPAS DE RANGO 1 
+
 <section class="slide" data-title="¿Y rango 2 o rango 8? Solo sumás 2 o 8 bloquecitos de rango 1" id="slide-5">
 <div class="slide-inner split even">
 <div>
@@ -127,7 +126,7 @@ torch.linalg.matrix_rank(W_lora)   # -&gt; 8</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: CUANDO UNA MATRIZ ES RANGO COMPLETO vs DEFICIENTE 
+
 <section class="slide" data-title="Rango completo vs. rango deficiente (conexión con det = 0)" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -150,7 +149,7 @@ torch.linalg.matrix_rank(W_lora)   # -&gt; 8</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: POR QUE LOS LLMS TIENEN "BAJO RANGO EFECTIVO" 
+
 <section class="slide" data-title="¿Por qué las matrices gigantes de un LLM esconden bajo rango?" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -165,7 +164,7 @@ torch.linalg.matrix_rank(W_lora)   # -&gt; 8</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: RESUMEN Y PUENTE A 10C 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 18" id="slide-8">
 <div class="slide-inner split">
 <div>
@@ -182,8 +181,8 @@ torch.linalg.matrix_rank(W_lora)   # -&gt; 8</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/svd" data-chapter-link="svd">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="svd">18</span> · SVD en 3 pasos →</a>
-<a class="btn ghost-dark" href="/c/autovectores" data-chapter-link="autovectores">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span></a>
+<a class="btn primary" data-chapter-link="svd" href="/c/svd">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="svd">18</span> · SVD en 3 pasos →</a>
+<a class="btn ghost-dark" data-chapter-link="autovectores" href="/c/autovectores">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="autovectores">16</span></a>
 </div>
 </div>
 <div class="art-frame">

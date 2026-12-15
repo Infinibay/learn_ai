@@ -13,7 +13,6 @@
     .det-card .val { font-family: var(--mono); font-size: 20px; font-weight: 800; margin: 4px 0; }
   </style>
 
- SLIDE 1: PORTADA 
 <section class="slide" data-title="Portada: Matrices como movimiento del espacio" id="slide-1">
 <div class="slide-inner split">
 <div>
@@ -30,7 +29,7 @@
 </div>
 </div>
 </section>
- SLIDE 2: PRIMERO EL PROBLEMA — VER TODOS LOS PUNTOS A LA VEZ 
+
 <section class="slide" data-title="¿Cómo te imaginás qué hace una matriz a millones de puntos?" id="slide-2">
 <div class="slide-inner split">
 <div>
@@ -52,7 +51,7 @@
 </div>
 </div>
 </section>
- SLIDE 3: LAS DOS FLECHAS GUIA i-hat Y j-hat 
+
 <section class="slide" data-title="El truco: solo tenés que seguir 2 flechas guía" id="slide-3">
 <div class="slide-inner split even">
 <div>
@@ -80,7 +79,7 @@ x = 3 * i_hat + 2 * j_hat          # -&gt; tensor([3., 2.])</code></pre>
 </div>
 </div>
 </section>
- SLIDE 4: EL SECRETO MAGICO — LAS COLUMNAS DE W SON LAS NUEVAS FLECHAS 
+
 <section class="slide" data-title="El secreto: las columnas de W dicen dónde aterrizan las 2 flechas" id="slide-4">
 <div class="slide-inner split even">
 <div>
@@ -108,7 +107,7 @@ W @ torch.tensor([0.0, 1.0])  # -&gt; [1., 1.] (Columna 1!)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 5: LABORATORIO INTERACTIVO 2D 
+
 <section class="slide" data-title="Laboratorio: estirá, rotá, incliná y aplastá el plano" id="slide-5">
 <div class="slide-inner split">
 <div>
@@ -136,7 +135,7 @@ W @ torch.tensor([0.0, 1.0])  # -&gt; [1., 1.] (Columna 1!)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 6: EL AREA DEL CUADRADITO AMARILLO -> DETERMINANTE 
+
 <section class="slide" data-title="¿Cuánto creció o se achicó el cuadradito amarillo?" id="slide-6">
 <div class="slide-inner split even">
 <div>
@@ -179,7 +178,7 @@ torch.linalg.det(W)   # -&gt; tensor(6.)  (área × 6!)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 7: COMO CALCULAR EL DETERMINANTE 2x2 
+
 <section class="slide" data-title="Cómo calcular el determinante 2×2 en 1 segundo" id="slide-7">
 <div class="slide-inner split even">
 <div>
@@ -208,7 +207,7 @@ torch.linalg.det(W)   # -&gt; tensor(6.)  (área × 6!)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 8: PELIGRO — CUANDO EL DETERMINANTE ES 0 
+
 <section class="slide" data-title="¡Peligro! ¿Qué pasa cuando el determinante da 0?" id="slide-8">
 <div class="slide-inner split even">
 <div>
@@ -234,7 +233,7 @@ W @ torch.tensor([0.0, 1.0])      # -&gt; [4., 2.]  &lt;- ¡Chocaron!</code></pr
 </div>
 </div>
 </section>
- SLIDE 9: CONEXION CON REDES NEURONALES 
+
 <section class="slide" data-title="¿Para qué le sirve esto a una red neuronal?" id="slide-9">
 <div class="slide-inner split even">
 <div>
@@ -257,7 +256,7 @@ y = capa(x)</code></pre>
 </div>
 </div>
 </section>
- SLIDE 10: RESUMEN Y PUENTE A 08D 
+
 <section class="slide dark" data-title="Resumen y puente al Capítulo 11" id="slide-10">
 <div class="slide-inner split">
 <div>
@@ -274,8 +273,8 @@ y = capa(x)</code></pre>
 </table>
 </div>
 <div class="btn-row" style="margin-top:16px">
-<a class="btn primary" href="/c/transpuesta-identidad" data-chapter-link="transpuesta-identidad">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="transpuesta-identidad">11</span> · Transpuesta e Identidad →</a>
-<a class="btn ghost-dark" href="/c/multiplicar-matrices" data-chapter-link="multiplicar-matrices">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="multiplicar-matrices">09</span></a>
+<a class="btn primary" data-chapter-link="transpuesta-identidad" href="/c/transpuesta-identidad">Siguiente: Cap. <span class="auto-cap-num" data-cap-slug="transpuesta-identidad">11</span> · Transpuesta e Identidad →</a>
+<a class="btn ghost-dark" data-chapter-link="multiplicar-matrices" href="/c/multiplicar-matrices">← Repasar Cap. <span class="auto-cap-num" data-cap-slug="multiplicar-matrices">09</span></a>
 </div>
 </div>
 <div class="art-frame">
