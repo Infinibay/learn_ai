@@ -1,0 +1,160 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="residuales-compuertas"></span> · Deep Learning</div>
+<h1>Autopistas para que la señal no muera: Residuales</h1>
+<p class="lead">Si apilás 50 capas seguidas, el gradiente se achica hasta desaparecer y las primeras capas nunca aprenden. La solución es absurdamente simple: <b>sumarle la entrada a la salida</b> (<code>x + F(x)</code>).</p>
+<p class="sub">Hoy vemos por qué mueren las redes profundas, la autopista residual (ResNet), Pre-LN vs. Post-LN, DeepNorm y las Hyper-Connections (mHC) de 2025.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Autopista residual sorteando bloques profundos" class="anim-kenburns parallax" src="/img/ch-t2-residuales.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El teléfono descompuesto de 50 capas" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>El teléfono descompuesto: por qué 50 capas aprenden PEOR que 10</h2>
+<p>En 2015 pasó algo rarísimo: si entrenabas una red de <b>20 capas</b>, tenía menos error que una red de <b>56 capas</b> — ¡incluso en los datos de entrenamiento!</p>
+<p>No era overfitting: era la <b>regla de la cadena</b>. Si cada capa multiplica el gradiente por <code>0.8</code>, después de 50 capas el mensaje llega multiplicado por:</p>
+<div class="math-box" style="margin:12px 0">$$0.8^{50} = 0.000014 \approx 0$$</div>
+<div class="callout warn">
+<div class="tag">⚠️ El cuello de botella</div>
+Las primeras capas reciben un gradiente tan chiquito que sus pesos <b>no se mueven nunca</b>. La red profunda queda "sorda" en la base.
+</div>
+</div>
+<div class="card">
+<div class="widget-title">📞 Teléfono descompuesto vs. Autopista (interactivo)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Mové la cantidad de capas $L$ y mirá cuánto gradiente sobrevive al llegar a la capa 1.</p>
+<canvas height="260" id="cv-res-flow" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Capas $L$: <b id="lbl-res-L">30</b></label>
+<input id="sl-res-L" max="60" min="2" style="flex:1" type="range" value="30"/>
+<label>Factor capa: <b id="lbl-res-g">0.85</b></label>
+<input id="sl-res-g" max="1.15" min="0.5" step="0.05" style="width:110px" type="range" value="0.85"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="El truco más famoso del Deep Learning: x + F(x)" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · La idea genial (ResNet)</div>
+<h2>En vez de rehacer todo, aprendé solo el ajuste</h2>
+<p>Imaginá que le pasás tu documento a un editor. En una red clásica, el editor tiene que <b>reescribir todo desde cero</b>. Si se equivoca un poquito, arruinó el texto entero.</p>
+<p>Con una <b>conexión residual</b> (<i>skip connection</i>), le pasás el texto original intacto y la capa solo escribe los <b>cambios chicos</b> $F(x)$:</p>
+<div class="math-box" style="margin:12px 0">$$y = x + F(x)$$</div>
+<p>Mirá qué pasa cuando aplicamos la derivada hacia atrás (regla de la cadena):</p>
+<div class="math-box" style="margin:12px 0">$$\frac{\partial y}{\partial x} = \mathbf{1} + \frac{\partial F(x)}{\partial x}$$</div>
+</div>
+<div class="card">
+<div class="widget-title">🛣️ Ese "+ 1" es una autopista directa</div>
+<p style="font-size:14px">Aunque la derivada de la capa $\frac{\partial F}{\partial x}$ valga <code>0.0001</code>, la suma total es:</p>
+<div class="math-box" style="margin:10px 0">$$1 + 0.0001 = 1.0001$$</div>
+<p style="font-size:14px">El gradiente viaja por el carril del <b>1</b> directo desde la salida hasta la capa 1 sin achicarse ni explotar.</p>
+<div class="callout ok" style="margin-top:12px">
+<div class="tag">💡 En términos de programación</div>
+Es como un <code>git diff</code> en vez de reescribir el archivo entero en cada commit. Si una capa todavía no sabe qué hacer, arranca devolviendo <code>0</code> y el dato pasa limpio.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Dónde poner la Normalización: Post-LN vs Pre-LN" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Un detalle que cambia todo en LLMs</div>
+<h2>Post-LN vs. Pre-LN: ¿ponés peajes en la autopista?</h2>
+<p>En el Transformer original de 2017 ponían la normalización (<code>LayerNorm</code>) <b>después</b> de sumar la residual (<b>Post-LN</b>):</p>
+<pre style="font-size:12.5px"><code class="py"># Post-LN (2017): peaje en la autopista principal
+x = norm(x + sublayer(x))</code></pre>
+<p style="margin-top:10px">El problema: cada vez que el gradiente vuelve por la autopista, choca con un <code>norm()</code>. En redes profundas eso vuelve inestable el arranque.</p>
+<p>En todos los LLMs modernos (GPT-2, Llama, Gemma, DeepSeek) se usa <b>Pre-LN</b>:</p>
+<pre style="font-size:12.5px"><code class="py"># Pre-LN (moderno): autopista 100% libre de peajes
+x = x + sublayer(norm(x))</code></pre>
+</div>
+<div class="card">
+<div class="widget-title">📊 Comparativa práctica</div>
+<table class="neat" style="font-size:13.2px">
+<tr><th>Diseño</th><th>Autopista limpia</th><th>Estabilidad</th><th>Uso real</th></tr>
+<tr><td><b>Post-LN</b></td><td>No (pasa por Norm)</td><td>Necesita warmup largo y cuidado</td><td>BERT, Transformer 2017</td></tr>
+<tr><td><b>Pre-LN</b></td><td>Sí (suma pura)</td><td>Entrena súper estable casi siempre</td><td>Llama, GPT, Qwen, <code>red/</code></td></tr>
+<tr><td><b>DeepNorm</b></td><td>Escala $\alpha \cdot x + F(x)$</td><td>Escala a 1000 capas sin explotar</td><td>Modelos ultra-profundos</td></tr>
+</table>
+<div class="llm-pill" style="margin-top:12px;font-size:13px">
+<div class="tag">⚠️ Único contra de Pre-LN</div>
+Como las capas profundas suman sobre un <code>x</code> cada vez más grande, a veces las últimas capas aportan menos. Por eso se agrega un <code>RMSNorm</code> final antes de predecir el token.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Compuertas y Hyper-Connections (2025)" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Frontera 2025–2026</div>
+<h2>De 1 carril a una autopista multicarril (mHC)</h2>
+<p>En una residual clásica hay <b>un solo carril</b> (un vector $x$ de tamaño $D$). Todas las capas leen y escriben encima del mismo borrador.</p>
+<p>Dos evoluciones recientes llevan esta idea más lejos:</p>
+<ul style="font-size:14.5px;line-height:1.55">
+<li><b>Residuales con compuerta (Gated / ReZero / LayerScale):</b> multiplican la rama por un número chiquito aprendible $\gamma$ que arranca cerca de <code>0</code>: $y = x + \gamma \cdot F(x)$.</li>
+<li><b>Hyper-Connections / mHC (DeepSeek, 2025):</b> en vez de 1 carril, la autopista tiene <b>4 carriles paralelos</b> ($4 \times D$) que se mezclan con una matriz de mezcla suave (doblemente estocástica, filas y columnas suman 1) para que la señal nunca explote.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">💻 Bloque Pre-LN + LayerScale en PyTorch</div>
+<pre style="font-size:12.2px"><code class="py">import torch, torch.nn as nn
+
+class ResidualBlock(nn.Module):
+    def __init__(self, d_model, init_scale=1e-2):
+        super().__init__()
+        self.norm = nn.RMSNorm(d_model)
+        self.ffn  = nn.Sequential(
+            nn.Linear(d_model, 4 * d_model),
+            nn.GELU(),
+            nn.Linear(4 * d_model, d_model),
+        )
+        # Compuerta LayerScale: arranca chica y estable
+        self.gamma = nn.Parameter(torch.full((d_model,), init_scale))
+
+    def forward(self, x):
+        # Autopista limpia: x + ajuste escalado
+        return x + self.gamma * self.ffn(self.norm(x))</code></pre>
+<div class="callout ok" style="margin-top:10px;font-size:13px">
+<div class="tag">🚀 Por qué funciona tan bien</div>
+En el paso 0, el bloque entero casi equivale a la identidad <code>y ≈ x</code>. Luego la red abre cada compuerta <code>gamma</code> solo donde realmente aporta.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-6">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">05 · Resumen</div>
+<h2>Sin autopistas residuales no existirían los LLMs</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Concepto</th><th>Qué resuelve</th></tr>
+<tr><td><b>Residual $x + F(x)$</b></td><td>Crea un término $+1$ en el gradiente para que la señal no muera en 100 capas.</td></tr>
+<tr><td><b>Pre-LN</b></td><td>Saca la normalización del carril principal para estabilizar el entrenamiento.</td></tr>
+<tr><td><b>LayerScale / DeepNorm</b></td><td>Controla cuánto suma cada bloque para entrenar redes ultra-profundas.</td></tr>
+<tr><td><b>Hyper-Connections (mHC)</b></td><td>Expande el carril residual a varios carriles mezclados de forma segura.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="gnns-grafos" href="/c/gnns-grafos">Siguiente: Redes sobre Grafos (GNNs) →</a>
+<a class="btn ghost-dark" data-chapter-link="punto-flotante-gpu" href="/c/punto-flotante-gpu">← Repasar Punto Flotante</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Autopista residual" class="anim-kenburns parallax" src="/img/ch-t2-residuales.jpg"/>
+</div>
+</div>
+</section>

@@ -1,0 +1,127 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="ingenieria-del-paso"></span> · Deep Learning</div>
+<h1>Ingeniería del paso: Clipping, Accumulation y EMA</h1>
+<p class="lead">Tener el mejor optimizador del mundo no alcanza si un solo lote raro te hace explotar los pesos a <code>NaN</code>, o si tu batch ideal no entra en tu GPU.</p>
+<p class="sub">Hoy vemos los 3 cinturones de seguridad que lleva todo bucle de entrenamiento serio: <b>Gradient Clipping</b>, <b>Gradient Accumulation</b> y <b>EMA / SWA</b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Recorte de gradiente y suavizado de trayectoria" class="anim-kenburns parallax" src="/img/ch-t2-paso.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="1. Gradient Clipping: el paracaídas contra spikes" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Cinturón de seguridad #1</div>
+<h2>Un solo batch corrupto puede arruinar 3 días de entrenamiento</h2>
+<p>Vas entrenando tranquilo con norma de gradiente <code>~0.8</code>. De golpe entra un texto raro lleno de símbolos repetidos y el gradiente salta a <code>85.0</code>. Si das ese paso, tus pesos salen volando del valle y la loss explota.</p>
+<p><b>Gradient Clipping por norma global</b> mide el largo total $\|\mathbf{g}\|_2$ de todos los gradientes juntos. Si supera un tope (por ejemplo <code>max_norm = 1.0</code>), <b>encoge todo el vector proporcionalmente</b> sin cambiar su dirección:</p>
+<div class="math-box" style="margin:10px 0">$$\text{si } \|\mathbf{g}\|_2 &gt; c: \quad \mathbf{g} \leftarrow \mathbf{g} \cdot \frac{c}{\|\mathbf{g}\|_2}$$</div>
+<pre style="font-size:12px"><code class="py"># 1 sola línea antes de optimizer.step()
+grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)</code></pre>
+</div>
+<div class="card">
+<div class="widget-title">🪂 Clipping + EMA en vivo (probá los sliders)</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Mirá cómo el <b>techo de clipping</b> frena los picos salvajes y cómo <b>EMA</b> suaviza los pesos finales.</p>
+<canvas height="235" id="cv-step-eng" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Tope clip: <b id="lbl-clip-c">1.5</b></label>
+<input id="sl-clip-c" max="4.0" min="0.5" step="0.1" style="flex:1" type="range" value="1.5"/>
+<label>EMA $\beta$: <b id="lbl-ema-b">0.85</b></label>
+<input id="sl-ema-b" max="0.98" min="0.0" step="0.02" style="width:110px" type="range" value="0.85"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="2. Gradient Accumulation: simular batches gigantes en 1 GPU" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Cinturón de seguridad #2</div>
+<h2>¿Querés batch = 64 pero en tu GPU solo entra batch = 8?</h2>
+<p>En PyTorch, cada vez que llamás a <code>loss.backward()</code>, los gradientes <b>no se sobrescriben: se suman</b> en <code>p.grad</code>.</p>
+<p>Eso te permite hacer un truco mágico llamado <b>Gradient Accumulation</b>: corrés <b>8 micro-batches de 8</b>, dividís cada loss por 8 para mantener el promedio exacto, acumulás sus gradientes y recién al 8vo hacés <code>optimizer.step()</code> y <code>zero_grad()</code>.</p>
+<div class="callout ok" style="margin-top:10px;font-size:13.2px">
+<div class="tag">✅ Matemáticamente idéntico</div>
+El gradiente acumulado de 8 micro-batches de 8 es <b>exactamente el mismo</b> que el de 1 batch de 64 (salvo si usás BatchNorm, que no se usa en LLMs).
+</div>
+</div>
+<div class="card">
+<div class="widget-title">💻 Bucle completo con Accumulation + Clipping</div>
+<pre style="font-size:12px"><code class="py">ACCUM_STEPS = 8
+optimizer.zero_grad(set_to_none=True)
+
+for step, (x, y) in enumerate(loader):
+    loss = criterion(model(x), y) / ACCUM_STEPS  # ¡Clave: dividir!
+    loss.backward()                               # suma en p.grad
+
+    if (step + 1) % ACCUM_STEPS == 0:
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        optimizer.zero_grad(set_to_none=True)</code></pre>
+<div class="callout warn" style="margin-top:10px;font-size:12.8px">
+<div class="tag">🐛 Bug clásico</div>
+Si te olvidás de dividir <code>loss / ACCUM_STEPS</code>, estás multiplicando tu learning rate efectivo por 8 sin darte cuenta.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="3. EMA y SWA: promediar pesos para generalizar gratis" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Cinturón de seguridad #3</div>
+<h2>Los pesos bailan alrededor del mínimo; su promedio cae en el centro</h2>
+<p>Al final del entrenamiento, los pesos $W_t$ nunca quedan quietos: rebotan alrededor del fondo del valle por el ruido de los mini-batches.</p>
+<p>Si mantenés una <b>copia fantasma</b> de los pesos que es un promedio móvil exponencial (<b>EMA</b>) de los últimos pasos:</p>
+<div class="math-box" style="margin:12px 0">$$W_{\text{EMA}} \leftarrow 0.999 \cdot W_{\text{EMA}} + 0.001 \cdot W_t$$</div>
+<p>Esa copia suavizada cae justo en el <b>centro más ancho y estable del valle</b>. Por eso casi todos los modelos de imágenes/difusión (y muchos LLMs con <b>SWA</b>, promediando los últimos checkpoints) evalúan usando los pesos EMA.</p>
+</div>
+<div class="card">
+<div class="widget-title">💻 EMA en 4 líneas sin gastar gradientes</div>
+<pre style="font-size:12.2px"><code class="py">import copy, torch
+
+ema_model = copy.deepcopy(model).eval()
+decay = 0.999
+
+@torch.no_grad()
+def update_ema(model, ema_model, decay=0.999):
+    for p, p_ema in zip(model.parameters(), ema_model.parameters()):
+        p_ema.mul_(decay).add_(p, alpha=1.0 - decay)</code></pre>
+<div class="llm-pill" style="margin-top:12px;font-size:13px">
+<div class="tag">💰 SWA (Stochastic Weight Averaging)</div>
+Si no querés mantener una copia EMA en VRAM durante todo el entrenamiento, guardá los últimos 5 checkpoints del cooldown y <b>promedialos en CPU al final</b>. Casi el mismo beneficio a costo cero.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Resumen</div>
+<h2>Los 3 cinturones de seguridad de todo entrenamiento serio</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Técnica</th><th>Qué resuelve</th></tr>
+<tr><td><b>Gradient Clipping</b></td><td>Corta spikes de gradiente conservando la dirección (evita NaNs).</td></tr>
+<tr><td><b>Gradient Accumulation</b></td><td>Simula batches grandes en poca VRAM dividiendo la loss por $K$.</td></tr>
+<tr><td><b>EMA / SWA</b></td><td>Promedia los pesos recientes para aterrizar en el centro del valle.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="catalogo-losses" href="/c/catalogo-losses">Siguiente: Catálogo de Funciones de Pérdida (Losses) →</a>
+<a class="btn ghost-dark" data-chapter-link="optimizadores-matriciales" href="/c/optimizadores-matriciales">← Repasar Optimizadores Matriciales</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Ingeniería del paso de entrenamiento" class="anim-kenburns parallax" src="/img/ch-t2-paso.jpg"/>
+</div>
+</div>
+</section>

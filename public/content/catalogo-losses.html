@@ -1,0 +1,118 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="catalogo-losses"></span> · Deep Learning</div>
+<h1>Elegir la regla del error: Catálogo de Losses</h1>
+<p class="lead">Hasta ahora casi siempre usamos MSE (error al cuadrado) o Cross-Entropy. Pero según el problema, elegir mal la función de pérdida hace que tu red aprenda lo que no querés.</p>
+<p class="sub">Hoy armamos tu caja de herramientas completa: <b>Huber / Smooth L1</b> (contra outliers), <b>Focal Loss</b> (clases desbalanceadas), <b>Triplet / Cosine Margin</b> (embeddings) y <b>Z-Loss</b> (estabilidad en LLMs).</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Catálogo visual de funciones de pérdida" class="anim-kenburns parallax" src="/img/ch-t2-losses.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="1. Huber / Smooth L1: cuando un outlier arruina MSE" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Regresión robusta</div>
+<h2>Un viaje de Uber mal anotado no debería romper toda tu tarifa</h2>
+<p>En <b>MSE</b> ($\text{err}^2$), si un solo dato tiene un error de <code>100</code> por un bug del GPS, su pérdida vale <code>10,000</code> y su gradiente pega un tirón gigante que arruina todos los demás viajes.</p>
+<p>En <b>L1</b> ($|\text{err}|$), los outliers no explotan, pero cerca de 0 tiene una punta filosa que rebota.</p>
+<p><b>Huber Loss (Smooth L1)</b> junta lo mejor de los dos: es <b>cuadrática suave</b> cerca de 0 ($|\text{err}| \le \delta$) y <b>lineal</b> lejos de 0 ($|\text{err}| &gt; \delta$).</p>
+</div>
+<div class="card">
+<div class="widget-title">📉 MSE vs. L1 vs. Huber (mové el umbral $\delta$)</div>
+<canvas height="235" id="cv-loss-huber" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px">
+<label>Umbral $\delta$: <b id="lbl-huber-d">1.0</b></label>
+<input id="sl-huber-d" max="2.5" min="0.2" step="0.1" style="flex:1" type="range" value="1.0"/>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="2. Focal Loss: cuando el 99% de los datos son fáciles" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · Clases desbalanceadas</div>
+<h2>Detectar 1 transacción fraudulenta entre 1,000 normales</h2>
+<p>Si usás Cross-Entropy común, los 999 casos normales ("fáciles", donde la red ya acierta con $p = 0.99$) suman miles de gradientes chiquitos que <b>tapan por completo</b> al único caso difícil de fraude.</p>
+<p><b>Focal Loss</b> agrega un multiplicador $(1 - p_t)^\gamma$ (con $\gamma = 2$):</p>
+<div class="math-box" style="margin:12px 0">$$\text{FL}(p_t) = -(1 - p_t)^2 \log(p_t)$$</div>
+<ul style="font-size:14px;line-height:1.55">
+<li>Caso fácil ($p = 0.95$): $(1 - 0.95)^2 = 0.0025 \to$ <b>casi apagado (400× menos peso)</b>.</li>
+<li>Caso difícil ($p = 0.10$): $(1 - 0.10)^2 = 0.81 \to$ <b>foco total en aprenderlo</b>.</li>
+</ul>
+</div>
+<div class="card">
+<div class="widget-title">🧲 3. Triplet &amp; Cosine Margin (espacios de embeddings)</div>
+<p style="font-size:13.8px">¿Y si no querés clasificar en categorías fijas, sino ordenar caras, canciones o documentos por <b>similitud</b>?</p>
+<p style="font-size:13.8px"><b>Triplet Loss</b> agarra 3 puntos: un <b>Ancla</b> (tu foto), un <b>Positivo</b> (otra foto tuya) y un <b>Negativo</b> (otra persona), y exige que el positivo quede más cerca que el negativo al menos por un margen $m$:</p>
+<div class="math-box" style="margin:10px 0">$$L = \max\big(0,\; d(A, P) - d(A, N) + m\big)$$</div>
+<div class="callout ok" style="margin-top:10px;font-size:12.8px">
+<div class="tag">🔗 Puente con InfoNCE</div>
+Si en vez de 1 solo negativo comparás contra 1,000 negativos del batch usando Softmax, obtenés <b>InfoNCE</b> (el motor de CLIP y búsqueda vectorial).
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="4. Z-Loss: el truco secreto de PaLM y los LLMs modernos" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · Estabilidad en LLMs gigantes</div>
+<h2>Por qué los logits se van a +500 en silencio (y cómo lo frena Z-Loss)</h2>
+<p>Recordá que <code>Softmax([10, 12])</code> da exactamente las mismas probabilidades que <code>Softmax([1010, 1012])</code>. Como la Cross-Entropy es ciega a sumar una constante a todos los logits, durante semanas de entrenamiento en BF16 los logits pueden derivar a números enormes y provocar <code>NaN</code>.</p>
+<p><b>Z-Loss</b> (PaLM, Chameleon, OLMo) agrega una penalización minúscula a $\log Z = \text{LogSumExp}(\text{logits})$ para mantenerlo cerca de 0:</p>
+<div class="math-box" style="margin:12px 0">$$L_{\text{total}} = L_{\text{CE}} + 10^{-4} \cdot \big(\log \sum_i e^{z_i}\big)^2$$</div>
+</div>
+<div class="card">
+<div class="widget-title">💻 Las 4 losses listas en PyTorch</div>
+<pre style="font-size:11.8px"><code class="py">import torch, torch.nn.functional as F
+
+# 1) Huber / Smooth L1 (regresión resistente a outliers)
+loss_huber = F.huber_loss(pred, target, delta=1.0)
+
+# 2) Focal Loss (clases muy desbalanceadas)
+ce = F.cross_entropy(logits, target, reduction="none")
+pt = torch.exp(-ce)
+loss_focal = (((1 - pt) ** 2.0) * ce).mean()
+
+# 3) Triplet Margin (embeddings métricos)
+loss_triplet = F.triplet_margin_loss(anchor, pos, neg, margin=0.3)
+
+# 4) Cross-Entropy + Z-Loss (LLMs estables en BF16)
+lse = torch.logsumexp(logits, dim=-1)
+loss_llm = F.cross_entropy(logits, target) + 1e-4 * (lse ** 2).mean()</code></pre>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Resumen</div>
+<h2>Cada problema tiene su regla de juego</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Loss</th><th>Cuándo usarla</th></tr>
+<tr><td><b>Huber / Smooth L1</b></td><td>Regresión cuando hay datos ruidosos / outliers.</td></tr>
+<tr><td><b>Focal Loss</b></td><td>Clasificación con 99% de ejemplos fáciles (fraude, detección).</td></tr>
+<tr><td><b>Triplet / InfoNCE</b></td><td>Aprender espacios de embeddings donde "parecido = cerca".</td></tr>
+<tr><td><b>Z-Loss</b></td><td>Evitar que los logits de un LLM deriven al infinito en BF16.</td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="inicializacion" href="/c/inicializacion">Siguiente: Inicialización de pesos (Xavier y He) →</a>
+<a class="btn ghost-dark" data-chapter-link="ingenieria-del-paso" href="/c/ingenieria-del-paso">← Repasar Ingeniería del Paso</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Catálogo de funciones de pérdida" class="anim-kenburns parallax" src="/img/ch-t2-losses.jpg"/>
+</div>
+</div>
+</section>

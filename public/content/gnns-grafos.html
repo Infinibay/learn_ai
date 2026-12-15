@@ -1,0 +1,130 @@
+<section class="slide active" data-title="Portada" id="slide-1">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">Capítulo <span class="auto-cap-num" data-cap-slug="gnns-grafos"></span> · Deep Learning</div>
+<h1>Datos conectados: Redes sobre Grafos (GNNs)</h1>
+<p class="lead">Las imágenes son grillas ordenadas y el texto es una fila. Pero las moléculas, las redes sociales, los mapas de Uber y tu grafo de código no son grillas: son <b>grafos</b>.</p>
+<p class="sub">Hoy vemos cómo pasa mensajes una GNN (<i>Message Passing</i>), GCN vs. GAT y el secreto más lindo del Deep Learning: <b>la Atención de un Transformer es una GNN en un grafo completo</b>.</p>
+<div class="btn-row" style="margin-top:20px">
+<button class="btn primary" data-next="">Empezar capítulo →</button>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Nodos enviando mensajes en un grafo" class="anim-kenburns parallax" src="/img/ch-t2-gnns.jpg"/>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="Cuando los datos no son una grilla" id="slide-2">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">01 · Primero el problema</div>
+<h2>¿Cómo pasás una red de esquinas o una molécula a una red neuronal?</h2>
+<p>En una foto, cada píxel tiene exactamente 8 vecinos en posiciones fijas (arriba, abajo, izquierda, derecha). Ahí una <code>Conv2d</code> funciona perfecto.</p>
+<p>Pero pensá en las esquinas donde manejan los choferes de <b>Uber</b> o en los átomos de una proteína:</p>
+<ul style="font-size:14.5px;line-height:1.55">
+<li>Una esquina tiene <b>3 calles</b> conectadas; otra rotonda tiene <b>6</b>.</li>
+<li>No hay "arriba" ni "izquierda": si reordenás la lista de nodos, el grafo es <b>exactamente el mismo</b>.</li>
+</ul>
+<div class="callout warn">
+<div class="tag">🧩 Lo que necesitamos</div>
+Una capa que funcione con <b>cualquier cantidad de vecinos</b> y que dé el mismo resultado sin importar en qué orden le pasemos los nodos.
+</div>
+</div>
+<div class="card">
+<div class="widget-title">📡 Message Passing en vivo (hacé click en "Paso")</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:8px">Cada nodo escucha a sus vecinos conectados, promedia sus mensajes y actualiza su propio número.</p>
+<canvas height="250" id="cv-gnn-msg" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--border)" width="460"></canvas>
+<div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+<button class="btn primary" id="btn-gnn-step" style="padding:7px 14px;font-size:13px">1 paso de Message Passing →</button>
+<button class="btn ghost" id="btn-gnn-reset" style="padding:7px 12px;font-size:13px">Reiniciar</button>
+<span id="lbl-gnn-step" style="font-size:12.5px;color:var(--muted);margin-left:auto">Ronda 0</span>
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="La receta universal: Message Passing" id="slide-3">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">02 · La regla de los 3 pasos</div>
+<h2>Escuchar, juntar y actualizar (con números chiquitos)</h2>
+<p>Imaginá que el nodo <b>A</b> tiene valor <code>10</code> y sus dos vecinos conectados son <b>B</b> (<code>4</code>) y <b>C</b> (<code>8</code>). En 1 capa de GNN pasan 3 cosas:</p>
+<ol style="font-size:14.5px;line-height:1.6">
+<li><b>Mensaje:</b> cada vecino manda su vector multiplicado por un peso $W$.</li>
+<li><b>Agregación (orden invariante):</b> juntamos los mensajes con <code>sum</code>, <code>mean</code> o <code>max</code>. Acá: promedio de <code>4</code> y <code>8</code> = <code>6</code>.</li>
+<li><b>Actualización:</b> el nodo combina su propio valor con el resumen vecinal y pasa por una activación (<code>ReLU</code>).</li>
+</ol>
+</div>
+<div class="card">
+<div class="widget-title">🗺️ La matriz de adyacencia $A$</div>
+<p style="font-size:13.8px">¿Cómo le decís a PyTorch quién está conectado con quién? Con una tabla de ceros y unos llamada <b>matriz de adyacencia</b> $A$:</p>
+<pre style="font-size:12.5px"><code class="py"># 3 nodos: A conectado con B y C; B con A; C con A
+A = torch.tensor([
+    [1., 1., 1.],  # A se escucha a sí mismo + B + C
+    [1., 1., 0.],  # B escucha a A + sí mismo
+    [1., 0., 1.],  # C escucha a A + sí mismo
+])
+# Normalizar por cantidad de vecinos (grado)
+A_norm = A / A.sum(dim=1, keepdim=True)
+# ¡1 capa GCN entera en una sola línea!
+H_next = torch.relu(A_norm @ H @ W)</code></pre>
+<div class="callout ok" style="margin-top:10px;font-size:13px">
+<div class="tag">✨ ¡Mirá esa línea!</div>
+<code>A_norm @ H</code> promedia exactamente los vectores de los vecinos de cada nodo, y <code>@ W</code> aplica la capa lineal.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide" data-title="GCN vs. GAT y el puente con Transformers" id="slide-4">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">03 · De vecinos iguales a vecinos con importancia</div>
+<h2>GAT: no todos los vecinos importan lo mismo</h2>
+<p>En una <b>GCN</b> (<i>Graph Convolutional Network</i>), el nodo A trata a todos sus vecinos por igual (un promedio plano). Pero en un embotellamiento de Uber, la avenida principal importa mucho más que un callejón vacío.</p>
+<p>Una <b>GAT</b> (<i>Graph Attention Network</i>) calcula un <b>peso de atención</b> $\alpha_{ij}$ entre cada par de vecinos conectados usando <code>softmax</code> sobre sus similitudes:</p>
+<div class="math-box" style="margin:12px 0">$$h_i' = \sum_{j \in \mathcal{N}(i)} \alpha_{ij}\, (W h_j)$$</div>
+</div>
+<div class="card">
+<div class="widget-title">🤯 El momento "ajá": Transformer = GAT total</div>
+<p style="font-size:14px">Ahora preguntate: ¿qué pasa si agarrás una GAT y <b>conectás todos los tokens con todos los tokens</b> (un grafo completo)?</p>
+<table class="neat" style="font-size:13px;margin-top:8px">
+<tr><th>Modelo</th><th>Qué vecinos ve cada nodo</th><th>Pesos entre vecinos</th></tr>
+<tr><td><b>Conv2d</b></td><td>Solo la grilla 3×3 fija</td><td>Fijos por posición</td></tr>
+<tr><td><b>GCN</b></td><td>Solo vecinos del grafo</td><td>Iguales (promedio)</td></tr>
+<tr><td><b>GAT</b></td><td>Solo vecinos del grafo</td><td>Dinámicos (Softmax)</td></tr>
+<tr><td><b>Transformer</b></td><td><b>Todos</b> los tokens previos</td><td>Dinámicos ($QK^\top$ Softmax)</td></tr>
+</table>
+<div class="llm-pill" style="margin-top:12px;font-size:13px">
+<div class="tag">🧪 Dónde brillan las GNNs</div>
+AlphaFold y descubrimiento de moléculas (grafos de átomos), tráfico en Google Maps (grafos de calles), detección de fraude bancario y análisis de grafos de código.
+</div>
+</div>
+</div>
+</section>
+
+<section class="slide dark" data-title="Resumen y puente al siguiente capítulo" id="slide-5">
+<div class="slide-inner split">
+<div>
+<div class="eyebrow">04 · Resumen</div>
+<h2>Las 3 geometrías del Deep Learning ya están completas</h2>
+<div class="card" style="padding:14px 18px;margin-top:12px">
+<table class="neat" style="font-size:13.2px">
+<tr><th>Familia</th><th>Estructura de los datos</th><th>Operación núcleo</th></tr>
+<tr><td><b>MLP</b></td><td>Vectores sueltos sin estructura</td><td><code>x @ W</code></td></tr>
+<tr><td><b>CNN</b></td><td>Grillas 1D/2D (audio, fotos)</td><td>Ventana deslizante con pesos compartidos</td></tr>
+<tr><td><b>GNN</b></td><td>Grafos arbitrarios (moléculas, mapas)</td><td><code>A_norm @ H @ W</code> (Message Passing)</td></tr>
+<tr><td><b>Transformer</b></td><td>Secuencias / conjuntos (grafo completo)</td><td>Atención <code>softmax(QKᵀ) V</code></td></tr>
+</table>
+</div>
+<div class="btn-row" style="margin-top:18px">
+<a class="btn primary" data-chapter-link="optimizadores-1er-orden" href="/c/optimizadores-1er-orden">Siguiente: Optimizadores de 1er Orden →</a>
+<a class="btn ghost-dark" data-chapter-link="residuales-compuertas" href="/c/residuales-compuertas">← Repasar Residuales</a>
+</div>
+</div>
+<div class="art-frame">
+<img alt="Redes sobre grafos" class="anim-kenburns parallax" src="/img/ch-t2-gnns.jpg"/>
+</div>
+</div>
+</section>
