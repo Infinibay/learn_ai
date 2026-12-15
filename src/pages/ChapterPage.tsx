@@ -159,7 +159,7 @@ export default function ChapterPage() {
 
       // Notify interactive canvas scripts
       document.dispatchEvent(
-        new CustomEvent("aim:slide", { detail: { slide: clamped, step: clampedStep } })
+        new CustomEvent("aim:slide", { detail: { slide: clamped, step: clampedStep }, bubbles: true })
       );
       window.dispatchEvent(new Event("resize"));
     },
@@ -264,6 +264,20 @@ export default function ChapterPage() {
           });
         });
 
+        // Wire [data-next] / [data-prev] buttons inside slides
+        stage.querySelectorAll<HTMLElement>("[data-next]").forEach((btn) => {
+          btn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            window.AIMDeck?.next();
+          });
+        });
+        stage.querySelectorAll<HTMLElement>("[data-prev]").forEach((btn) => {
+          btn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            window.AIMDeck?.prev();
+          });
+        });
+
         // Intercept internal chapter links for SPA navigation
         stage.querySelectorAll<HTMLAnchorElement>("a[data-chapter-link]").forEach((a) => {
           a.addEventListener("click", (ev) => {
@@ -299,9 +313,9 @@ export default function ChapterPage() {
         injectedScript.onload = () => {
           if (cancelled) return;
           try {
-            document.dispatchEvent(new Event("aim:ready"));
+            document.dispatchEvent(new Event("aim:ready", { bubbles: true }));
             document.dispatchEvent(
-              new CustomEvent("aim:slide", { detail: { slide: initialIdx, step: 0 } })
+              new CustomEvent("aim:slide", { detail: { slide: initialIdx, step: 0 }, bubbles: true })
             );
           } catch (e) {
             console.error("Deck init error:", e);
