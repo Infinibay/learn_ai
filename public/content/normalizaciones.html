@@ -1,0 +1,57 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Normalizaciones (BatchNorm, LayerNorm, RMSNorm, QK-Norm)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Curso 2 — Bloques y capas</div>
+      <h1>Normalizaciones: <code>BatchNorm</code>, <code>LayerNorm</code>, <code>RMSNorm</code> y <code>QK-Norm</code></h1>
+      <p class="lead">Sin normalización, las señales de una red profunda se inflan a <code>+5000</code> o se apagan a <code>0.0001</code> en 10 capas. <b>Hoy vas a ver qué eje exacto normaliza cada variante y por qué los LLMs eligieron <code>RMSNorm</code></b>.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-norms.jpg" alt="Picos irregulares pasando por un anillo de centrado hasta formar un cubo de tensor equilibrado" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: QUÉ EJE NORMALIZA CADA UNA -->
+<section class="slide" id="slide-2" data-title="¿Qué rebanada del tensor (B, T, D) normaliza cada capa?">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">01 · La única diferencia real entre ellas</div>
+      <h2>Todas re-escalan a tamaño <code>~1</code>; solo cambia <b>qué grupo de números promedian</b></h2>
+
+      <div class="btn-row" id="norm-btns" style="gap:6px;flex-wrap:wrap;margin:12px 0">
+        <button class="btn primary" data-n="bn">BatchNorm</button>
+        <button class="btn" data-n="ln">LayerNorm</button>
+        <button class="btn" data-n="rms">RMSNorm (LLMs)</button>
+        <button class="btn" data-n="qk">QK-Norm</button>
+      </div>
+
+      <div id="norm-desc" class="aha-pill" style="font-size:14px"></div>
+    </div>
+
+    <div class="studio-card">
+      <div id="norm-formula" class="formula-stage" style="padding:12px;margin-bottom:10px"></div>
+      <pre style="font-size:12.3px"><code class="py" id="norm-code"></code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: RESUMEN Y PUENTE A PUNTO FLOTANTE -->
+<section class="slide dark" id="slide-3" data-title="Resumen y puente a Punto Flotante en GPU">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">02 · Resumen del capítulo</div>
+      <h2>Ya sabés estabilizar señales entre capas. Siguiente: <b>cómo guarda decimales tu GPU</b></h2>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/punto-flotante-gpu" data-chapter-link="punto-flotante-gpu">Siguiente: Punto Flotante (FP32, BF16, FP8) →</a>
+        <a class="btn ghost-dark" href="/c/convoluciones" data-chapter-link="convoluciones">← Repasar Convoluciones</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-norms.jpg" alt="Normalizaciones" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

@@ -1,0 +1,95 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Ecuaciones Diferenciales (ODEs)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Curso 1 — Cálculo para aprender</div>
+      <h1>Ecuaciones diferenciales (ODEs): seguir un mapa de flechas</h1>
+      <p class="lead">Suena a materia imposible de ingeniería, pero la idea central entra en <b>1 sola línea de Python</b>: en cada punto del espacio hay una flecha que te dice hacia dónde dar el próximo pasito.</p>
+      <p style="color:var(--muted);font-size:15px">Es el motor exacto detrás de <b>Flow Matching</b> (generar fotos y video) y de <b>Mamba</b>.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-odes.jpg" alt="Campo de flechas suaves con trayectorias siguiendo la corriente paso a paso" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PRIMERO EL PROBLEMA — UNA HOJA EN UN RIO -->
+<section class="slide" id="slide-2" data-title="Primero el problema: soltás una hoja en un río con corrientes">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Sabés la corriente del río en cada punto. ¿Dónde termina la hoja?</h2>
+      <p style="font-size:15px">Imaginá un mapa de viento o corrientes de agua: en cada punto `(x, y)` hay una flecha $v(x, y)$ que dice hacia dónde empuja el agua.</p>
+      <p style="font-size:15px">En los papers, esa regla se escribe como una <b>Ecuación Diferencial Ordinaria (ODE)</b>:</p>
+
+      <div class="formula-stage" style="padding:12px;margin:10px 0;font-size:16.5px">
+        $$\frac{d\mathbf{x}}{dt} = \mathbf{v}(\mathbf{x}, t)$$
+      </div>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">📖 Traductor directo</div>
+        Leelo en español llano: <i>"el cambio chiquito de posición por unidad de tiempo es igual a la flecha de velocidad que hay donde estás parado"</i>.
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Cómo la resuelve cualquier computadora (Método de Euler):</div>
+      <pre style="font-size:12.5px"><code class="py"># Arrancás en un punto inicial x y seguís las flechas en un for:
+dt = 0.1
+for paso in range(50):
+    x = x + dt * velocidad(x)   # ¡Idéntico a descenso de gradiente!</code></pre>
+      <p style="font-size:13.2px;color:var(--muted);margin:10px 0 0">¡Sí! El descenso de gradiente que aprendiste al principio del curso es literalmente el Método de Euler sobre el campo de flechas $-\nabla L$!</p>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: LABORATORIO INTERACTIVO DE CAMPO DE FLECHAS -->
+<section class="slide" id="slide-3" data-title="Laboratorio: soltá partículas y probá el tamaño de paso dt">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">02 · Laboratorio interactivo</div>
+      <h2>Tocá cualquier punto del mapa para soltar una partícula</h2>
+      <p style="font-size:14.6px">Acá ves un campo de flechas circular (remolino). Probá agrandar el paso <code>dt</code> y mirá qué pasa cuando das pasos demasiado grandes en Euler:</p>
+
+      <div class="slider-row" style="margin:12px 0">
+        <label>Tamaño de paso (<code>dt</code>): <b id="ode-dt-val">0.12</b></label>
+        <input type="range" id="ode-dt" min="0.04" max="0.45" step="0.02" value="0.12">
+      </div>
+
+      <div class="aha-pill" style="font-size:13.8px">
+        <div class="tag">👀 Fijate qué pasa con <code>dt</code> grande</div>
+        Con `dt = 0.06` da una vuelta circular perfecta. Con `dt = 0.35`, cada paso recto se sale un poco de la curva y la trayectoria se va abriendo en espiral hacia afuera!
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Clickeá en el mapa para cambiar el punto inicial de la partícula</div>
+      <canvas id="ode-s3-canvas"></canvas>
+      <div class="stat-row" id="ode-s3-stats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: DONDE APARECE EN IA MODERNA -->
+<section class="slide dark" id="slide-4" data-title="Dónde viven las ODEs en IA moderna (Flow Matching y Mamba)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">03 · Puente a la frontera 2026</div>
+      <h2>Acabás de desbloquear Flow Matching y Mamba</h2>
+      <ul style="color:#cbd5e1;font-size:14.8px;line-height:1.8;margin:10px 0 16px 18px">
+        <li><b>Flow Matching (Flux, Veo, SD3):</b> entrena una red neuronal para dibujar el campo de flechas $v_\theta(\mathbf{x}, t)$ que lleva ruido puro a una foto real — ¡generar una foto es solo correr 20 pasos de Euler!</li>
+        <li><b>Mamba / SSMs:</b> modela la memoria continua como una ODE $\frac{dh}{dt} = A h + B x$ discretizada paso a paso.</li>
+      </ul>
+      <div class="btn-row">
+        <a class="btn primary" href="/c/vectores" data-chapter-link="vectores">Siguiente: Sección 2 · Vectores →</a>
+        <a class="btn ghost-dark" href="/c/integrales-area" data-chapter-link="integrales-area">← Repasar Integrales</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-odes.jpg" alt="Campo de flechas ODE" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

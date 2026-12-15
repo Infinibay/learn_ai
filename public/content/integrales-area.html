@@ -1,0 +1,113 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Integrales sin miedo">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Curso 1 — Cálculo para aprender</div>
+      <h1>Integrales sin miedo: sumar barritas con un <code>for</code></h1>
+      <p class="lead">Cada vez que ves el símbolo $\int$ en un paper de probabilidad o Flow Matching, da ganas de cerrar la pestaña. <b>Buena noticia: en IA, una integral es literalmente un <code>for</code> que suma rectangulitos chiquitos</b>.</p>
+      <p style="color:var(--muted);font-size:15px">Cero tablas de antiderivadas de memoria: pura intuición visual y PyTorch.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-integrales.jpg" alt="Curva azul con barras rectangulares debajo volviéndose cada vez más finas" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PRIMERO EL PROBLEMA — VELOCIDAD DEL UBER -->
+<section class="slide" id="slide-2" data-title="Primero el problema: tenés la velocidad, querés la distancia total">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Sabés a qué velocidad fue el Uber en cada segundo. ¿Cuántos km recorrió en total?</h2>
+      <p style="font-size:15px">Si fue a velocidad constante (`60 km/h` durante `2 horas`), es obvio: `60 × 2 = 120 km` (el área de un rectángulo).</p>
+      <p style="font-size:15px">Pero en la ciudad el auto acelera, frena en semáforos y vuelve a acelerar: la velocidad $v(t)$ es una <b>curva</b>. ¿Cómo sacás la distancia total?</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">💡 La idea obvia</div>
+        Cortá el viaje en rodajas finitas de tiempo ($\Delta t$), suponé que en cada rodajita la velocidad casi no cambió (`distancia ≈ ancho × alto`), y <b>sumalas todas en un <code>for</code></b>!
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">El traductor más tranquilizador de la matemática:</div>
+      <div class="formula-stage" style="padding:14px;font-size:16.5px">
+        $$\int_a^b f(x)\,dx \;\;\Longleftrightarrow\;\; \text{sumar barritas de ancho } dx \text{ desde } a \text{ hasta } b$$
+      </div>
+      <p style="font-size:13.4px;color:var(--muted);margin:10px 0 0">El símbolo $\int$ es literalmente una <b>"S" estirada de Suma</b>, y $dx$ es el ancho diminuto de cada barrita!</p>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: LABORATORIO INTERACTIVO DE BARRITAS -->
+<section class="slide" id="slide-3" data-title="Laboratorio: achicá el ancho de las barritas hasta clavar el área exacta">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">02 · Miralo converger en vivo</div>
+      <h2>Subí la cantidad de barritas <code>N</code> y mirá cómo el error desaparece</h2>
+      <p style="font-size:14.6px">Calculamos el área exacta bajo la curva $f(x) = x^2$ entre `0` y `2` (el valor exacto es $\frac{8}{3} \approx 2.667$):</p>
+
+      <div class="slider-row" style="margin:12px 0">
+        <label>Número de barritas (<code>N</code>): <b id="int-n-val">6</b></label>
+        <input type="range" id="int-n" min="2" max="60" step="1" value="6">
+      </div>
+
+      <pre style="font-size:12.2px"><code class="py">xs = torch.linspace(0, 2, N + 1)[:-1]
+dx = 2.0 / N
+area = (xs ** 2 * dx).sum()   # ¡1 línea = la integral!</code></pre>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">👆 Mové el slider de barritas `N` para ver la aproximación converger a `2.667`</div>
+      <canvas id="int-s3-canvas"></canvas>
+      <div class="stat-row" id="int-s3-stats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: DERIVADA E INTEGRAL SON CTRL+Z UNA DE LA OTRA -->
+<section class="slide" id="slide-4" data-title="Derivada e Integral: son exactamente Ctrl+Z una de la otra">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">03 · El Teorema Fundamental (sin miedo)</div>
+      <h2>Derivar mide la velocidad; integrar vuelve a sumar la distancia</h2>
+      <ul style="font-size:14.8px;line-height:1.8;margin:8px 0 12px 18px">
+        <li>Si tenés la <b>distancia recorrida</b> y sacás su derivada → obtenés la <b>velocidad</b>.</li>
+        <li>Si tenés la <b>velocidad</b> y sacás su integral (sumás barritas) → recuperás la <b>distancia recorrida</b>!</li>
+      </ul>
+      <div data-step="1" class="aha-pill">
+        <div class="tag">🎯 Dónde aparece en IA real</div>
+        En <b>Probabilidad continua</b> (la campana Gaussiana): el área total bajo toda la curva siempre vale <b><code>1.0</code></b> ($\int_{-\infty}^{\infty} p(x)\,dx = 1$). Y el área entre `a` y `b` es la probabilidad de caer ahí!
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">¿Y si hay 1.000 dimensiones? ¡Muestreo Monte Carlo!</div>
+      <pre style="font-size:12.3px"><code class="py"># En 1D: torch.trapezoid(y, x)
+# En 1.000D: no podés hacer una grilla -> tirás N muestras al azar
+# y promediás! (Esperanza = integral sobre la distribución)
+muestras = torch.randn(10000, 100)
+integral_aprox = f(muestras).mean()   # ¡Monte Carlo!</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: RESUMEN Y PUENTE A ODES -->
+<section class="slide dark" id="slide-5" data-title="Resumen y puente a Ecuaciones Diferenciales (ODEs)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">04 · Resumen del capítulo</div>
+      <h2>Ya no te asusta $\int$. Ahora: <b>¿cómo seguís un mapa de flechas paso a paso?</b></h2>
+      <p style="color:#cbd5e1;font-size:15.5px">En el próximo capítulo vemos <b>Ecuaciones Diferenciales (ODEs)</b> — la idea súper simple detrás de <b>Flow Matching</b> (generar imágenes/video) y <b>Mamba</b>.</p>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/odes-campos-flechas" data-chapter-link="odes-campos-flechas">Siguiente: ODEs (seguir un mapa de flechas) →</a>
+        <a class="btn ghost-dark" href="/c/vram-checkpointing" data-chapter-link="vram-checkpointing">← Repasar VRAM</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-integrales.jpg" alt="Integrales sumando barras" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

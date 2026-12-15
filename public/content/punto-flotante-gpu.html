@@ -1,0 +1,94 @@
+<style>
+  .bit-strip { display: flex; gap: 3px; flex-wrap: wrap; margin: 10px 0; }
+  .bit-box { width: 16px; height: 26px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 10px; font-weight: 800; color: #fff; }
+  .bit-s { background: #e05a47; }
+  .bit-e { background: #2563eb; }
+  .bit-m { background: #0d9488; }
+</style>
+
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Cómo guarda decimales una GPU (FP32, BF16, FP8)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Curso 2 — Deep Learning y Entrenamiento</div>
+      <h1>Cómo guarda decimales una GPU (<code>FP32</code>, <code>BF16</code>, <code>FP8</code>)</h1>
+      <p class="lead">Querés entrenar el doble de rápido bajando de 32 bits a 16 bits… y con <code>FP16</code> todo explota en <code>NaN</code>, mientras con <code>BF16</code> funciona perfecto. <b>Hoy vas a ver por qué en 5 minutos mirando los bits</b>.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-floats.jpg" alt="Cuatro barras de bits comparando FP32, BF16, FP8 y FP4 con signo, exponente y mantisa" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: ANATOMIA DE UN FLOAT — SIGNO, EXPONENTE Y MANTISA -->
+<section class="slide" id="slide-2" data-title="Anatomía de un float: Signo + Exponente (rango) + Mantisa (precisión)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">01 · Notación científica en binario</div>
+      <h2>Todo número decimal en GPU tiene 3 partes: Signo, Exponente y Mantisa</h2>
+      <p style="font-size:14.8px">Igual que en notación científica ($\pm 1.25 \times 10^{8}$):</p>
+      <ul style="font-size:14.4px;line-height:1.75;margin:8px 0 12px 18px">
+        <li><b style="color:#e05a47">Signo (1 bit):</b> positivo o negativo.</li>
+        <li><b style="color:#2563eb">Exponente:</b> el <b>rango</b> (qué tan gigante o minúsculo puede ser antes de explotar a <code>inf</code> o morir en <code>0</code>).</li>
+        <li><b style="color:#0d9488">Mantisa:</b> la <b>precisión</b> (cuántos decimales finos distingue).</li>
+      </ul>
+
+      <div class="btn-row" id="flt-btns" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn primary" data-fmt="fp32">FP32 (32 bits)</button>
+        <button class="btn" data-fmt="fp16">FP16 (16 bits)</button>
+        <button class="btn" data-fmt="bf16">BF16 (16 bits)</button>
+        <button class="btn" data-fmt="fp8">FP8 E4M3 (8 bits)</button>
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div id="flt-title" style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:4px"></div>
+      <div id="flt-bits" class="bit-strip"></div>
+      <div id="flt-desc" class="aha-pill" style="margin-top:10px;font-size:13.6px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: MIXED PRECISION Y FRONTERA FP8 / FP4 -->
+<section class="slide" id="slide-3" data-title="Mixed Precision (autocast): rápido como BF16, seguro como FP32">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">02 · Cómo entrenan TODOS los LLMs modernos</div>
+      <h2>Multiplicás matrices en <code>BF16</code>, acumulás los pesos maestros en <code>FP32</code></h2>
+      <p style="font-size:15px">Las redes neuronales son súper tolerantes a perder unos pocos decimales (mantisa), pero <b>odian quedarse sin rango</b> (exponente). Por eso <b><code>BF16</code></b> (inventado por Google Brain) le robó bits a la mantisa para conservar los <b>8 bits de exponente de <code>FP32</code></b>!</p>
+      <p style="font-size:15px">Y en GPUs Hopper / Blackwell, <b><code>FP8</code></b> y <b><code>MXFP4</code></b> guardan 1 escala compartida por cada bloque de 16–32 números para duplicar otra vez la velocidad!</p>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.4px"><code class="py">import torch
+
+# Receta estándar de Mixed Precision en PyTorch:
+with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+    logits = model(x)         # matmuls ultrarrápidas en BF16!
+    loss = F.cross_entropy(logits, y)
+
+loss.backward()
+optimizer.step()              # pesos maestros actualizados en FP32 ✅</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: RESUMEN -->
+<section class="slide dark" id="slide-4" data-title="Resumen: qué formato elegir en tu GPU">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">03 · Resumen del capítulo</div>
+      <h2>Regla de bolsillo: <code>BF16</code> para entrenar, <code>FP32</code> para normas y pérdidas</h2>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/inicializacion" data-chapter-link="inicializacion">Siguiente: Inicialización Xavier y He →</a>
+        <a class="btn ghost-dark" href="/c/normalizaciones" data-chapter-link="normalizaciones">← Repasar Normalizaciones</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-floats.jpg" alt="Formatos de punto flotante" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

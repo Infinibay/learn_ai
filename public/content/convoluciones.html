@@ -1,0 +1,81 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Convoluciones (Conv1D y Conv2D)">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Curso 2 — Bloques y capas</div>
+      <h1>Convoluciones (<code>Conv1D</code> y <code>Conv2D</code>): ventanas que deslizan</h1>
+      <p class="lead">No son solo para fotos de gatos: las <b><code>Conv1D</code> causales</b> están adentro de Mamba, audio y tu propio <code>StreamingByteCodec</code> en <code>red/</code> para mezclar vecinos locales a máxima velocidad.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-conv.jpg" alt="Ventana deslizante 3x3 recorriendo una grilla 5x5 para producir un mapa de características 3x3" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PRIMERO EL PROBLEMA — POR QUE UN MLP EXPLOTA CON FOTOS -->
+<section class="slide" id="slide-2" data-title="Primero el problema: un MLP denso no entiende vecinos ni traslación">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Una foto <code>256×256</code> tiene 196.608 píxeles: un <code>nn.Linear</code> explota</h2>
+      <p style="font-size:15px">Conectar cada píxel con cada neurona necesita <b>cientos de millones de pesos</b> — y si el gato se corre 5 píxeles a la derecha, ¡el MLP tiene que reaprenderlo desde cero!</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">🔍 Existe ESTO: una lupa chiquita con pesos compartidos</div>
+        En vez de mirar toda la foto de golpe, deslizás un <b>filtro chiquito (<code>kernel 3×3</code> = solo 9 pesos!)</b> por toda la imagen haciendo un producto punto en cada parada. Si detecta un borde arriba a la izquierda, ¡detecta el mismo borde en cualquier lugar!
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px">🎬 Animación: lupa 3×3 deslizándose paso a paso sobre una grilla 5×5</div>
+      <canvas id="conv-s2-canvas"></canvas>
+      <div class="btn-row" style="margin-top:8px;gap:6px;align-items:center">
+        <button class="btn primary" id="conv-s2-play">⏸ Pausar</button>
+        <span id="conv-s2-sub" style="font-size:12.2px;color:var(--muted);margin-left:auto"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: CONV1D CAUSAL EN AUDIO, MAMBA Y red/ -->
+<section class="slide" id="slide-3" data-title="Conv1D Causal: mezclar vecinos del pasado sin espiar el futuro">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">02 · Convoluciones en texto, bytes y Mamba</div>
+      <h2>En secuencias usamos <code>Conv1D</code> con padding solo a la izquierda</h2>
+      <p style="font-size:15px">En una foto podés mirar píxeles a izquierda y derecha. Pero en un LLM o en tu <code>StreamingByteCodec</code>, <b>está prohibido mirar tokens del futuro</b>!</p>
+      <p style="font-size:15px">El truco es súper simple: ponés `kernel_size - 1` ceros <b>solo al principio (izquierda)</b> antes de deslizar el filtro `Conv1d` → así la posición `t` solo mezcla `[t-2, t-1, t]`!</p>
+    </div>
+
+    <div class="studio-card">
+      <pre style="font-size:12.3px"><code class="py">import torch, torch.nn as nn, torch.nn.functional as F
+
+# Conv1D Causal (kernel_size=4) como en Mamba y StreamingByteCodec:
+conv = nn.Conv1d(in_channels=256, out_channels=256,
+                 kernel_size=4, groups=256)  # groups=D -> Depthwise!
+
+x_pad = F.pad(x, (3, 0))   # 3 ceros a la izquierda, 0 a la derecha!
+y = conv(x_pad)            # ¡mismo largo T y cero fuga del futuro! ✅</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: RESUMEN Y PUENTE A NORMALIZACIONES -->
+<section class="slide dark" id="slide-4" data-title="Resumen y puente a Normalizaciones">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">03 · Resumen del capítulo</div>
+      <h2>Ya dominás `Conv1D` y `Conv2D`. Siguiente: <b>Normalizaciones</b></h2>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/normalizaciones" data-chapter-link="normalizaciones">Siguiente: BatchNorm, LayerNorm, RMSNorm y QK-Norm →</a>
+        <a class="btn ghost-dark" href="/c/mlp" data-chapter-link="mlp">← Repasar MLP</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-conv.jpg" alt="Convoluciones 2D" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>

@@ -1,0 +1,111 @@
+<!-- SLIDE 1: PORTADA -->
+<section class="slide" id="slide-1" data-title="Portada: Frecuencias y Fourier">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">Capítulo · Curso 1 — Álgebra lineal paso a paso</div>
+      <h1>Frecuencias y Fourier: desarmar una señal en ondas</h1>
+      <p class="lead">Cualquier señal compleja (un audio, una foto o una secuencia de tokens) se puede desarmar en <b>ondas puras simples sumadas</b>. Y el truco para detectar cada onda es algo que ya dominás: <b>el producto punto</b>.</p>
+      <p style="color:var(--muted);font-size:15px">Además te desbloquea el <i>Spectral Bias</i> y las <b>Bochner RFF</b> de tu propio proyecto <code>red/</code>.</p>
+      <div class="btn-row">
+        <button class="btn primary" onclick="AIMDeck.next()">Empezar Capítulo →</button>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-fourier.jpg" alt="Una onda compleja entrando en un prisma y separándose en tres ondas puras y tres barras de espectro" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PRIMERO EL PROBLEMA — UN ACORDE DE GUITARRA -->
+<section class="slide" id="slide-2" data-title="Primero el problema: una onda compleja esconde 3 notas">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">01 · Primero el problema</div>
+      <h2>Grabás un acorde de 3 notas… y el micrófono solo guarda 1 línea de números</h2>
+      <p style="font-size:15px">Cuando tocás 3 teclas de piano juntas, el aire suma las 3 ondas en una sola curva retorcida. ¿Cómo hace una app (o una red neuronal) para separar qué frecuencias estaban adentro?</p>
+
+      <div data-step="1" class="aha-pill">
+        <div class="tag">💡 El truco del producto punto (¡sin números complejos todavía!)</div>
+        Agarrás una onda de prueba pura (ej. frecuencia `3 Hz`) y hacés el <b>producto punto</b> contra tu señal. Si esa nota estaba presente, las crestas coinciden y da un <b>número grande</b>; si no estaba, se cancelan y da <b><code>0</code></b>!
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Fourier en 4 líneas de PyTorch (<code>torch.fft.rfft</code>):</div>
+      <pre style="font-size:12.4px"><code class="py">import math, torch
+t = torch.linspace(0, 1, 256)
+# Mezclamos 2 ondas puras: 3 Hz (fuerte) + 12 Hz (suave)
+senal = 1.0 * torch.sin(2*math.pi*3*t) + 0.4 * torch.sin(2*math.pi*12*t)
+
+espectro = torch.fft.rfft(senal).abs()  # ¡O(T log T)!
+# Picos exactos en índice 3 y índice 12! ✅</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: LABORATORIO INTERACTIVO DE SINTESIS Y ESPECTRO -->
+<section class="slide" id="slide-3" data-title="Laboratorio: mezclá 3 frecuencias y mirá la onda resultante">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">02 · Sintetizador interactivo</div>
+      <h2>Mové las 3 perillas de frecuencia y mirá formarse la onda</h2>
+
+      <div class="slider-row" style="margin-top:10px">
+        <label style="color:#2563eb">Onda grave (1×): <b id="fft-a1-val">1.0</b></label>
+        <input type="range" id="fft-a1" min="0" max="1.5" step="0.1" value="1.0">
+      </div>
+      <div class="slider-row">
+        <label style="color:#0d9488">Onda media (3×): <b id="fft-a2-val">0.5</b></label>
+        <input type="range" id="fft-a2" min="0" max="1.5" step="0.1" value="0.5">
+      </div>
+      <div class="slider-row">
+        <label style="color:#e05a47">Onda aguda (7×): <b id="fft-a3-val">0.2</b></label>
+        <input type="range" id="fft-a3" min="0" max="1.5" step="0.1" value="0.2">
+      </div>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Arriba: señal combinada · Abajo: su espectro de frecuencias (barras)</div>
+      <canvas id="fft-s3-canvas"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: SPECTRAL BIAS Y BOCHNER RFF EN red/ -->
+<section class="slide" id="slide-4" data-title="Fourier en IA moderna: Spectral Bias y Bochner RFF en red/">
+  <div class="slide-inner split even">
+    <div>
+      <div class="eyebrow">03 · Por qué Fourier importa tanto en Deep Learning</div>
+      <h2>Las redes son "miopes" para frecuencias altas… hasta que les das senos y cosenos</h2>
+      <ul style="font-size:14.5px;line-height:1.8;margin:8px 0 12px 18px">
+        <li><b>Spectral Bias:</b> un MLP normal aprende rapidísimo curvas suaves (frecuencias bajas) y tarda una eternidad en aprender bordes finos o cambios rápidos (frecuencias altas).</li>
+        <li><b>Bochner Random Fourier Features (usado en <code>HyperCartridgeModel</code> en <code>red/</code>!):</b> proyectar una clave $\mathbf{x}$ a $[\cos(\mathbf{\Omega}\mathbf{x}), \sin(\mathbf{\Omega}\mathbf{x})]$ convierte un producto punto lineal común en un <b>kernel Gaussiano ultra-selectivo</b> capaz de distinguir recuerdos súper parecidos!</li>
+      </ul>
+    </div>
+
+    <div class="studio-card">
+      <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px">Bochner RFF en 4 líneas de PyTorch (tal cual en <code>red/</code>):</div>
+      <pre style="font-size:12.3px"><code class="py"># W_freq fija ~ N(0, 1/sigma^2), b ~ Uniform(0, 2*pi)
+proj = x @ W_freq + b
+rff  = math.sqrt(2.0 / D_rff) * torch.cos(proj)
+# Ahora rff(q) @ rff(k).T ≈ exp(-||q - k||^2 / (2*sigma^2))!</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: CIERRE Y PUENTE A PROBABILIDAD -->
+<section class="slide dark" id="slide-5" data-title="Resumen y puente a Probabilidad">
+  <div class="slide-inner split">
+    <div>
+      <div class="eyebrow">04 · Resumen del capítulo</div>
+      <h2>Ya ves el mundo en frecuencias. Siguiente: <b>Probabilidad e Información</b></h2>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn primary" href="/c/exp-log" data-chapter-link="exp-log">Siguiente: Sección 3 · Exponenciales y logaritmos →</a>
+        <a class="btn ghost-dark" href="/c/algebra-nuestra-red" data-chapter-link="algebra-nuestra-red">← Repasar FastPolar-4</a>
+      </div>
+    </div>
+    <div class="art-frame">
+      <img src="/img/ch-t1-fourier.jpg" alt="Espectro de Fourier" class="anim-kenburns parallax">
+    </div>
+  </div>
+</section>
